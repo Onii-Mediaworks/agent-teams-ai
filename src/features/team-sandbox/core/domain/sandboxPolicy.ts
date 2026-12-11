@@ -79,6 +79,9 @@ const USER_CONFIG = [
 /** Project files that decide what an agent is allowed to do. */
 const PROJECT_PROTECTED = ['.claude/settings.json', '.claude/settings.local.json', '.claude/hooks'];
 
+/** Installed next to the launcher; replacing one would replace the sandbox. */
+const SANDBOX_HELPERS = ['sbx-exec', 'libsbx_child.so'];
+
 const TEAM_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 /** True when `outer` is `inner` or one of its parents. */
@@ -109,16 +112,20 @@ export function buildTeamSandboxPolicy(input: TeamSandboxPolicyInput): TeamSandb
   const claude = (...parts: string[]): string => path.join(input.claudeDir, ...parts);
   const overlaps = (a: string, b: string): boolean => containsPath(a, b) || containsPath(b, a);
 
+  // The launcher and the two programs it loads from beside itself.
+  const sandboxFiles = input.launcher
+    ? [
+        input.launcher,
+        ...SANDBOX_HELPERS.map((name) => path.join(path.dirname(input.launcher ?? ''), name)),
+      ]
+    : [];
+
   // Added folders can be anywhere, except where they would let a team lift its own limits.
   const exposed = input.extraRead.find((dir) => overlaps(dir, input.appDataDir));
   if (exposed) {
     throw new Error(`The team sandbox cannot share ${exposed}: it includes the app's own data`);
   }
-  const offLimits = [
-    input.appDataDir,
-    ...USER_CONFIG.map((name) => claude(name)),
-    ...(input.launcher ? [input.launcher] : []),
-  ];
+  const offLimits = [input.appDataDir, ...USER_CONFIG.map((name) => claude(name)), ...sandboxFiles];
   const unsafe = input.extraWrite.find((dir) => offLimits.some((entry) => overlaps(dir, entry)));
   if (unsafe) {
     throw new Error(
@@ -133,6 +140,7 @@ export function buildTeamSandboxPolicy(input: TeamSandboxPolicyInput): TeamSandb
     input.tempDir,
   ];
 
+  const writable = [project, ...input.extraWrite];
   return {
     read: unique([
       ...SYSTEM_READ,
@@ -150,9 +158,11 @@ export function buildTeamSandboxPolicy(input: TeamSandboxPolicyInput): TeamSandb
       path.join(input.homeDir, '.claude.json'),
       ...input.extraWrite,
     ]),
-    protect: [project, ...input.extraWrite].flatMap((folder) =>
-      PROJECT_PROTECTED.map((name) => path.join(folder, name))
-    ),
+    protect: unique([
+      ...writable.flatMap((folder) => PROJECT_PROTECTED.map((name) => path.join(folder, name))),
+      // A project may contain the sandbox itself, as a checkout of this app does.
+      ...sandboxFiles.filter((file) => writable.some((folder) => containsPath(folder, file))),
+    ]),
     createDirs: stateDirs,
   };
 }

@@ -101,6 +101,8 @@ describe('folders the operator adds', () => {
     '/home/u/.claude/hooks/mine',
     '/home/u/.config/agent-teams/data',
     '/opt/sandbox',
+    '/opt/sandbox/sbx-exec',
+    '/opt/sandbox/libsbx_child.so',
   ])('never lets a team write %s', (folder) => {
     expect(() =>
       buildTeamSandboxPolicy({
@@ -109,6 +111,14 @@ describe('folders the operator adds', () => {
         extraWrite: [folder],
       })
     ).toThrow(/cannot let a team write/);
+  });
+
+  it('keeps the sandbox read-only even inside the project folder', () => {
+    const bin = `${input.projectDir}/build/bin`;
+    const { protect } = buildTeamSandboxPolicy({ ...input, launcher: `${bin}/team-sandbox` });
+    expect(protect).toEqual(
+      expect.arrayContaining([`${bin}/team-sandbox`, `${bin}/sbx-exec`, `${bin}/libsbx_child.so`])
+    );
   });
 
   it('never shows a team the app data', () => {
