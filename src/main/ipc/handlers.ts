@@ -18,7 +18,6 @@ import { createLogger } from '@shared/utils/logger';
 import { ipcMain } from 'electron';
 
 import { createTeamScopedResourceReleaser } from './teams/teamScopedResourceReleaser';
-import { registerToolApprovalReplay } from './toolApprovalReplay';
 import {
   initializeCliInstallerHandlers,
   registerCliInstallerHandlers,
@@ -86,6 +85,7 @@ import {
   removeTerminalHandlers,
 } from './terminal';
 import { registerTmuxHandlers, removeTmuxHandlers } from './tmux';
+import { registerToolApprovalReplay } from './toolApprovalReplay';
 import {
   initializeUpdaterHandlers,
   registerUpdaterHandlers,

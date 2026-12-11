@@ -18,6 +18,8 @@ export function registerToolApprovalReplay(
   ipcMain.removeAllListeners(TEAM_TOOL_APPROVAL_REPLAY);
   ipcMain.on(TEAM_TOOL_APPROVAL_REPLAY, (event) => {
     for (const approval of api.listPendingToolApprovals()) {
+      // The asker is alive and may not be a BrowserWindow, so reply to it directly.
+      // eslint-disable-next-line no-restricted-syntax -- replying to the requesting sender
       event.sender.send(TEAM_TOOL_APPROVAL_EVENT, approval);
     }
   });
