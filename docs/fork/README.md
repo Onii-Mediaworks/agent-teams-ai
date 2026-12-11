@@ -33,9 +33,9 @@ git remote set-url --push upstream DISABLED
 
 Strategy:
 
-1. All work is committed to the `testing` branch and built there. It is merged
-   into `main` only after a successful build and the owner's explicit approval.
-   The fork does not use pull requests.
+1. All work is committed to the `testing` branch and built there. After a
+   successful build, backend fixes are merged into `main` directly; user-facing
+   changes need the owner's approval first. The fork does not use pull requests.
 2. Merge `upstream/main` into `testing` every two weeks, and sooner for
    upstream security fixes. Merge, do not rebase, so published history stays
    stable.

@@ -9,7 +9,9 @@ workstation.** Push to `testing`, then start a build:
 gh workflow run ci.yml --repo Onii-Mediaworks/agent-teams-ai --ref testing
 ```
 
-Merge `testing` into `main` only after the build passes and the owner approves.
+After the build passes, merge backend fixes into `main`. Ask the owner before
+merging anything user-facing, and keep backend commits ahead of user-facing ones
+on `testing` so they can be merged separately.
 
 `ci.yml` is upstream's workflow: source guards,
 typecheck, lint, the Vitest suite in four shards, MCP and controller tests, and a
