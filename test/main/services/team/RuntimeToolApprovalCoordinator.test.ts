@@ -115,8 +115,10 @@ describe('RuntimeToolApprovalCoordinator', () => {
 
   it('auto-allows matching categories without emitting a manual prompt', async () => {
     currentSettings = settings({ autoAllowSafeBash: true });
+    const entry = approvalEntry();
+    entry.approval.toolInput = { command: 'git status' };
 
-    coordinator.sync({ teamName: 'team-a', runId: 'run-1', laneId: 'primary' }, [approvalEntry()]);
+    coordinator.sync({ teamName: 'team-a', runId: 'run-1', laneId: 'primary' }, [entry]);
     await vi.runAllTimersAsync();
 
     expect(coordinator.size()).toBe(0);

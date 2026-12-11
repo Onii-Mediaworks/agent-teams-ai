@@ -33,10 +33,10 @@ export function isRemoteUnattendedLaunchAllowed(env: NodeJS.ProcessEnv = process
 
 function onlyRestrictiveCliArgs(raw: string): boolean {
   const tokens = parseCliArgs(raw);
-  for (let index = 0; index < tokens.length; index += 1) {
-    const [option, inlineValue] = tokens[index].split(/=(.*)/s, 2);
+  while (tokens.length > 0) {
+    const [option, inlineValue] = tokens.shift()!.split(/=(.*)/s, 2);
     if (!RESTRICTIVE_CLI_OPTIONS.has(option)) return false;
-    const value = inlineValue ?? tokens[++index];
+    const value = inlineValue ?? tokens.shift();
     if (value === undefined || !/^\d+(\.\d+)?$/.test(value)) return false;
   }
   return true;
