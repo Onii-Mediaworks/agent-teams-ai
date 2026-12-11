@@ -6557,6 +6557,28 @@ export default interface Resources {
           "selectedModelVerified": "Selected model verified",
           "workingDirectoryMissing": "Working directory missing"
         },
+        "failureClass": {
+          "auth": {
+            "action": "Sign in again for this provider. Trying again will not help until you do.",
+            "title": "Sign-in needed"
+          },
+          "config": {
+            "action": "Open the details, fix the setting or missing file they name, then try again.",
+            "title": "Something is not set up correctly"
+          },
+          "defect": {
+            "action": "Copy the diagnostics from the details and report them. Trying again may fail the same way.",
+            "title": "The app hit a fault"
+          },
+          "network": {
+            "action": "Check the connection, then try again. Nothing was changed.",
+            "title": "Could not reach the service"
+          },
+          "quota": {
+            "action": "Wait for the limit to reset or pick another provider. Nothing is switched for you.",
+            "title": "Usage limit reached"
+          }
+        },
         "failureHints": {
           "authenticationRequired": "Authenticate the required provider in its configured runtime, then reopen this dialog.",
           "cliBinaryMissing": "Make sure the required local runtime is installed and can be started, then reopen this dialog.",

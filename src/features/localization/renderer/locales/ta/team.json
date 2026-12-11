@@ -2310,6 +2310,28 @@
         "cliBinaryMissing": "தேவையான local runtime நிறுவப்பட்டு தொடங்கக்கூடியதாக உள்ளதா என்பதை உறுதிசெய்து, பின்னர் இந்த dialog-ஐ மீண்டும் திறக்கவும்.",
         "default": "மேலே உள்ள சிக்கலைத் தீர்க்கவும், பிறகு இந்த dialog ஐ மீண்டும் திறக்கவும்.",
         "openCodeNodeModulesSymlinkPermission": "Agent Teams AI ஐ Administrator ஆக இயக்கவும், பிறகு launch ஐ மீண்டும் முயற்சிக்கவும்."
+      },
+      "failureClass": {
+        "network": {
+          "action": "Check the connection, then try again. Nothing was changed.",
+          "title": "Could not reach the service"
+        },
+        "auth": {
+          "action": "Sign in again for this provider. Trying again will not help until you do.",
+          "title": "Sign-in needed"
+        },
+        "quota": {
+          "action": "Wait for the limit to reset or pick another provider. Nothing is switched for you.",
+          "title": "Usage limit reached"
+        },
+        "config": {
+          "action": "Open the details, fix the setting or missing file they name, then try again.",
+          "title": "Something is not set up correctly"
+        },
+        "defect": {
+          "action": "Copy the diagnostics from the details and report them. Trying again may fail the same way.",
+          "title": "The app hit a fault"
+        }
       }
     },
     "presentation": {

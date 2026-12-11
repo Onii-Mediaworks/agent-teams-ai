@@ -40,10 +40,10 @@ makes sense without any organization-specific design.
 | ID | Item | Size | Depends on | Upstreamable | Status |
 | --- | --- | --- | --- | --- | --- |
 | REL-1 | Make the hardcoded 8 s timeouts configurable and raise the cold-start default | S | — | yes | done: provider startup checks |
-| REL-2 | Surface preflight and bridge failures in the UI with a failure class (network, auth, quota, config, defect) | M | — | yes | in progress: `FailureClass` classifies reason codes and preflight text, with advice and whether retrying helps; member cards already show runtime failures. Not yet shown on preflight rows: `ProvisioningProviderStatusList.tsx` is at its size limit, so this needs a new component and a small hook-in |
+| REL-2 | Surface preflight and bridge failures in the UI with a failure class (network, auth, quota, config, defect) | M | — | yes | done: launch and create dialogs show the class, what to do and whether retrying helps, above the specific hint (`FailureClass`, `ProvisioningFailureNote.tsx`) |
 | REL-3 | Review and enable existing runtime recovery (retry, backoff) by default where safe | S | — | no | todo |
 | REL-4 | Verify no path falls back to a different or paid provider; add a regression test | M | — | yes | todo |
-| REL-5 | "Blocked" is a visible member state distinct from "active" for every runtime | M | PERM-2 | yes | in progress: member cards show a pending approval |
+| REL-5 | "Blocked" is a visible member state distinct from "active" for every runtime | M | PERM-2 | yes | done: member cards show blocked (needs your approval, sign-in needed, usage limit reached, needs setup); connection problems and retries in progress are not blocks. OpenCode requests still arrive late until PERM-6 |
 | REL-6 | Orphaned session and process reconciliation after crash | M | — | yes | todo |
 | REL-7 | Investigate context exhaustion and session renewal | M | — | — | todo |
 | REL-8 | Enforce `blockedBy` on task start and completion (upstream issue 618) | S | — | yes | done upstream (`assertDependenciesResolved`) |
@@ -116,7 +116,7 @@ owner approving the exact text in the app or web UI. Items are in build order.
 | ID | Item | Depends on | Status |
 | --- | --- | --- | --- |
 | BOT-1 | Finish the approval queue, including requests that are not tool use, such as a chat post (PERM-5, PERM-9) | PERM-2 | done: the ledger records message requests; nothing creates them until BOT-7 |
-| BOT-2 | Finish visible failures (REL-2, REL-5) | PERM-2 | todo |
+| BOT-2 | Finish visible failures (REL-2, REL-5) | PERM-2 | done |
 | BOT-3 | Team setup helper: propose teams, roles, models and handoffs from a description and a project; create nothing until confirmed | BOT-1, BOT-2 | todo |
 | BOT-4 | Install an Agent Teams connector into Claude and ChatGPT desktop; show and ask before changing their config, keep a copy, uninstall cleanly. Check first what each app supports | BOT-1, BOT-2 | todo |
 | BOT-5 | Discord connection on the Integrations page: token, team, channels, who can ask (only the owner by default). Outward connection only | INT-1 | todo |

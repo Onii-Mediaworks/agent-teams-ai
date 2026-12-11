@@ -171,13 +171,13 @@ import {
   invalidateShortLivedProviderPrepareModelResults,
   storeShortLivedProviderPrepareModelResults,
 } from './providerPrepareShortLivedCache';
+import { FailureNote } from './ProvisioningFailureNote';
 import { getProvisioningModelIssue } from './provisioningModelIssues';
 import { alignProvisioningChecks } from './provisioningProviderChecks';
 import { ProvisioningProviderRuntimeSettingsDialog } from './ProvisioningProviderRuntimeSettingsDialog';
 import {
   deriveEffectiveProvisioningPrepareState,
   getPrimaryProvisioningFailureDetail,
-  getProvisioningFailureHint,
   getProvisioningProviderBackendSummary,
   getProvisioningProviderProgressMessage,
   getProvisioningProviderReadyById,
@@ -2535,9 +2535,9 @@ export const CreateTeamDialog = ({
                         ))}
                       </div>
                     ) : null}
-                    <p className="mt-1 pl-6 text-[11px] text-[var(--color-text-muted)]">
-                      {getProvisioningFailureHint(effectivePrepare.message, prepareChecks, t)}
-                    </p>
+                    <div className="mt-1 pl-6">
+                      <FailureNote message={effectivePrepare.message} checks={prepareChecks} />
+                    </div>
                     {experimentalLocalModelOverrideAvailable ? (
                       <ExperimentalLocalModelOverrideCheckbox
                         id="create-experimental-local-model"

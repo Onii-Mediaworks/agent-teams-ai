@@ -2310,6 +2310,28 @@
         "cliBinaryMissing": "आवश्यक स्थानिक रनटाइम इंस्टॉल केलेला असून सुरू करता येतो याची खात्री करा, नंतर हा डायलॉग पुन्हा उघडा.",
         "default": "वरील समस्या सोडवा, मग हा डायलॉग पुन्हा उघडा.",
         "openCodeNodeModulesSymlinkPermission": "Agent Teams AI प्रशासक म्हणून चालवा, मग लॉन्च पुन्हा प्रयत्न करा."
+      },
+      "failureClass": {
+        "network": {
+          "action": "Check the connection, then try again. Nothing was changed.",
+          "title": "Could not reach the service"
+        },
+        "auth": {
+          "action": "Sign in again for this provider. Trying again will not help until you do.",
+          "title": "Sign-in needed"
+        },
+        "quota": {
+          "action": "Wait for the limit to reset or pick another provider. Nothing is switched for you.",
+          "title": "Usage limit reached"
+        },
+        "config": {
+          "action": "Open the details, fix the setting or missing file they name, then try again.",
+          "title": "Something is not set up correctly"
+        },
+        "defect": {
+          "action": "Copy the diagnostics from the details and report them. Trying again may fail the same way.",
+          "title": "The app hit a fault"
+        }
       }
     },
     "presentation": {

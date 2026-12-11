@@ -2310,6 +2310,28 @@
         "cliBinaryMissing": "Upewnij się, że wymagane lokalne środowisko uruchomieniowe jest zainstalowane i można je uruchomić, a następnie ponownie otwórz to okno dialogowe.",
         "default": "Rozwiąż powyższy problem, a następnie otwórz ponownie to okno.",
         "openCodeNodeModulesSymlinkPermission": "Uruchom Agent Teams AI jako administrator, a następnie ponów uruchomienie."
+      },
+      "failureClass": {
+        "network": {
+          "action": "Check the connection, then try again. Nothing was changed.",
+          "title": "Could not reach the service"
+        },
+        "auth": {
+          "action": "Sign in again for this provider. Trying again will not help until you do.",
+          "title": "Sign-in needed"
+        },
+        "quota": {
+          "action": "Wait for the limit to reset or pick another provider. Nothing is switched for you.",
+          "title": "Usage limit reached"
+        },
+        "config": {
+          "action": "Open the details, fix the setting or missing file they name, then try again.",
+          "title": "Something is not set up correctly"
+        },
+        "defect": {
+          "action": "Copy the diagnostics from the details and report them. Trying again may fail the same way.",
+          "title": "The app hit a fault"
+        }
       }
     },
     "presentation": {

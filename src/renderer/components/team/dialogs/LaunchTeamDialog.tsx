@@ -153,13 +153,13 @@ import {
   getShortLivedProviderPrepareModelIssueReasons,
   storeShortLivedProviderPrepareModelResults,
 } from './providerPrepareShortLivedCache';
+import { FailureNote } from './ProvisioningFailureNote';
 import { getProvisioningModelIssue } from './provisioningModelIssues';
 import { alignProvisioningChecks } from './provisioningProviderChecks';
 import { ProvisioningProviderRuntimeSettingsDialog } from './ProvisioningProviderRuntimeSettingsDialog';
 import {
   deriveEffectiveProvisioningPrepareState,
   getPrimaryProvisioningFailureDetail,
-  getProvisioningFailureHint,
   getProvisioningProviderBackendSummary,
   getProvisioningProviderProgressMessage,
   getProvisioningProviderReadyById,
@@ -3125,9 +3125,7 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
                       </div>
                     ) : null}
                     <div className="mt-1 flex items-center gap-2 pl-6">
-                      <p className="text-[11px] text-[var(--color-text-muted)]">
-                        {getProvisioningFailureHint(effectivePrepare.message, prepareChecks, t)}
-                      </p>
+                      <FailureNote message={effectivePrepare.message} checks={prepareChecks} />
                       {(effectivePrepare.message ?? '').toLowerCase().includes('spawn ') ||
                       prepareChecks.some((check) =>
                         check.details.some((detail) => detail.toLowerCase().includes('spawn '))

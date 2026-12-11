@@ -2310,6 +2310,28 @@
         "cliBinaryMissing": "필요한 로컬 런타임이 설치되어 있고 시작할 수 있는지 확인한 후 이 대화 상자를 다시 여세요.",
         "default": "위의 문제를 해결 한 다음이 대화 상자를 다시 엽니다.",
         "openCodeNodeModulesSymlinkPermission": "Agent Teams AI를 관리자 권한으로 실행한 다음 launch를 다시 시도하세요."
+      },
+      "failureClass": {
+        "network": {
+          "action": "Check the connection, then try again. Nothing was changed.",
+          "title": "Could not reach the service"
+        },
+        "auth": {
+          "action": "Sign in again for this provider. Trying again will not help until you do.",
+          "title": "Sign-in needed"
+        },
+        "quota": {
+          "action": "Wait for the limit to reset or pick another provider. Nothing is switched for you.",
+          "title": "Usage limit reached"
+        },
+        "config": {
+          "action": "Open the details, fix the setting or missing file they name, then try again.",
+          "title": "Something is not set up correctly"
+        },
+        "defect": {
+          "action": "Copy the diagnostics from the details and report them. Trying again may fail the same way.",
+          "title": "The app hit a fault"
+        }
       }
     },
     "presentation": {
