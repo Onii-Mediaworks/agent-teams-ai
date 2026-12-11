@@ -29,11 +29,11 @@ makes sense without any organization-specific design.
 | PERM-2 | Persist approval requests with states pending, approved, denied, cancelled, expired, orphaned (append-only journal in the app data directory) | M | PERM-1 | yes | done |
 | PERM-3 | Reconcile on startup and runtime exit: a request whose run is gone becomes `orphaned` or `cancelled`, never silently pending | M | PERM-2 | yes | done |
 | PERM-4 | Persist per-team approval settings across launches; named profiles | M | — | yes | in progress: settings persist; named profiles not started |
-| PERM-5 | Approval queue view with history; notifications deep-link to a request | M | PERM-2 | yes | in progress: history in Settings; deep links not started |
+| PERM-5 | Approval queue view with history; notifications deep-link to a request | M | PERM-2 | yes | done: history in Settings; a notification click focuses the window, where the approval sheet already shows pending requests (oldest first, not the one clicked) |
 | PERM-6 | Subscribe to or poll OpenCode pending permissions instead of waiting for a delivery | M | PERM-2 | yes | todo |
 | PERM-7 | Anticipated-permission records on tasks, distinct from runtime requests and review | M | PERM-2 | no | todo |
 | PERM-8 | Authenticated approval API | M | PERM-2, SEC-3 | partly | todo |
-| PERM-9 | Unknown permission state must not render as approved | S | — | yes | todo |
+| PERM-9 | Unknown permission state must not render as approved | S | — | yes | done |
 
 ## P2: Runtime reliability
 
@@ -115,7 +115,7 @@ owner approving the exact text in the app or web UI. Items are in build order.
 
 | ID | Item | Depends on | Status |
 | --- | --- | --- | --- |
-| BOT-1 | Finish the approval queue, including requests that are not tool use, such as a chat post (PERM-5, PERM-9) | PERM-2 | todo |
+| BOT-1 | Finish the approval queue, including requests that are not tool use, such as a chat post (PERM-5, PERM-9) | PERM-2 | done: the ledger records message requests; nothing creates them until BOT-7 |
 | BOT-2 | Finish visible failures (REL-2, REL-5) | PERM-2 | todo |
 | BOT-3 | Team setup helper: propose teams, roles, models and handoffs from a description and a project; create nothing until confirmed | BOT-1, BOT-2 | todo |
 | BOT-4 | Install an Agent Teams connector into Claude and ChatGPT desktop; show and ask before changing their config, keep a copy, uninstall cleanly. Check first what each app supports | BOT-1, BOT-2 | todo |
