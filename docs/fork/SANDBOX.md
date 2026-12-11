@@ -58,6 +58,16 @@ also rules out your whole home folder; add the folders inside it that you need.
 `AGENT_TEAMS_SANDBOX_READ` and `AGENT_TEAMS_SANDBOX_WRITE` still add folders to
 every team, separated by `:`.
 
+## Credentials
+
+A team does not inherit other credentials from the app's environment: tokens,
+passwords and keys for anything but the model providers are removed, as are the
+SSH agent and D-Bus addresses. To pass some through:
+
+```bash
+AGENT_TEAMS_SANDBOX_KEEP_ENV=GH_TOKEN,NPM_TOKEN
+```
+
 ## The local API
 
 A confined team can still reach the app's HTTP API on this machine, so while the

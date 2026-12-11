@@ -13,6 +13,7 @@ import {
 import { limitedNetwork } from '../core/domain/egressRules';
 import { foldersForTeam } from '../core/domain/folderSettings';
 import { buildTeamSandboxPolicy, toLauncherArgs } from '../core/domain/sandboxPolicy';
+import { teamEnvironment } from '../core/domain/teamEnvironment';
 
 import { issueTeamToken } from './apiCredentials';
 import { OPERATOR_TOKEN_ENV } from './apiGuard';
@@ -27,6 +28,7 @@ import { ALLOW_HOSTS_ENV, egressProxyPort } from './egressProxy';
  *   AGENT_TEAMS_SANDBOX_READ=/a:/b        more folders teams may read
  *   AGENT_TEAMS_SANDBOX_WRITE=/c          more folders teams may write
  *   AGENT_TEAMS_SANDBOX_ALLOW_HOSTS=a,.b  the only hosts teams may reach
+ *   AGENT_TEAMS_SANDBOX_KEEP_ENV=A,B      credentials teams should inherit
  *
  * Per-team folders are in `sandbox/folders.json` in the app's data folder,
  * read at every launch.
@@ -35,6 +37,7 @@ const ENABLED = 'AGENT_TEAMS_SANDBOX';
 const LAUNCHER = 'AGENT_TEAMS_SANDBOX_LAUNCHER';
 const EXTRA_READ = 'AGENT_TEAMS_SANDBOX_READ';
 const EXTRA_WRITE = 'AGENT_TEAMS_SANDBOX_WRITE';
+const KEEP_ENV = 'AGENT_TEAMS_SANDBOX_KEEP_ENV';
 
 const FILE_FLAGS = [
   '--mcp-config',
@@ -131,8 +134,9 @@ export function confineTeamRuntime(
   for (const dir of policy.createDirs) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   fs.mkdirSync(logDir, { recursive: true, mode: 0o700 });
 
+  const inherited = teamEnvironment(env, (host.env[KEEP_ENV] ?? '').split(/[\s,]+/));
   const confinedEnv: NodeJS.ProcessEnv = {
-    ...env,
+    ...(inherited.env as NodeJS.ProcessEnv),
     TMPDIR: tempDir,
     CLAUDE_TEAM_CONTROL_TOKEN: issueTeamToken(teamName),
     ...network?.env,

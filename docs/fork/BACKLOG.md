@@ -17,7 +17,7 @@ makes sense without any organization-specific design.
 | SEC-7 | Protect permission state from agents: `team.meta.json`, `.claude/settings*.json`, inbox-borne `permission_response` | M | SEC-6 | partly | in progress: settings and hooks are read-only in the sandbox; team metadata and inboxes are not yet |
 | SEC-8 | Authorization model: organization, department, team, agent, task, resource; deny by default; higher scopes cannot be widened from below | L | SEC-3 | no | todo |
 | SEC-9 | Enforced budgets: stop or refuse launches at a limit (provider-side key limits meanwhile) | M | — | yes | todo |
-| SEC-10 | Audit what credentials and environment variables runtimes inherit; pass only what each needs | M | — | yes | todo |
+| SEC-10 | Audit what credentials and environment variables runtimes inherit; pass only what each needs | M | — | yes | in progress: sandboxed teams no longer inherit non-provider credentials |
 | SEC-11 | Constrain `cwd` and `worktree` on remote launches to registered project roots | S | SEC-8 | partly | todo |
 | SEC-12 | "Allow all" on the approval sheet silently turns on team-wide auto-approve; make it explicit and confirmed | S | — | yes | todo |
 
