@@ -106,6 +106,26 @@ ask a person.
 | INF-5 | Tools that are not language models, for work they do faster or more reliably: code search and indexes, static analysis, test and build caches, local classifiers | M | INT-3 | todo |
 | INF-6 | Hardware acceleration where a tool can use it, such as a local GPU | M | INF-5 | todo |
 
+## P7: Bots, team setup and desktop connectors
+
+Approved plan for Orca Bots-style features (stablyai/orca, MIT). A bot is an
+existing team plus a link to a chat channel. The app holds the token and does the
+sending; agents never see it. No hosted relay, and nothing is posted without the
+owner approving the exact text in the app or web UI. Items are in build order.
+
+| ID | Item | Depends on | Status |
+| --- | --- | --- | --- |
+| BOT-1 | Finish the approval queue, including requests that are not tool use, such as a chat post (PERM-5, PERM-9) | PERM-2 | todo |
+| BOT-2 | Finish visible failures (REL-2, REL-5) | PERM-2 | todo |
+| BOT-3 | Team setup helper: propose teams, roles, models and handoffs from a description and a project; create nothing until confirmed | BOT-1, BOT-2 | todo |
+| BOT-4 | Install an Agent Teams connector into Claude and ChatGPT desktop; show and ask before changing their config, keep a copy, uninstall cleanly. Check first what each app supports | BOT-1, BOT-2 | todo |
+| BOT-5 | Discord connection on the Integrations page: token, team, channels, who can ask (only the owner by default). Outward connection only | INT-1 | todo |
+| BOT-6 | Incoming only: a mention from an allowed person becomes a task marked as outside input; the team's sandbox must be Active | BOT-5, SEC-6 | todo |
+| BOT-7 | Replies through the approval queue; a failed send is shown and never silently retried | BOT-1, BOT-2, BOT-6 | todo |
+| BOT-8 | Slack, GitHub mentions and Telegram on the same path | BOT-7 | todo |
+| BOT-9 | Schedules and event triggers | SEC-5, BOT-7 | todo |
+| BOT-10 | Always-on server mode; ask before exposing anything, including incoming webhooks | MGMT-3 | todo |
+
 ## Engineering health
 
 | ID | Item | Status |
