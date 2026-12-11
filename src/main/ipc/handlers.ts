@@ -16,11 +16,13 @@
 
 import { join } from 'node:path';
 
+import { registerApprovalHistoryIpc } from '@features/approval-history/main';
 import { getAppDataPath } from '@main/utils/pathDecoder';
 import { createLogger } from '@shared/utils/logger';
 import { ipcMain } from 'electron';
 
 import { savedApprovalSettings } from '../services/team/approvals/SavedApprovalSettings';
+import { toolApprovalLedger } from '../services/team/approvals/ToolApprovalLedger';
 
 import { createTeamScopedResourceReleaser } from './teams/teamScopedResourceReleaser';
 import {
@@ -216,6 +218,7 @@ export function initializeIpcHandlers(
     contextCallbacks.changeContext
   );
   initializeContextHandlers(registry, contextCallbacks.rewire, contextCallbacks.changeContext);
+  registerApprovalHistoryIpc(ipcMain, toolApprovalLedger);
   savedApprovalSettings.persistTo(join(getAppDataPath(), 'approvals', 'settings.json'));
   initializeTeamHandlers(
     teamDataService,

@@ -124,6 +124,7 @@ import type { TmuxAPI } from './tmux';
 import type { WaterfallData } from './visualization';
 import type { AnnouncementsApi } from '@features/announcements/contracts';
 import type { AppCloseCoordinationElectronApi } from '@features/app-close-coordination/contracts';
+import type { ApprovalHistoryApi } from '@features/approval-history/contracts';
 import type {
   ReviewDraftHistoryConflictCandidateSummary,
   ReviewDraftHistoryEntry,
@@ -837,6 +838,7 @@ export interface ElectronAPI
   extends
     RecentProjectsElectronApi,
     UserAttentionApi,
+    ApprovalHistoryApi,
     CodexAccountElectronApi,
     TokenUsageElectronApi,
     ProjectFolderElectronApi {

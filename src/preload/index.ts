@@ -1,5 +1,6 @@
 import { createAnnouncementsBridge } from '@features/announcements/preload';
 import { createAppCloseCoordinationBridge } from '@features/app-close-coordination/preload';
+import { createApprovalHistoryBridge } from '@features/approval-history/preload';
 import { createCodexAccountBridge } from '@features/codex-account/preload';
 import { createCodexRuntimeInstallerBridge } from '@features/codex-runtime-installer/preload';
 import { createCustomTeamTemplatesBridge } from '@features/custom-team-templates/preload';
@@ -530,6 +531,7 @@ const electronAPI: ElectronAPI = {
   ...createRecentProjectsBridge(),
   prMonitor: createPrMonitorBridge(),
   ...createUserAttentionBridge(),
+  ...createApprovalHistoryBridge(),
   ...createNotificationChannelsBridge(ipcRenderer),
   reviewFlow: createReviewFlowBridge(),
   teamGroupChats: createTeamGroupChatsBridge(),

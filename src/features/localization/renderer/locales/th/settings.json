@@ -1,4 +1,26 @@
 {
+  "approvalHistory": {
+    "by": {
+      "app": "app restarted",
+      "policy": "automatically",
+      "runtime": "agent runtime",
+      "timeout": "timed out",
+      "user": "by a person"
+    },
+    "description": "What agents asked permission to do, and how each request ended. Shows the latest 200.",
+    "empty": "No requests yet.",
+    "failed": "Approval history could not be loaded.",
+    "refresh": "Refresh",
+    "state": {
+      "approved": "Approved",
+      "cancelled": "Cancelled",
+      "denied": "Denied",
+      "expired": "Expired",
+      "orphaned": "Never answered",
+      "pending": "Waiting"
+    },
+    "title": "Approval history"
+  },
   "tabs": {
     "advanced": {
       "description": "ตัวเลือกสำหรับผู้ใช้ขั้นสูง: ส่งออก/นำเข้าการตั้งค่า, รีเซ็ตค่าเริ่มต้น และแก้ไขการกำหนดค่าดิบ",

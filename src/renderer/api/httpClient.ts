@@ -472,6 +472,8 @@ export class HttpAPIClient implements ElectronAPI {
   getDashboardRecentProjects = (): Promise<DashboardRecentProjectsPayload> =>
     this.get<DashboardRecentProjectsPayload>('/api/dashboard/recent-projects');
 
+  getApprovalHistory = (): Promise<never> => Promise.reject(new Error('Desktop app only'));
+
   getUserAttentionSnapshot = (teamName?: string): Promise<AttentionSnapshot> =>
     this.get(
       USER_ATTENTION_HTTP_ROUTE + (teamName ? '?teamName=' + encodeURIComponent(teamName) : ''),

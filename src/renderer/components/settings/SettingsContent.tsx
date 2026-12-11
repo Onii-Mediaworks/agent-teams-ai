@@ -5,6 +5,7 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
+import { ApprovalHistorySection } from '@features/approval-history/renderer';
 import { ExternalAgentConnectionSettings } from '@features/external-agent-connection/renderer';
 import { useAppTranslation } from '@features/localization/renderer';
 import { ReviewFlowSection } from '@features/review-flow/renderer';
@@ -234,6 +235,8 @@ export const SettingsContent = ({
               onStatusChangeStatusesUpdate={handlers.handleStatusChangeStatusesUpdate}
             />
           )}
+
+          {activeSection === 'notifications' && <ApprovalHistorySection />}
 
           {activeSection === 'reviewFlow' && isElectronMode() && <ReviewFlowSection />}
 
