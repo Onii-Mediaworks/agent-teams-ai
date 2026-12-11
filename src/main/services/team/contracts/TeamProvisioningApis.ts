@@ -35,6 +35,7 @@ import type {
   TeamRuntimeState,
   TeamSummary,
   TeamViewSnapshot,
+  ToolApprovalRequest,
   ToolApprovalSettings,
 } from '@shared/types/team';
 
@@ -328,6 +329,7 @@ export interface TeamToolApprovalApi {
     message?: string
   ): Promise<void>;
   updateToolApprovalSettings(teamName: string, settings: ToolApprovalSettings): void;
+  listPendingToolApprovals(): ToolApprovalRequest[];
 }
 
 export interface TeamProvisioningStartHookInput {
@@ -656,5 +658,6 @@ export function bindTeamToolApprovalApi(source: TeamToolApprovalApi): TeamToolAp
   return {
     respondToToolApproval: source.respondToToolApproval.bind(source),
     updateToolApprovalSettings: source.updateToolApprovalSettings.bind(source),
+    listPendingToolApprovals: () => source.listPendingToolApprovals(),
   };
 }

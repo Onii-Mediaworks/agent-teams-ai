@@ -18,6 +18,7 @@ import { isDisplayableCurrentTask } from '@renderer/utils/teamTaskDisplayState';
 import { createLogger } from '@shared/utils/logger';
 import { create } from 'zustand';
 
+import { addPendingApproval } from './addPendingApproval';
 import { createChangeReviewSlice } from './slices/changeReviewSlice';
 import {
   createCliInstallerSlice,
@@ -2251,9 +2252,8 @@ export function initializeNotificationListeners(): () => void {
           ),
         }));
       } else {
-        const request = event as ToolApprovalRequest;
         useStore.setState((s) => ({
-          pendingApprovals: [...s.pendingApprovals, request],
+          pendingApprovals: addPendingApproval(s.pendingApprovals, event as ToolApprovalRequest),
         }));
       }
     });

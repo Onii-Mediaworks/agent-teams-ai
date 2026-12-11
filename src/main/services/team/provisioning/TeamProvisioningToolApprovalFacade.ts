@@ -527,6 +527,14 @@ export class TeamProvisioningToolApprovalFacade<
     await this.toolApprovalPortsBoundary.respondToTeammatePermission(input);
   }
 
+  /** Every request still waiting for an answer, from all runtimes. */
+  listPendingToolApprovals(): ToolApprovalRequest[] {
+    return [
+      ...[...this.deps.getRuns()].flatMap((run) => [...run.pendingApprovals.values()]),
+      ...this.runtimeToolApprovalCoordinator.listPending(),
+    ];
+  }
+
   reEvaluatePendingApprovals(): void {
     this.toolApprovalTimeouts.reEvaluate(this.deps.getRuns());
     this.runtimeToolApprovalCoordinator.reEvaluate();

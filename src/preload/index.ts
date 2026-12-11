@@ -264,6 +264,7 @@ import {
   TEAM_STOP,
   TEAM_TOOL_APPROVAL_EVENT,
   TEAM_TOOL_APPROVAL_READ_FILE,
+  TEAM_TOOL_APPROVAL_REPLAY,
   TEAM_TOOL_APPROVAL_RESPOND,
   TEAM_TOOL_APPROVAL_SETTINGS,
   TEAM_UPDATE_KANBAN,
@@ -1369,6 +1370,7 @@ const electronAPI: ElectronAPI = {
         TEAM_TOOL_APPROVAL_EVENT,
         callback as (event: Electron.IpcRendererEvent, ...args: unknown[]) => void
       );
+      ipcRenderer.send(TEAM_TOOL_APPROVAL_REPLAY);
       return (): void => {
         ipcRenderer.removeListener(
           TEAM_TOOL_APPROVAL_EVENT,

@@ -797,6 +797,7 @@ describe('ipc teams handlers', () => {
     toolApproval: {
       respondToToolApproval: teamHandlerMocks.respondToToolApproval,
       updateToolApprovalSettings: teamHandlerMocks.updateToolApprovalSettings,
+      listPendingToolApprovals: () => [],
     },
   } satisfies TeamIpcHandlerApis;
   const boardTaskActivityService = {

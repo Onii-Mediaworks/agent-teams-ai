@@ -18,6 +18,7 @@ import { createLogger } from '@shared/utils/logger';
 import { ipcMain } from 'electron';
 
 import { createTeamScopedResourceReleaser } from './teams/teamScopedResourceReleaser';
+import { registerToolApprovalReplay } from './toolApprovalReplay';
 import {
   initializeCliInstallerHandlers,
   registerCliInstallerHandlers,
@@ -299,6 +300,7 @@ export function initializeIpcHandlers(
   registerSshHandlers(ipcMain);
   registerContextHandlers(ipcMain);
   registerTeamHandlers(ipcMain);
+  registerToolApprovalReplay(ipcMain, teamHandlerApis.toolApproval);
   registerReviewHandlers(ipcMain);
   registerEditorHandlers(ipcMain);
   registerWindowHandlers(ipcMain);

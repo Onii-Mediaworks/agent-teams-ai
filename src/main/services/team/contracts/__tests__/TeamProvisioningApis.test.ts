@@ -1141,6 +1141,7 @@ describe('TeamProvisioning API binders', () => {
       sourceName: 'approval-source',
       response: null,
       settingsUpdate: null,
+      listPendingToolApprovals: () => [],
       respondToToolApproval(
         this: ToolApprovalSource,
         teamName: string,

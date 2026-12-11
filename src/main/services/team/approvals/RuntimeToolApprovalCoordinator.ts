@@ -148,6 +148,12 @@ export class RuntimeToolApprovalCoordinator {
     this.deps.showApprovalNotification?.(entry.approval);
   }
 
+  listPending(): ToolApprovalRequest[] {
+    return [...this.approvalsByTeam.values()].flatMap((approvals) =>
+      [...approvals.values()].map((entry) => entry.approval)
+    );
+  }
+
   async respond(
     teamName: string,
     runId: string,

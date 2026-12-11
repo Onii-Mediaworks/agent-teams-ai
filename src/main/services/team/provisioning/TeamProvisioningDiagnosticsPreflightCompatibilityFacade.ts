@@ -84,6 +84,7 @@ import type {
   TeamProvisioningModelVerificationMode,
   TeamProvisioningPrepareResult,
   ToolApprovalEvent,
+  ToolApprovalRequest,
   ToolApprovalSettings,
 } from '@shared/types';
 
@@ -122,6 +123,7 @@ export abstract class TeamProvisioningDiagnosticsPreflightCompatibilityFacade<
     | 'answerRuntimeToolApproval'
     | 'getMemberToolApprovalBusyStatus'
     | 'initializeToolApprovalSettingsForLaunch'
+    | 'listPendingToolApprovals'
     | 'respondToToolApproval'
     | 'setMainWindow'
     | 'setToolApprovalEventEmitter'
@@ -365,6 +367,10 @@ export abstract class TeamProvisioningDiagnosticsPreflightCompatibilityFacade<
 
   updateToolApprovalSettings(teamName: string, settings: ToolApprovalSettings): void {
     this.toolApprovalFacade.updateToolApprovalSettings(teamName, settings);
+  }
+
+  listPendingToolApprovals(): ToolApprovalRequest[] {
+    return this.toolApprovalFacade.listPendingToolApprovals();
   }
 
   initializeToolApprovalSettingsForLaunch(
