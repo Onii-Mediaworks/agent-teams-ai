@@ -40,12 +40,32 @@ for the per-team sandbox. It needs no root or user namespaces, confines a whole
 process tree to granted paths, asks a broker about each access (so refusals can
 be audited, or put to a person), and can filter network destinations.
 
-To prove with a synthetic team before SEC-6 is committed to:
+### Trial results (2026-12-11)
 
-1. Each runtime starts and works under it. Its design notes that statically
-   linked programs get only a minimal handler, which matters for any runtime or
-   tool shipped as a static binary.
-2. Network filtering works for a process tree, not only a single process.
-3. Overhead is acceptable for file-heavy work such as dependency installs.
-4. The app can host the broker: the library is C and the app is Node, so it
-   needs a small native launcher.
+`native/team-sandbox` is a small launcher around Fibrewall, and
+`.github/workflows/fork-sandbox.yml` runs `probe.sh` against it with synthetic
+data on an Ubuntu 24.04 runner. All checks pass:
+
+- Shell work, child processes, Git, and an `npm install` work inside it.
+- Claude Code, Codex and OpenCode start. No model was called.
+- Reads and writes outside the granted folders fail, including from
+  grandchildren, through symlinks, and from statically linked programs.
+- With network rules, an allowed host is reachable and another is not.
+- File-heavy work is about four to six times slower (5,000 small files written,
+  read and removed: 0.3 s outside, 1.3 s inside).
+
+Getting there took fixes in Fibrewall (branch `fix/program-trees`): programs
+could not be started under network filtering; Node could not spawn processes;
+statically linked programs could not create files or run anything; its internal
+descriptors collided with ones programs choose; and npm crashed on start.
+
+The launcher also makes anything a team may not read look absent rather than
+refused, because tools search parent folders for settings and stop on a refusal.
+
+Still to show before SEC-6 is done:
+
+1. A real agent session, with a model, completing a task inside the sandbox.
+2. Network filtering for statically linked programs. Fibrewall does not give
+   them brokered sockets yet, so Codex cannot run with network rules.
+3. The app starting its runtimes through the launcher, with the paths each
+   runtime needs (its credentials, its team's folder) and nothing more.
