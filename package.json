@@ -520,7 +520,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "777genius",
+        "owner": "Onii-Mediaworks",
         "repo": "agent-teams-ai",
         "releaseType": "release"
       }

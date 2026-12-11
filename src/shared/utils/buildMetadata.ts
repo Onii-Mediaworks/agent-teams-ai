@@ -9,7 +9,7 @@ declare const __RELEASE_CHANNEL__: string;
 
 export const APP_NAME = 'agent-teams-ai';
 export const APP_NAMESPACE = 'com.agent-teams.app';
-export const APP_REPOSITORY = '777genius/agent-teams-ai';
+export const APP_REPOSITORY = 'Onii-Mediaworks/agent-teams-ai';
 export const APP_VERSION =
   typeof __APP_VERSION__ === 'string' && __APP_VERSION__ ? __APP_VERSION__ : '0.0.0';
 export const APP_RELEASE = `${APP_NAME}@${APP_VERSION}`;

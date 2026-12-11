@@ -18,7 +18,7 @@ interface DynamicFlagsState {
 }
 
 const REMOTE_PACKAGE_JSON_URL =
-  'https://raw.githubusercontent.com/777genius/agent-teams-ai/main/package.json';
+  'https://raw.githubusercontent.com/Onii-Mediaworks/agent-teams-ai/main/package.json';
 const REMOTE_FETCH_TIMEOUT_MS = 5000;
 
 const parseDynamicFlags = (value: unknown): DynamicFlags | null => {
