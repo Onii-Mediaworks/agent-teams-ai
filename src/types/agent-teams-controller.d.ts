@@ -198,6 +198,11 @@ declare module 'agent-teams-controller' {
     sendMessageAsync(flags: Record<string, unknown>): Promise<unknown>;
   }
 
+  export interface ControllerPipelineApi {
+    getAccess(): Promise<unknown>;
+    runAction(flags: Record<string, unknown>): Promise<unknown>;
+  }
+
   export interface ControllerProcessApi {
     registerProcess(flags: Record<string, unknown>): unknown;
     stopProcess(flags: Record<string, unknown>): unknown;
@@ -264,6 +269,7 @@ declare module 'agent-teams-controller' {
     taskBoard: ControllerTaskBoardApi;
     messages: ControllerMessageApi;
     processes: ControllerProcessApi;
+    pipeline: ControllerPipelineApi;
     maintenance: ControllerMaintenanceApi;
     crossTeam: ControllerCrossTeamApi;
     runtime: ControllerRuntimeApi;
