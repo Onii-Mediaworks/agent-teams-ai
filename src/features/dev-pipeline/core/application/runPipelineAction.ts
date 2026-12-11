@@ -1,35 +1,18 @@
-import {
-  type ActionId,
-  type ActionParams,
-  ACTIONS,
-  checkParams,
-  isActionId,
-} from '../domain/actions';
-import { decide, isRepositoryName } from '../domain/policy';
+import { type ActionParams, checkParams } from '../domain/actions';
+import { decide, isRepositoryName, NO_ACCESS } from '../domain/policy';
 
 import type {
-  PipelineConnection,
   PipelineRecord,
   PipelineRequest,
   PipelineResponse,
   PipelineSettings,
 } from '../../contracts';
-
-export interface ConnectorCall {
-  connection: PipelineConnection;
-  credential: string;
-  action: ActionId;
-  repository: string;
-  params: ActionParams;
-}
-
-/** Talks to one kind of system. */
-export type Connector = (call: ConnectorCall) => Promise<unknown>;
+import type { Connector } from '../domain/connector';
 
 export interface ApprovalQuestion {
   teamName: string;
   connectionName: string;
-  action: ActionId;
+  action: string;
   description: string;
   repository: string;
   params: ActionParams;
@@ -38,7 +21,8 @@ export interface ApprovalQuestion {
 export interface PipelinePorts {
   settings(): Promise<PipelineSettings>;
   credential(connectionId: string): Promise<string | null>;
-  connectors: Record<PipelineConnection['kind'], Connector>;
+  /** The installed connectors, by kind. */
+  connectors(): Promise<ReadonlyMap<string, Connector>>;
   /** Asks a person. Anything but a clear yes is a no. */
   approve(question: ApprovalQuestion): Promise<boolean>;
   record(entry: Omit<PipelineRecord, 'at'>): Promise<void>;
@@ -65,35 +49,40 @@ export async function runPipelineAction(
   };
 
   const { action, repository } = request;
-  if (typeof action !== 'string' || !isActionId(action)) return refuse('There is no such action.');
   if (typeof repository !== 'string' || !isRepositoryName(repository))
     return refuse('Give the repository as owner/name.');
-  const checked = checkParams(action, request.params ?? {});
-  if ('problem' in checked) return refuse(checked.problem);
 
   const settings = await ports.settings();
   const connection = settings.connections.find((item) => item.id === request.connection);
+  const granted = settings.grants.some(
+    (grant) => grant.teamName === teamName && grant.connectionId === connection?.id
+  );
+  // The same answer for an unknown connection, so a team cannot probe for them.
+  if (!connection || !granted) return refuse(NO_ACCESS);
+
+  const connector = (await ports.connectors()).get(connection.kind);
+  if (!connector) return refuse('The connector for that connection is not installed.');
+  if (typeof action !== 'string' || !Object.hasOwn(connector.actions, action))
+    return refuse('There is no such action.');
+  const spec = connector.actions[action];
+  const checked = checkParams(action, spec, request.params ?? {});
+  if ('problem' in checked) return refuse(checked.problem);
+
   const decision = decide(settings.grants, {
     teamName,
-    connectionId: entry.connectionId,
-    action,
+    connectionId: connection.id,
     repository,
+    risk: spec.risk,
+    wholeConnection: spec.wholeConnection,
   });
-  // The same answer for an unknown connection, so a team cannot probe for them.
-  if (!connection || decision.kind === 'deny') {
-    return refuse(
-      decision.kind === 'deny'
-        ? decision.reason
-        : 'This team has not been given access to that repository.'
-    );
-  }
+  if (decision.kind === 'deny') return refuse(decision.reason);
 
   if (decision.kind === 'ask') {
     const approved = await ports.approve({
       teamName,
       connectionName: connection.name,
       action,
-      description: ACTIONS[action].description,
+      description: spec.description,
       repository,
       params: checked.params,
     });
@@ -106,7 +95,7 @@ export async function runPipelineAction(
   // Recorded before anything happens: if history cannot be written, nothing runs.
   await ports.record({ ...entry, outcome: 'started' });
   try {
-    const result = await ports.connectors[connection.kind]({
+    const result = await connector.run({
       connection,
       credential,
       action,

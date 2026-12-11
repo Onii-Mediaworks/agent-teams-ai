@@ -11,12 +11,8 @@ const connection = {
 const json = (value: unknown, status = 200): Response =>
   new Response(JSON.stringify(value), { status });
 
-function run(
-  fetcher: typeof fetch,
-  action: Parameters<ReturnType<typeof githubConnector>>[0]['action'],
-  params: Record<string, string | number> = {}
-) {
-  return githubConnector(fetcher)({
+function run(fetcher: typeof fetch, action: string, params: Record<string, string | number> = {}) {
+  return githubConnector(fetcher).run({
     connection,
     credential: 'test-credential-value',
     action,

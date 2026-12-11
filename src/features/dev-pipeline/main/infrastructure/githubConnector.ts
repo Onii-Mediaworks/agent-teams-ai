@@ -1,7 +1,8 @@
+import { type ActionId, type ActionParams, ACTIONS } from '../../core/domain/actions';
+
 import { type Fetch, githubRequest } from './githubRequest';
 
-import type { Connector } from '../../core/application/runPipelineAction';
-import type { ActionId, ActionParams } from '../../core/domain/actions';
+import type { Connector } from '../../core/domain/connector';
 
 type Json = Record<string, unknown>;
 
@@ -155,13 +156,19 @@ const HANDLERS: Record<ActionId, Handler> = {
 
 /** GitHub and GitHub Enterprise. */
 export function githubConnector(fetcher: Fetch = fetch): Connector {
-  return ({ connection, credential, action, repository, params }) => {
-    const [owner, name] = repository.split('/');
-    const api = githubRequest(connection.apiUrl, credential, fetcher);
-    return HANDLERS[action](
-      api,
-      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
-      params
-    );
+  return {
+    kind: 'github',
+    label: 'GitHub',
+    defaultApiUrl: 'https://api.github.com',
+    actions: ACTIONS,
+    run({ connection, credential, action, repository, params }) {
+      const [owner, name] = repository.split('/');
+      const api = githubRequest(connection.apiUrl, credential, fetcher);
+      return HANDLERS[action as ActionId](
+        api,
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
+        params
+      );
+    },
   };
 }
