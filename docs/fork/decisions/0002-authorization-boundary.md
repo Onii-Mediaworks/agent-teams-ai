@@ -62,10 +62,17 @@ descriptors collided with ones programs choose; and npm crashed on start.
 The launcher also makes anything a team may not read look absent rather than
 refused, because tools search parent folders for settings and stop on a refusal.
 
+Since then the app can start team runtimes through the launcher, off by default
+(see [the team sandbox](../SANDBOX.md)). Two holes found while doing it are
+closed: local sockets are limited to granted paths, so D-Bus and systemd cannot
+be used to run something outside; and a read-only file inside a writable project
+can no longer be replaced by renaming the folder above it (a Fibrewall fix).
+
 Still to show before SEC-6 is done:
 
 1. A real agent session, with a model, completing a task inside the sandbox.
-2. Network filtering for statically linked programs. Fibrewall does not give
-   them brokered sockets yet, so Codex cannot run with network rules.
-3. The app starting its runtimes through the launcher, with the paths each
-   runtime needs (its credentials, its team's folder) and nothing more.
+2. Network filtering for statically linked programs. Their DNS lookups use UDP,
+   which Fibrewall's filtered network does not answer, so Codex cannot run with
+   network rules. A filtering proxy is the likely route.
+3. The app's HTTP API is reachable from inside over loopback, so it needs
+   authentication (SEC-3).
