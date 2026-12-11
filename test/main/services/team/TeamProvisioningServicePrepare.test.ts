@@ -238,6 +238,8 @@ const REQUIRED_MOCK_AGENT_TEAMS_TOOLS = [
   'member_briefing',
   'message_send',
   'member_work_sync_report',
+  'pipeline_access',
+  'pipeline_run',
   'member_work_sync_status',
   'process_list',
   'process_register',

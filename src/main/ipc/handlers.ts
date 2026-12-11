@@ -42,6 +42,7 @@ import {
   registerCrossTeamHandlers,
   removeCrossTeamHandlers,
 } from './crossTeam';
+import { setUpDevPipeline } from './devPipelineSetup';
 import { initializeEditorHandlers, registerEditorHandlers, removeEditorHandlers } from './editor';
 import {
   initializeExtensionHandlers,
@@ -220,6 +221,7 @@ export function initializeIpcHandlers(
   initializeContextHandlers(registry, contextCallbacks.rewire, contextCallbacks.changeContext);
   registerApprovalHistoryIpc(ipcMain, toolApprovalLedger);
   savedApprovalSettings.persistTo(join(getAppDataPath(), 'approvals', 'settings.json'));
+  setUpDevPipeline();
   initializeTeamHandlers(
     teamDataService,
     teamHandlerApis,

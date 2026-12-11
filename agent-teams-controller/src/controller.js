@@ -12,6 +12,7 @@ const runtime = require('./internal/runtime.js');
 const appRouting = require('./internal/appRouting.js');
 const workSync = require('./internal/workSync.js');
 const groupChats = require('./internal/groupChats.js');
+const pipeline = require('./internal/pipeline.js');
 const agentBlocks = require('./internal/agentBlocks.js');
 const taskCompletionClaim = require('./internal/taskCompletionClaim.js');
 const reviewFlow = require('./internal/reviewFlow.js');
@@ -45,6 +46,7 @@ function createController(options) {
     appRouting: bindModule(context, appRouting),
     workSync: bindModule(context, workSync),
     groupChats: bindModule(context, groupChats),
+    pipeline: bindModule(context, pipeline),
   };
 }
 

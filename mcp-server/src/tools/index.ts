@@ -12,6 +12,7 @@ import { registerCrossTeamTools } from './crossTeamTools';
 import { registerKanbanTools } from './kanbanTools';
 import { registerLeadTools } from './leadTools';
 import { registerMessageTools } from './messageTools';
+import { registerPipelineTools } from './pipelineTools';
 import { registerProcessTools } from './processTools';
 import { withProjectBoards } from './projectBoard';
 import { registerReviewTools } from './reviewTools';
@@ -31,6 +32,7 @@ const REGISTRATION_BY_GROUP = {
   runtime: registerRuntimeTools,
   workSync: registerWorkSyncTools,
   crossTeam: registerCrossTeamTools,
+  pipeline: registerPipelineTools,
 } as const;
 
 export const AGENT_TEAMS_MCP_REGISTRATION_GROUPS = AGENT_TEAMS_MCP_TOOL_GROUPS.map((group) => ({

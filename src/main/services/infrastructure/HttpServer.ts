@@ -9,6 +9,7 @@
 
 import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
+import { registerPipelineRoutes } from '@features/dev-pipeline/main';
 import { registerServerAccessGuard } from '@features/server-access/main';
 import { registerTeamApiGuard, startTeamEgressProxy } from '@features/team-sandbox/main';
 import { type HttpServices, registerHttpRoutes } from '@main/http';
@@ -122,6 +123,7 @@ export class HttpServer {
 
     registerServerAccessGuard(this.app);
     registerTeamApiGuard(this.app);
+    registerPipelineRoutes(this.app);
     // Teams are started through this server's API, so the proxy is up before any of them.
     await startTeamEgressProxy();
 

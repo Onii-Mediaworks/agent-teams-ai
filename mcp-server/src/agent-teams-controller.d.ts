@@ -204,6 +204,11 @@ declare module 'agent-teams-controller' {
     listProcesses(): unknown[];
   }
 
+  export interface ControllerPipelineApi {
+    getAccess(): Promise<unknown>;
+    runAction(flags: Record<string, unknown>): Promise<unknown>;
+  }
+
   export interface ControllerMaintenanceApi {
     reconcileArtifacts(flags?: Record<string, unknown>): unknown;
   }
@@ -275,6 +280,7 @@ declare module 'agent-teams-controller' {
       }>;
     };
     processes: ControllerProcessApi;
+    pipeline: ControllerPipelineApi;
     maintenance: ControllerMaintenanceApi;
     crossTeam: ControllerCrossTeamApi;
     runtime: ControllerRuntimeApi;
@@ -321,7 +327,8 @@ declare module 'agent-teams-controller' {
     | 'process'
     | 'runtime'
     | 'workSync'
-    | 'crossTeam';
+    | 'crossTeam'
+    | 'pipeline';
 
   export interface AgentTeamsMcpToolGroup {
     id: AgentTeamsMcpToolGroupId;
