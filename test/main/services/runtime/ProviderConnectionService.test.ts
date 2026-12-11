@@ -2223,6 +2223,7 @@ describe('ProviderConnectionService', () => {
         effectiveAuthMode: 'api_key',
         launchReadinessState: 'ready_api_key',
         managedAccount: null,
+        localActiveChatgptAccountPresent: false,
       })
     );
 
@@ -2357,7 +2358,7 @@ describe('ProviderConnectionService', () => {
           managedAccount: null,
           requiresOpenaiAuth: true,
           localAccountArtifactsPresent: true,
-          localActiveChatgptAccountPresent: true,
+          localActiveChatgptAccountPresent: false,
         })
       ),
       refreshSnapshot,
@@ -2372,6 +2373,38 @@ describe('ProviderConnectionService', () => {
 
     expect(issue).toBeNull();
     expect(refreshSnapshot).not.toHaveBeenCalled();
+  });
+
+  it('does not use an environment API key for a lapsed ChatGPT account in auto mode', async () => {
+    const { ProviderConnectionService } =
+      await import('@main/services/runtime/ProviderConnectionService');
+
+    const lapsed = createCodexSnapshot({
+      effectiveAuthMode: null,
+      launchAllowed: false,
+      launchReadinessState: 'missing_auth',
+      managedAccount: null,
+      localActiveChatgptAccountPresent: true,
+    });
+    const service = new ProviderConnectionService(
+      {
+        lookupPreferred: vi.fn().mockResolvedValue(null),
+      } as never,
+      {
+        getConfig: () => createConfig('auto'),
+      } as never
+    );
+    service.setCodexAccountFeature({
+      getSnapshot: vi.fn().mockResolvedValue(lapsed),
+      refreshSnapshot: vi.fn().mockResolvedValue(lapsed),
+    });
+
+    const issue = await service.getConfiguredConnectionIssue(
+      { CODEX_API_KEY: 'native-key' },
+      'codex'
+    );
+
+    expect(issue).toContain('Reconnect ChatGPT');
   });
 
   it('refreshes a runtime-missing Codex snapshot before mutating strict launch env', async () => {

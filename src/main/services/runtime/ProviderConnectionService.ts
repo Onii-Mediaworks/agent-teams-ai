@@ -1047,6 +1047,11 @@ export class ProviderConnectionService {
         return 'Codex API key mode is selected, but no OPENAI_API_KEY or CODEX_API_KEY credential is available. Add one before launching Codex.';
       }
 
+      // With a key available, what blocks the launch is the lapsed subscription.
+      if (snapshot.apiKey.available && readiness.issueMessage) {
+        return readiness.issueMessage;
+      }
+
       return 'Codex native requires OPENAI_API_KEY or CODEX_API_KEY, or a connected ChatGPT account. Add one before launching Codex.';
     }
 
