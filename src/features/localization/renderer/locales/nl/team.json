@@ -2537,6 +2537,10 @@
     "submit": "Verzenden",
     "allow": "Toestaan",
     "deny": "Weigeren",
+    "allowAllConfirm": {
+      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
+      "title": "Stop asking for this team?"
+    },
     "allowAll": "Alles toestaan",
     "pendingCount": "{{count}} in behandeling",
     "autoActionIn": "Automatisch {{action}} over {{time}}",

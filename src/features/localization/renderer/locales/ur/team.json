@@ -2537,6 +2537,10 @@
     "submit": "غیر متصل",
     "allow": "اجازت",
     "deny": "انکار کرو",
+    "allowAllConfirm": {
+      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
+      "title": "Stop asking for this team?"
+    },
     "allowAll": "سب کو اجازت دیں",
     "pendingCount": "{{count}} ختم",
     "autoActionIn": "خودکار-{{action}} اندر {{time}}",

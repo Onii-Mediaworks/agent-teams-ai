@@ -19,7 +19,7 @@ makes sense without any organization-specific design.
 | SEC-9 | Enforced budgets: stop or refuse launches at a limit (provider-side key limits meanwhile) | M | — | yes | todo |
 | SEC-10 | Audit what credentials and environment variables runtimes inherit; pass only what each needs | M | — | yes | in progress: sandboxed teams no longer inherit non-provider credentials |
 | SEC-11 | Constrain `cwd` and `worktree` on remote launches to registered project roots | S | SEC-8 | partly | todo |
-| SEC-12 | "Allow all" on the approval sheet silently turns on team-wide auto-approve; make it explicit and confirmed | S | — | yes | todo |
+| SEC-12 | "Allow all" on the approval sheet silently turns on team-wide auto-approve; make it explicit and confirmed | S | — | yes | done |
 
 ## P1: Permission and approval management
 

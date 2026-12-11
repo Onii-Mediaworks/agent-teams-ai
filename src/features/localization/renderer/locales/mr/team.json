@@ -2537,6 +2537,10 @@
     "submit": "सबमिट करा",
     "allow": "अनुमती द्या",
     "deny": "नाकारा",
+    "allowAllConfirm": {
+      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
+      "title": "Stop asking for this team?"
+    },
     "allowAll": "सर्व अनुमती द्या",
     "pendingCount": "{{count}} प्रलंबित",
     "autoActionIn": "{{time}} मध्ये ऑटो-{{action}}",

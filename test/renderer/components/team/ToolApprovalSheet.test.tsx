@@ -8,7 +8,11 @@ import type { ToolApprovalRequest } from '@shared/types';
 const mocks = vi.hoisted(() => ({
   pendingApprovals: [] as ToolApprovalRequest[],
   respond: vi.fn().mockResolvedValue(undefined),
+  updateSettings: vi.fn().mockResolvedValue(undefined),
+  confirm: vi.fn(),
 }));
+
+vi.mock('@renderer/components/common/ConfirmDialog', () => ({ confirm: mocks.confirm }));
 
 vi.mock('@features/localization/renderer', () => ({
   useAppTranslation: () => ({ t: (key: string) => key }),
@@ -19,7 +23,7 @@ vi.mock('@renderer/store', () => ({
     selector({
       pendingApprovals: mocks.pendingApprovals,
       respondToToolApproval: mocks.respond,
-      updateToolApprovalSettings: vi.fn(),
+      updateToolApprovalSettings: mocks.updateSettings,
       teams: [],
       selectedTeamName: null,
       selectedTeamData: null,
@@ -72,6 +76,7 @@ describe('ToolApprovalSheet keyboard handling', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     mocks.pendingApprovals = [];
     mocks.respond.mockClear();
+    mocks.updateSettings.mockClear();
     host = document.createElement('div');
     root = createRoot(host);
   });
@@ -112,5 +117,22 @@ describe('ToolApprovalSheet keyboard handling', () => {
       allow,
       undefined
     );
+  });
+
+  it.each([
+    [false, 0],
+    [true, 1],
+  ])('asks before allowing everything (answer: %s)', async (answer, updates) => {
+    mocks.pendingApprovals = [approval];
+    mocks.confirm.mockResolvedValue(answer);
+    await act(async () => root.render(<ToolApprovalSheet />));
+
+    const button = Array.from(host.querySelectorAll('button')).find(
+      (item) => item.textContent === 'toolApproval.allowAll'
+    );
+    await act(async () => button?.click());
+
+    expect(mocks.confirm).toHaveBeenCalled();
+    expect(mocks.updateSettings).toHaveBeenCalledTimes(updates);
   });
 });

@@ -2539,6 +2539,10 @@
     "submit": "Wasilisha",
     "allow": "Ruhusu",
     "deny": "Kataa",
+    "allowAllConfirm": {
+      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
+      "title": "Stop asking for this team?"
+    },
     "allowAll": "Ruhusu zote",
     "pendingCount": "{{count}} zinasubiri",
     "autoActionIn": "Otomatiki-{{action}} baada ya {{time}}",

@@ -2537,6 +2537,10 @@
     "submit": "送信する",
     "allow": "許可する",
     "deny": "デンディ",
+    "allowAllConfirm": {
+      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
+      "title": "Stop asking for this team?"
+    },
     "allowAll": "すべてを許可する",
     "pendingCount": "{{count}} ペンディング",
     "autoActionIn": "{{time}}のオート{{action}}",

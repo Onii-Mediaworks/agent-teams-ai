@@ -7567,6 +7567,10 @@ export default interface Resources {
     "toolApproval": {
       "after": "after",
       "allow": "Allow",
+      "allowAllConfirm": {
+        "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
+        "title": "Stop asking for this team?"
+      },
       "allowAll": "Allow all",
       "autoActionIn": "Auto-{{action}} in {{time}}",
       "autoAllowAllTools": "Auto-allow all tools",

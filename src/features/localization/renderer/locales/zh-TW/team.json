@@ -2872,6 +2872,10 @@
     "submit": "提交",
     "allow": "允許",
     "deny": "否定",
+    "allowAllConfirm": {
+      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
+      "title": "Stop asking for this team?"
+    },
     "allowAll": "允許全部",
     "pendingCount": "{{count}} 待定",
     "autoActionIn": "將在 {{time}} 後自動{{action}}",

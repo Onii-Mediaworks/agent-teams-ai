@@ -2537,6 +2537,10 @@
     "submit": "제출하기",
     "allow": "지원하다",
     "deny": "프랑스어",
+    "allowAllConfirm": {
+      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
+      "title": "Stop asking for this team?"
+    },
     "allowAll": "모든 것",
     "pendingCount": "{{count}} 종료",
     "autoActionIn": "{{time}}의 자동 {{action}}",

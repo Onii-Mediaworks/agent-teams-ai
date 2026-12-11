@@ -2537,6 +2537,10 @@
     "submit": "సమర్పించు",
     "allow": "అనుమతించు",
     "deny": "తిరస్కరించు",
+    "allowAllConfirm": {
+      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
+      "title": "Stop asking for this team?"
+    },
     "allowAll": "అన్నీ అనుమతించు",
     "pendingCount": "{{count}} పెండింగ్",
     "autoActionIn": "{{time}} లో ఆటో-{{action}}",

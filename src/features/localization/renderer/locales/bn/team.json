@@ -2537,6 +2537,10 @@
     "submit": "জমা করুন",
     "allow": "অনুমোদন করুন",
     "deny": "প্রত্যাখ্যান করুন",
+    "allowAllConfirm": {
+      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
+      "title": "Stop asking for this team?"
+    },
     "allowAll": "সকল অনুমোদন করা হবে",
     "pendingCount": "{{count}} অপেক্ষারত",
     "autoActionIn": "স্বয়ংক্রিয়-{{action}} এর মধ্যে {{time}}",

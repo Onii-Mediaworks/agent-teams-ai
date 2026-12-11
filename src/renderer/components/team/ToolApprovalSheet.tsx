@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAppTranslation } from '@features/localization/renderer';
+import { confirm } from '@renderer/components/common/ConfirmDialog';
 import { getTeamColorSet, getThemedBadge } from '@renderer/constants/teamColors';
 import { useOverlayOccupancy } from '@renderer/hooks/useOverlayOccupancy';
 import { useTheme } from '@renderer/hooks/useTheme';
@@ -259,10 +260,32 @@ export const ToolApprovalSheet: React.FC = () => {
     });
   }, []);
 
+  // While the "Allow all" question is open, Enter and Escape answer it, not the request.
+  const confirmingAll = useRef(false);
+  const handleAllowAll = useCallback(
+    async (teamName: string) => {
+      confirmingAll.current = true;
+      try {
+        const accepted = await confirm({
+          title: t('toolApproval.allowAllConfirm.title'),
+          message: t('toolApproval.allowAllConfirm.message', { team: teamName }),
+          confirmLabel: t('toolApproval.allowAll'),
+          variant: 'danger',
+        });
+        if (accepted) await updateToolApprovalSettings({ autoAllowAll: true }, teamName);
+      } finally {
+        // The key press that closed the question is still being delivered.
+        setTimeout(() => (confirmingAll.current = false), 0);
+      }
+    },
+    [t, updateToolApprovalSettings]
+  );
+
   useEffect(() => {
     if (!current) return;
 
     const handleKeyDown = (e: KeyboardEvent): void => {
+      if (confirmingAll.current) return;
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'Enter') {
@@ -430,9 +453,7 @@ export const ToolApprovalSheet: React.FC = () => {
 
             <button
               type="button"
-              onClick={() =>
-                void updateToolApprovalSettings({ autoAllowAll: true }, current.teamName)
-              }
+              onClick={() => void handleAllowAll(current.teamName)}
               className="rounded-md border px-3.5 py-1.5 text-xs font-medium transition-colors"
               style={{
                 color: 'var(--color-text-muted)',

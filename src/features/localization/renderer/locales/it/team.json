@@ -2537,6 +2537,10 @@
     "submit": "Invia",
     "allow": "Consenti",
     "deny": "Nega",
+    "allowAllConfirm": {
+      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
+      "title": "Stop asking for this team?"
+    },
     "allowAll": "Consenti tutto",
     "pendingCount": "{{count}} in attesa",
     "autoActionIn": "Auto-{{action}} tra {{time}}",
