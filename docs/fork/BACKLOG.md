@@ -69,30 +69,27 @@ makes sense without any organization-specific design.
 | ORG-3 | Human assignment and human-agent communication | ORG-1 | todo |
 | ORG-4 | Delegation, dissent and escalation records | ORG-1 | todo |
 
-## P5: Integrations
+## P5: Development pipeline toolkit
 
-Teams and agents need to work with the organization's own infrastructure.
+Users connect their own source hosts, CI/CD and other tools, and teams work
+through them. Design: [decision 0005](decisions/0005-development-pipeline.md).
 
-Already in the app, from upstream: skill management (create, import, edit,
-review), MCP servers (catalog, install, custom, health checks), plugin install,
-the app's own MCP server for outside agents, read-only GitHub pull requests, and
-outgoing notifications (chat services and webhooks to public HTTPS addresses).
-Not present: Gitea, Forgejo, UTCP, incoming events, API tokens for other systems.
-
-Proposed rule: the app holds each integration's credentials and makes the calls
-itself. An agent gets named actions that its team has been granted, never the
-token, and risky actions go through the same approval requests as other tools.
+Already in the app, from upstream: skill management, MCP servers, plugin install,
+the app's own MCP server, read-only GitHub pull requests, and outgoing
+notifications.
 
 | ID | Item | Size | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| INT-1 | Integration core: credential store, per-team grants, approvals and history for every call | L | SEC-8 | todo: design needs the owner's approval |
-| INT-2 | Forgejo and Gitea (one adapter, shared API): repositories, issues, pull requests, CI status | M | INT-1 | todo |
-| INT-3 | GitHub actions beyond the current read-only monitor, on the same interface | M | INT-1, INT-2 | todo |
-| INT-4 | API tokens with roles, so other systems can assign work to teams and read results | M | INT-1, MGMT-5 | todo |
-| INT-5 | Incoming webhooks: a push, issue or alert creates a task for a chosen team | M | INT-4 | todo |
-| INT-6 | Grant skills, MCP servers and plugins per team and per agent | M | INT-1 | todo |
-| INT-7 | UTCP tool sources alongside MCP | M | INT-1 | todo |
-| INT-8 | Infrastructure connectors on the owner's list, and outgoing webhooks to private addresses they allow | ? | INT-1 | todo: needs the list |
+| INT-1 | Connections, credential storage, per-team grants, approvals and history | L | SEC-8 | todo: design proposed |
+| INT-2 | Full GitHub management, including Actions | L | INT-1 | todo |
+| INT-3 | Generic connections: MCP, UTCP, OpenAPI, incoming and outgoing webhooks | L | INT-1 | todo |
+| INT-4 | Forgejo and Gitea, with their Actions and Woodpecker | M | INT-2 | todo |
+| INT-5 | GitLab and Jenkins | M | INT-2 | todo |
+| INT-6 | Bitbucket, Azure DevOps and other CI systems | L | INT-2 | todo |
+| INT-7 | Gerrit, SourceHut, deployment tools and registries | L | INT-2 | todo |
+| INT-8 | Grant skills, MCP servers and plugins per team and per agent | M | INT-1 | todo |
+| INT-9 | API tokens with roles, so other systems can assign work and read results | M | INT-1, MGMT-5 | todo |
+| INT-10 | Pipeline view: task, branch, pull request, build and deployment together | M | INT-2 | todo |
 
 ## Engineering health
 
