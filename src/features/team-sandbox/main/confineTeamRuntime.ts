@@ -10,10 +10,12 @@ import {
   getHomeDir,
 } from '@main/utils/pathDecoder';
 
+import { limitedNetwork } from '../core/domain/egressRules';
 import { buildTeamSandboxPolicy, toLauncherArgs } from '../core/domain/sandboxPolicy';
 
 import { issueTeamToken } from './apiCredentials';
 import { OPERATOR_TOKEN_ENV } from './apiGuard';
+import { ALLOW_HOSTS_ENV, egressProxyPort } from './egressProxy';
 
 /**
  * Team sandbox settings, read from the app's own environment (never from the
@@ -23,6 +25,7 @@ import { OPERATOR_TOKEN_ENV } from './apiGuard';
  *   AGENT_TEAMS_SANDBOX_LAUNCHER=/path    the team-sandbox program
  *   AGENT_TEAMS_SANDBOX_READ=/a:/b        more folders teams may read
  *   AGENT_TEAMS_SANDBOX_WRITE=/c          more folders teams may write
+ *   AGENT_TEAMS_SANDBOX_ALLOW_HOSTS=a,.b  the only hosts teams may reach
  */
 const ENABLED = 'AGENT_TEAMS_SANDBOX';
 const LAUNCHER = 'AGENT_TEAMS_SANDBOX_LAUNCHER';
@@ -75,6 +78,16 @@ export function confineTeamRuntime(
     throw new Error('The team sandbox needs the team project folder');
   }
 
+  const proxyPort = egressProxyPort();
+  const limitNetwork = host.env[ALLOW_HOSTS_ENV] !== undefined;
+  if (limitNetwork && proxyPort === null) {
+    throw new Error('The team sandbox network limit is not ready, so the team was not started');
+  }
+  const network =
+    limitNetwork && proxyPort !== null
+      ? limitedNetwork(proxyPort, host.env.CLAUDE_TEAM_CONTROL_URL)
+      : null;
+
   const env = options.env ?? host.env;
   const teamName = teamNameFrom(args);
   const tempDir = path.join(
@@ -115,12 +128,19 @@ export function confineTeamRuntime(
     ...env,
     TMPDIR: tempDir,
     CLAUDE_TEAM_CONTROL_TOKEN: issueTeamToken(teamName),
+    ...network?.env,
   };
   delete confinedEnv[OPERATOR_TOKEN_ENV];
 
   return {
     command: launcher,
-    args: [...toLauncherArgs(policy, path.join(logDir, `${teamName}.log`)), '--', binary, ...args],
+    args: [
+      ...toLauncherArgs(policy, path.join(logDir, `${teamName}.log`)),
+      ...(network?.launcherArgs ?? []),
+      '--',
+      binary,
+      ...args,
+    ],
     env: confinedEnv,
   };
 }
