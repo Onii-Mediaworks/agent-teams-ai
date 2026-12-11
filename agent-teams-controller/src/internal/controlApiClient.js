@@ -1,4 +1,5 @@
 const desktopBinding = require('./desktopControlBinding.js');
+const { controlTokenHeaders } = require('./controlToken.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -117,6 +118,7 @@ async function requestJson(baseUrl, pathname, options = {}) {
       method: options.method || 'GET',
       headers: {
         accept: 'application/json',
+        ...controlTokenHeaders(baseUrl),
         ...boundOptions.headers,
         ...(options.body ? { 'content-type': 'application/json' } : {}),
       },
@@ -207,8 +209,11 @@ async function requestJsonWithFallback(baseUrls, pathname, options = {}) {
         (options.shouldFallback && !options.shouldFallback(error)) ||
         index === baseUrls.length - 1
       ) {
-        if (options.preferStatusError && statusError &&
-            (error?.retryableKind === 'network' || error?.retryableKind === 'timeout')) {
+        if (
+          options.preferStatusError &&
+          statusError &&
+          (error?.retryableKind === 'network' || error?.retryableKind === 'timeout')
+        ) {
           throw statusError;
         }
         throw error;

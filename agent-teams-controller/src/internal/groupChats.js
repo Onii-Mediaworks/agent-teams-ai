@@ -1,4 +1,5 @@
 const desktopBinding = require('./desktopControlBinding.js');
+const { controlTokenHeaders } = require('./controlToken.js');
 
 // Group persistence and delivery belong to the bound desktop main process.
 // Runtime admission may take up to 120 seconds; retain time for persistence/fanout.
@@ -19,7 +20,12 @@ async function request(context, action, flags = {}, timeoutMs = 135000) {
     {
       ...bound,
       method: 'POST',
-      headers: { ...bound.headers, accept: 'application/json', 'content-type': 'application/json' },
+      headers: {
+        ...controlTokenHeaders(baseUrl),
+        ...bound.headers,
+        accept: 'application/json',
+        'content-type': 'application/json',
+      },
       body: JSON.stringify({ ...flags, from }),
       signal: AbortSignal.timeout(timeoutMs),
     }

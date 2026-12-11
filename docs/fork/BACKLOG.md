@@ -10,7 +10,7 @@ makes sense without any organization-specific design.
 | --- | --- | --- | --- | --- | --- |
 | SEC-1 | Replace prefix-based "safe commands" with a fail-closed read-only parser | S | — | yes | done |
 | SEC-2 | HTTP/MCP launches and creates cannot disable approvals or widen permissions unless the operator opts in | S | — | partly | done |
-| SEC-3 | Authenticate the HTTP API; give the app, each runtime, and each human a distinct credential | L | ADR 0002 | partly | todo |
+| SEC-3 | Authenticate the HTTP API; give the app, each runtime, and each human a distinct credential | L | ADR 0002 | partly | in progress: team and operator credentials while the sandbox is on; per-human not started |
 | SEC-4 | Standalone server: default to loopback, require auth before binding elsewhere | S | SEC-3 for the auth half | yes | todo |
 | SEC-5 | Default launches to manual approval (today an omitted flag means "skip permissions"), including scheduled tasks | S | PERM-2 so teams do not stall invisibly | no | todo |
 | SEC-6 | Run each team in an OS sandbox: scoped filesystem, no application data, scoped credentials, egress limits | L | — | partly | in progress: opt-in, needs a real agent trial ([sandbox](SANDBOX.md)) |

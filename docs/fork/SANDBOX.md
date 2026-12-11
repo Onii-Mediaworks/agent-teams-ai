@@ -36,10 +36,25 @@ AGENT_TEAMS_SANDBOX=1 AGENT_TEAMS_SANDBOX_LAUNCHER="$PWD/build/team-sandbox/bin/
 by `:`. What was kept from a team is logged to `data/sandbox/<team>.log` in the
 app's data folder.
 
+## The local API
+
+A confined team can still reach the app's HTTP API on this machine, so while the
+sandbox is on that API requires a credential. Each team runtime gets one that
+opens only its own team's task, messaging and status routes.
+
+To use the whole API yourself, start the app with `AGENT_TEAMS_API_TOKEN` set to
+at least 32 random characters and send it as `Authorization: Bearer <token>`.
+Without it, nothing outside a team can use the API, including the browser
+interface on that port. The desktop app and the [web UI](WEB_UI.md) are not
+affected.
+
 ## Known gaps
 
 - OpenCode's server is started by the runtime's own orchestration, not through
-  this path, and is not confined.
+  this path. It is not confined, gets no API credential, and so its teams do not
+  work with the sandbox on.
+- The app's MCP server over HTTP, where it is running, still accepts any local
+  caller.
 - Teammates in tmux mode cannot reach a tmux server outside the sandbox.
 - Cross-team messages need another team's folder, which is not granted.
 - A project that is a Git worktree needs its main repository added to

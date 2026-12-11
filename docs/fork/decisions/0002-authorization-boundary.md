@@ -74,5 +74,6 @@ Still to show before SEC-6 is done:
 2. Network filtering for statically linked programs. Their DNS lookups use UDP,
    which Fibrewall's filtered network does not answer, so Codex cannot run with
    network rules. A filtering proxy is the likely route.
-3. The app's HTTP API is reachable from inside over loopback, so it needs
-   authentication (SEC-3).
+3. The app's MCP server over HTTP, where it runs, accepts any local caller.
+   The HTTP API itself now needs a credential while the sandbox is on, and a
+   team's credential opens only its own team's routes.

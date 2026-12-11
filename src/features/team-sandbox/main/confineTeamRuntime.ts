@@ -12,6 +12,9 @@ import {
 
 import { buildTeamSandboxPolicy, toLauncherArgs } from '../core/domain/sandboxPolicy';
 
+import { issueTeamToken } from './apiCredentials';
+import { OPERATOR_TOKEN_ENV } from './apiGuard';
+
 /**
  * Team sandbox settings, read from the app's own environment (never from the
  * runtime's, which a launch request can influence):
@@ -108,10 +111,17 @@ export function confineTeamRuntime(
   const logDir = path.join(getAppDataPath(), 'sandbox');
   fs.mkdirSync(logDir, { recursive: true, mode: 0o700 });
 
+  const confinedEnv: NodeJS.ProcessEnv = {
+    ...env,
+    TMPDIR: tempDir,
+    CLAUDE_TEAM_CONTROL_TOKEN: issueTeamToken(teamName),
+  };
+  delete confinedEnv[OPERATOR_TOKEN_ENV];
+
   return {
     command: launcher,
     args: [...toLauncherArgs(policy, path.join(logDir, `${teamName}.log`)), '--', binary, ...args],
-    env: { ...env, TMPDIR: tempDir },
+    env: confinedEnv,
   };
 }
 

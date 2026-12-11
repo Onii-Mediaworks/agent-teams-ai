@@ -9,6 +9,7 @@
 
 import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
+import { registerTeamApiGuard } from '@features/team-sandbox/main';
 import { type HttpServices, registerHttpRoutes } from '@main/http';
 import { broadcastEvent } from '@main/http/events';
 import { createLogger } from '@shared/utils/logger';
@@ -117,6 +118,8 @@ export class HttpServer {
         credentials: true,
       });
     }
+
+    registerTeamApiGuard(this.app);
 
     // Register static file serving and SPA fallback when renderer output exists.
     // In dev mode this requires a prior `pnpm build`; in production/standalone it's always present.
