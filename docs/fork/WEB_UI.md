@@ -54,3 +54,17 @@ installers, updates, SSH and window controls stay on the desktop. The list is in
 - Sessions end when the app restarts or after 12 hours idle.
 
 See [decision 0003](decisions/0003-web-ui.md) for the design.
+
+## Standalone server access
+
+The standalone server (`pnpm standalone:start`, or Docker) is separate from the
+web UI above: it is a limited, mostly read-only dashboard.
+
+It listens on `127.0.0.1`. To listen anywhere else it needs a password
+(`AGENT_TEAMS_SERVER_PASSWORD`, 12 characters or more), which the browser asks
+for; any user name will do. It also refuses requests that other websites make
+from your browser. The password travels unencrypted over plain HTTP, so put a
+TLS reverse proxy in front for access from other machines.
+
+`AGENT_TEAMS_ALLOW_UNAUTHENTICATED_NETWORK=1` restores the old open behaviour,
+for setups where something else already controls access.

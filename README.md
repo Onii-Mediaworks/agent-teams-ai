@@ -617,7 +617,7 @@ Contact: [iliya@agentteams.live](mailto:iliya@agentteams.live)
 
 IPC and standalone HTTP handlers validate IDs, paths, and payload shape at the boundary. Project editing and write operations are constrained to the selected project root, while read-only discovery also accesses local Claude data under `~/.claude/` and app-owned state paths when required. Path traversal and sensitive config/credential targets are blocked. See [SECURITY.md](.github/SECURITY.md) for details.
 
-The standalone HTTP dashboard is intended for local or trusted-network use and does not include built-in authentication for public deployment. Do not expose it directly to the internet without an authenticated reverse proxy.
+The standalone HTTP dashboard listens on this machine only. Listening on the network requires a password (`AGENT_TEAMS_SERVER_PASSWORD`); put a TLS reverse proxy in front of it for remote access.
 
 GitHub Dependabot helps surface dependencies with known vulnerabilities and available security updates.
 
