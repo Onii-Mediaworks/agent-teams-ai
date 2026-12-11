@@ -8,6 +8,7 @@ import {
   RuntimeToolApprovalCoordinator,
   type RuntimeToolApprovalEntry,
 } from '../approvals/RuntimeToolApprovalCoordinator';
+import { savedApprovalSettings } from '../approvals/SavedApprovalSettings';
 import { type ToolApprovalLedger, toolApprovalLedger } from '../approvals/ToolApprovalLedger';
 import { upsertOpenCodeRuntimeLaneIndexEntry } from '../opencode/store/OpenCodeRuntimeManifestEvidenceReader';
 
@@ -404,23 +405,27 @@ export class TeamProvisioningToolApprovalFacade<
   }
 
   getToolApprovalSettings(teamName: string): ToolApprovalSettings {
-    return this.toolApprovalSettingsByTeam.get(teamName) ?? DEFAULT_TOOL_APPROVAL_SETTINGS;
+    return (
+      this.toolApprovalSettingsByTeam.get(teamName) ??
+      savedApprovalSettings.get(teamName) ??
+      DEFAULT_TOOL_APPROVAL_SETTINGS
+    );
   }
 
   initializeToolApprovalSettingsForLaunch(
     teamName: string,
     skipPermissions: boolean | undefined
   ): void {
-    this.updateToolApprovalSettings(
-      teamName,
-      skipPermissions === false
-        ? DEFAULT_TOOL_APPROVAL_SETTINGS
-        : { ...DEFAULT_TOOL_APPROVAL_SETTINGS, autoAllowAll: true }
-    );
+    // The launch decides whether everything is allowed; the rest is the team's saved choice.
+    this.updateToolApprovalSettings(teamName, {
+      ...this.getToolApprovalSettings(teamName),
+      autoAllowAll: skipPermissions !== false,
+    });
   }
 
   updateToolApprovalSettings(teamName: string, settings: ToolApprovalSettings): void {
     this.toolApprovalSettingsByTeam.set(teamName, settings);
+    savedApprovalSettings.set(teamName, settings);
     this.reEvaluatePendingApprovals();
   }
 

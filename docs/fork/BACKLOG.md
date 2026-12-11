@@ -28,7 +28,7 @@ makes sense without any organization-specific design.
 | PERM-1 | Re-deliver pending approvals from main when the renderer loads | S | — | yes | done |
 | PERM-2 | Persist approval requests with states pending, approved, denied, cancelled, expired, orphaned (append-only journal in the app data directory) | M | PERM-1 | yes | done |
 | PERM-3 | Reconcile on startup and runtime exit: a request whose run is gone becomes `orphaned` or `cancelled`, never silently pending | M | PERM-2 | yes | done |
-| PERM-4 | Persist per-team approval settings across launches; named profiles | M | — | yes | todo |
+| PERM-4 | Persist per-team approval settings across launches; named profiles | M | — | yes | in progress: settings persist; named profiles not started |
 | PERM-5 | Approval queue view with history; notifications deep-link to a request | M | PERM-2 | yes | todo |
 | PERM-6 | Subscribe to or poll OpenCode pending permissions instead of waiting for a delivery | M | PERM-2 | yes | todo |
 | PERM-7 | Anticipated-permission records on tasks, distinct from runtime requests and review | M | PERM-2 | no | todo |
