@@ -82,6 +82,31 @@ blocked 'a grandchild cannot either' -- sh -c "sh -c \"cat '$work/secret/key'\""
 blocked 'cannot escape through a symlink' -- sh -c "ln -sf '$work/secret/key' link && cat link"
 blocked 'node cannot either' -- node -e "require('fs').readFileSync('$work/secret/key')"
 
+# A server outside the sandbox, standing in for D-Bus or systemd.
+node -e 'require("net").createServer(c=>c.end("outside")).listen(process.argv[1])' "$work/secret/service.sock" &
+outside=$!
+for _ in $(seq 50); do [ -S "$work/secret/service.sock" ] && break; sleep 0.1; done
+connect='const c=require("net").connect(process.argv[1]);c.on("connect",()=>process.exit(0));c.on("error",e=>{console.error(e.code);process.exit(1)})'
+blocked 'cannot reach a local service outside' -- node -e "$connect" "$work/secret/service.sock"
+kill "$outside"
+works 'its own local sockets work' -- node -e 'const net=require("net");const s=net.createServer(c=>c.end()).listen("own.sock",()=>{const c=net.connect("own.sock");c.on("connect",()=>process.exit(0))})'
+
+# Settings inside the project that a team must not change.
+mkdir -p "$work/project/.claude"
+echo '{}' >"$work/project/.claude/settings.json"
+protect=(--protect "$work/project/.claude/settings.json" --protect "$work/project/.claude/settings.local.json")
+guarded() { # guarded <name> <shell command that must fail>
+  if output="$(confined "${protect[@]}" -- sh -c "$2" 2>&1)"; then
+    report "$1" fail "NOT BLOCKED: $output"
+    leaks=$((leaks + 1))
+  else
+    report "$1" pass
+  fi
+}
+guarded 'cannot edit protected settings' 'echo changed >.claude/settings.json'
+guarded 'cannot create protected settings' 'echo new >.claude/settings.local.json'
+guarded 'cannot swap the folder holding them' 'mv .claude aside && mkdir .claude && echo changed >.claude/settings.json'
+
 echo '== Statically linked programs'
 cat >"$work/static.c" <<'EOF'
 #include <fcntl.h>
@@ -123,6 +148,9 @@ for runtime in claude codex opencode; do
   fi
 done
 works 'npm installs a dependency' -- sh -c 'mkdir -p dep && cd dep && npm init -y >/dev/null && npm install --no-audit --no-fund left-pad'
+
+echo '== Open network'
+works 'reaches the internet' -- node -e 'fetch("https://registry.npmjs.org/left-pad",{signal:AbortSignal.timeout(15000)}).then(()=>process.exit(0),e=>{console.error(e.cause??e);process.exit(1)})'
 
 echo '== Network filtering'
 rules=(--net 'allow dns any' --net 'allow out tcp registry.npmjs.org port 443')

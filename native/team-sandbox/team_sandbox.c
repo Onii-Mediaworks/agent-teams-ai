@@ -3,10 +3,15 @@
  * sandbox. It can reach only the paths named on the command line and, when
  * network rules are given, only the destinations they allow.
  *
- *   team-sandbox [--ro PATH] [--rw PATH] [--deny PATH] [--net RULE]
- *                [--log FILE] -- PROGRAM [ARGS...]
+ *   team-sandbox [--ro PATH] [--rw PATH] [--protect PATH] [--deny PATH]
+ *                [--net RULE] [--log FILE] -- PROGRAM [ARGS...]
  *
- * Paths that do not exist are skipped. Without --net the network is open.
+ * Paths that do not exist are skipped, except --protect's: that path is
+ * read-only whether or not it exists yet, for settings inside a writable
+ * folder that the program must not create or change.
+ *
+ * Without --net the internet is open. Unix sockets are always limited to the
+ * granted paths: D-Bus or systemd would otherwise run programs outside.
  *
  * To the program, what it may not read does not exist: tools search parent
  * folders for their settings and carry on past a missing file, but stop on a
@@ -19,6 +24,7 @@
 #include <fcntl.h>
 #include <libgen.h>
 #include <limits.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,6 +35,12 @@
 extern char **environ;
 
 static int log_fd = 2;
+static volatile sig_atomic_t confined_pid;
+
+/* Stopping the launcher stops the program. */
+static void pass_on(int signal_number) {
+    if (confined_pid > 0) kill((pid_t) confined_pid, signal_number);
+}
 
 static void audit(void *context, const struct sbx_access *access, int result) {
     (void) context;
@@ -89,6 +101,9 @@ int main(int argc, char **argv) {
             add_path(policy, value, SBX_READ);
         } else if (strcmp(option, "--rw") == 0) {
             add_path(policy, value, SBX_READ | SBX_WRITE);
+        } else if (strcmp(option, "--protect") == 0) {
+            int result = sbx_policy_add(policy, value, SBX_READ);
+            if (result != 0) die(value, -result);
         } else if (strcmp(option, "--deny") == 0) {
             add_path(policy, value, SBX_DENY);
         } else if (strcmp(option, "--net") == 0) {
@@ -119,12 +134,15 @@ int main(int argc, char **argv) {
     sbx_policy_set_audit(policy, audit, NULL);
     sbx_policy_set_decider(policy, hide, NULL);
 
-    unsigned flags = SBX_LOCK_CONTAIN | SBX_LOCK_FAIL_CLOSED;
+    /* Never SBX_LOCK_SOCKETS, which reaches every socket the user can. */
+    unsigned flags = (SBX_LOCK_CONTAIN & ~SBX_LOCK_SOCKETS) | SBX_LOCK_FAIL_CLOSED;
     if (filtered) {
-        /* Open sockets and filtered sockets are exclusive. */
-        flags = (flags & ~SBX_LOCK_SOCKETS) | SBX_LOCK_NET_BROKERED | SBX_LOCK_NET_FILTER;
+        flags |= SBX_LOCK_NET_BROKERED | SBX_LOCK_NET_FILTER;
         /* The broker answers DNS over TCP only. */
         setenv("RES_OPTIONS", "use-vc", 1);
+    } else {
+        flags |= SBX_LOCK_UNIX | SBX_LOCK_INET;
+        sbx_policy_set_net(policy, SBX_NET_CONNECT | SBX_NET_LISTEN);
     }
 
     int pair[2];
@@ -150,6 +168,13 @@ int main(int argc, char **argv) {
     result = sbx_spawn_confined(&spec, connection, &options, &pid);
     if (result != 0) die("cannot start the program confined", -result);
     close(connection);
+    confined_pid = pid;
+    struct sigaction forward;
+    memset(&forward, 0, sizeof(forward));
+    forward.sa_handler = pass_on;
+    sigaction(SIGTERM, &forward, NULL);
+    sigaction(SIGINT, &forward, NULL);
+    sigaction(SIGHUP, &forward, NULL);
 
     int status = 0;
     while (waitpid(pid, &status, 0) < 0) {
