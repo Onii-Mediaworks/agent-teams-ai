@@ -483,14 +483,6 @@ function validateGeneralSection(data: unknown): ValidationSuccess<'general'> | V
     }
 
     switch (key as keyof GeneralConfig) {
-      case 'launchAtLogin':
-      case 'showDockIcon':
-      case 'minimizeToTray':
-        if (typeof value !== 'boolean') {
-          return { valid: false, error: `general.${key} must be a boolean` };
-        }
-        result[key as 'launchAtLogin' | 'showDockIcon' | 'minimizeToTray'] = value;
-        break;
       case 'theme':
         if (value !== 'dark' && value !== 'light' && value !== 'system') {
           return { valid: false, error: 'general.theme must be one of: dark, light, system' };
@@ -551,6 +543,9 @@ function validateGeneralSection(data: unknown): ValidationSuccess<'general'> | V
         }
         result.appLocale = value;
         break;
+      case 'launchAtLogin':
+      case 'showDockIcon':
+      case 'minimizeToTray':
       case 'autoExpandAIGroups':
       case 'useNativeTitleBar':
       case 'telemetryEnabled':
@@ -558,13 +553,7 @@ function validateGeneralSection(data: unknown): ValidationSuccess<'general'> | V
         if (typeof value !== 'boolean') {
           return { valid: false, error: `general.${key} must be a boolean` };
         }
-        result[
-          key as
-            | 'autoExpandAIGroups'
-            | 'useNativeTitleBar'
-            | 'telemetryEnabled'
-            | 'externalAgentCdpEnabled'
-        ] = value;
+        Object.assign(result, { [key]: value });
         break;
       default:
         return { valid: false, error: `Unsupported general key: ${key}` };

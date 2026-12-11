@@ -4,8 +4,8 @@ import { app, Menu, nativeImage, Notification, Tray } from 'electron';
 
 import { createTrayPresence } from './createTrayPresence';
 
-export { createTrayPresence, revealWindow } from './createTrayPresence';
 export type { TrayPresenceDeps, TrayWindow } from './createTrayPresence';
+export { createTrayPresence, revealWindow } from './createTrayPresence';
 
 const TRAY_ICON_SIZE = 22;
 
