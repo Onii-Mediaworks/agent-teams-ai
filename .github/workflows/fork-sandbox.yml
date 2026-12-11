@@ -41,6 +41,12 @@ jobs:
           sudo sysctl -qw kernel.core_pattern="$RUNNER_TEMP/core.%p"
           ulimit -c unlimited
           bash native/team-sandbox/probe.sh build/team-sandbox/bin "$RUNNER_TEMP/runtimes"
+      - name: Switch a running sandbox (as found, with the broker)
+        run: bash native/team-sandbox/switch-probe.sh build/team-sandbox/bin
+      - name: Switch a running sandbox (where the system allows the filesystem view)
+        run: |
+          sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0
+          bash native/team-sandbox/switch-probe.sh build/team-sandbox/bin
       - name: Show where anything crashed
         if: ${{ !cancelled() }}
         run: |

@@ -6,6 +6,9 @@
  *   team-sandbox [--ro PATH] [--rw PATH] [--protect PATH] [--deny PATH]
  *                [--net RULE] [--log FILE] -- PROGRAM [ARGS...]
  *
+ * With --switch first, the sandbox can be turned up and down while the
+ * program runs: see switch_mode.c.
+ *
  * Paths that do not exist are skipped, except --protect's: that path is
  * read-only whether or not it exists yet, for settings inside a writable
  * folder that the program must not create or change.
@@ -19,6 +22,7 @@
  */
 #define _GNU_SOURCE
 #include "sbx.h"
+#include "switch_mode.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -90,6 +94,7 @@ static const char *find_program(const char *name) {
 }
 
 int main(int argc, char **argv) {
+    if (argc > 1 && strcmp(argv[1], "--switch") == 0) return run_switchable(argc, argv);
     struct sbx_policy *policy = sbx_policy_new();
     if (!policy) die("out of memory", 0);
     int filtered = 0;
