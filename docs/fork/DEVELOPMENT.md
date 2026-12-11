@@ -1,0 +1,67 @@
+# Development
+
+## Where things run
+
+**Builds and test suites run in GitHub Actions, not on the maintainer's
+workstation.** Push a branch, open a pull request, and read the checks.
+
+```bash
+gh workflow run ci.yml --repo Onii-Mediaworks/agent-teams-ai --ref main
+```
+
+`ci.yml` is upstream's workflow and runs on every pull request: source guards,
+typecheck, lint, the Vitest suite in four shards, MCP and controller tests, and a
+workspace build. It uses GitHub-hosted runners, which are free for public
+repositories.
+
+## Local sandbox
+
+For small checks on a machine that also runs a real Agent Teams installation,
+use `scripts/fork/sandbox.sh` (Linux, needs bubblewrap). It hides the home
+directory, `/tmp`, other processes and the network, so nothing can reach the
+real installation's data or its control port.
+
+One-time setup, from the directory that contains the checkout:
+
+1. Unpack the Node version in `.nvmrc` into `.toolchain/`, verifying it against
+   `SHASUMS256.txt` from nodejs.org.
+2. Install pnpm and dependencies:
+
+```bash
+scripts/fork/sandbox.sh --net npm install -g --prefix ../.toolchain/global pnpm@11.22.0
+```
+
+```bash
+scripts/fork/sandbox.sh --net pnpm install --frozen-lockfile
+```
+
+Then, for example:
+
+```bash
+scripts/fork/sandbox.sh pnpm exec vitest run test/main/utils/toolApprovalRules.test.ts
+```
+
+Never run `pnpm dev`, launch teams, or run smoke tests outside the sandbox on a
+machine with a real installation, and never point them at real projects.
+
+## Baseline
+
+At the fork point, on Linux with Node 26.12.1: controller build, MCP build and
+`pnpm typecheck:workspace` passed. The full local test run was stopped before
+completion; the authoritative baseline is the CI run on `main`.
+
+## Release and install
+
+Not yet established (backlog ENG-3). Upstream's process is in
+[docs/RELEASE.md](../RELEASE.md); its publishing workflows depend on upstream
+signing credentials and must not be run here. Until ENG-3 lands, nothing from
+this fork is installed over an existing deployment.
+
+Before any future install: stop all teams, quit the app, and back up
+`~/.claude` and the application's user data directory.
+
+## Operator settings added by the fork
+
+| Variable | Effect |
+| --- | --- |
+| `AGENT_TEAMS_ALLOW_REMOTE_UNATTENDED_LAUNCH=1` | Lets HTTP/MCP callers launch teams with approvals disabled. Leave unset. See [decision 0001](decisions/0001-agent-originated-launches.md). |

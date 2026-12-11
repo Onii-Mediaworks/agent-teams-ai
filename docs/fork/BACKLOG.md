@@ -1,0 +1,76 @@
+# Engineering backlog
+
+IDs are stable; do not renumber. Status: `todo`, `doing`, `done`, `blocked`.
+Size: S (under a day), M (days), L (weeks). "Upstreamable" means the change
+makes sense without any organization-specific design.
+
+## P0: Security and enforceable governance
+
+| ID | Item | Size | Depends on | Upstreamable | Status |
+| --- | --- | --- | --- | --- | --- |
+| SEC-1 | Replace prefix-based "safe commands" with a fail-closed read-only parser | S | — | yes | done |
+| SEC-2 | HTTP/MCP launches and creates cannot disable approvals or widen permissions unless the operator opts in | S | — | partly | done |
+| SEC-3 | Authenticate the HTTP API; give the app, each runtime, and each human a distinct credential | L | ADR 0002 | partly | todo |
+| SEC-4 | Standalone server: default to loopback, require auth before binding elsewhere | S | SEC-3 for the auth half | yes | todo |
+| SEC-5 | Default launches to manual approval (today an omitted flag means "skip permissions"), including scheduled tasks | S | PERM-2 so teams do not stall invisibly | no | todo |
+| SEC-6 | Run each team in an OS sandbox: scoped filesystem, no application data, scoped credentials, egress limits | L | — | partly | todo |
+| SEC-7 | Protect permission state from agents: `team.meta.json`, `.claude/settings*.json`, inbox-borne `permission_response` | M | SEC-6 | partly | todo |
+| SEC-8 | Authorization model: organization, department, team, agent, task, resource; deny by default; higher scopes cannot be widened from below | L | SEC-3 | no | todo |
+| SEC-9 | Enforced budgets: stop or refuse launches at a limit (provider-side key limits meanwhile) | M | — | yes | todo |
+| SEC-10 | Audit what credentials and environment variables runtimes inherit; pass only what each needs | M | — | yes | todo |
+| SEC-11 | Constrain `cwd` and `worktree` on remote launches to registered project roots | S | SEC-8 | partly | todo |
+| SEC-12 | "Allow all" on the approval sheet silently turns on team-wide auto-approve; make it explicit and confirmed | S | — | yes | todo |
+
+## P1: Permission and approval management
+
+| ID | Item | Size | Depends on | Upstreamable | Status |
+| --- | --- | --- | --- | --- | --- |
+| PERM-1 | `list pending approvals` from main; renderer rehydrates on load and team switch | S | — | yes | todo |
+| PERM-2 | Persist approval requests in SQLite with states pending, approved, denied, cancelled, expired, orphaned | M | PERM-1 | yes | todo |
+| PERM-3 | Reconcile on startup and runtime exit: a request whose run is gone becomes `orphaned`, never silently pending | M | PERM-2 | yes | todo |
+| PERM-4 | Persist per-team approval settings across launches; named profiles | M | — | yes | todo |
+| PERM-5 | Approval queue view with history; notifications deep-link to a request | M | PERM-2 | yes | todo |
+| PERM-6 | Subscribe to or poll OpenCode pending permissions instead of waiting for a delivery | M | PERM-2 | yes | todo |
+| PERM-7 | Anticipated-permission records on tasks, distinct from runtime requests and review | M | PERM-2 | no | todo |
+| PERM-8 | Authenticated approval API | M | PERM-2, SEC-3 | partly | todo |
+| PERM-9 | Unknown permission state must not render as approved | S | — | yes | todo |
+
+## P2: Runtime reliability
+
+| ID | Item | Size | Depends on | Upstreamable | Status |
+| --- | --- | --- | --- | --- | --- |
+| REL-1 | Make the hardcoded 8 s timeouts configurable and raise the cold-start default | S | — | yes | todo |
+| REL-2 | Surface preflight and bridge failures in the UI with a failure class (network, auth, quota, config, defect) | M | — | yes | todo |
+| REL-3 | Review and enable existing runtime recovery (retry, backoff) by default where safe | S | — | no | todo |
+| REL-4 | Verify no path falls back to a different or paid provider; add a regression test | M | — | yes | todo |
+| REL-5 | "Blocked" is a visible member state distinct from "active" for every runtime | M | PERM-2 | yes | todo |
+| REL-6 | Orphaned session and process reconciliation after crash | M | — | yes | todo |
+| REL-7 | Investigate context exhaustion and session renewal | M | — | — | todo |
+| REL-8 | Enforce `blockedBy` on task start and completion (upstream issue 618) | S | — | yes | todo |
+
+## P3: Management plane
+
+| ID | Item | Size | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| MGMT-1 | Evaluate upstream's hosted-web work (issue 135, PR 252) before designing our own | S | — | todo |
+| MGMT-2 | Extract team lifecycle and approvals behind transport-neutral application services | L | PERM-2 | todo |
+| MGMT-3 | Headless service mode with full team control | L | MGMT-2, SEC-3 | todo |
+| MGMT-4 | Browser UI parity: approvals, tasks, supervision, live updates | L | MGMT-3, PERM-8 | todo |
+| MGMT-5 | OIDC login (Authentik) behind a reverse proxy | M | MGMT-3, SEC-8 | todo |
+
+## P4: Organization and multi-user
+
+| ID | Item | Depends on | Status |
+| --- | --- | --- | --- |
+| ORG-1 | Human users, department membership, roles | SEC-8, MGMT-5 | todo |
+| ORG-2 | Departments as enforced boundaries for messaging, tasks and resources | SEC-8 | todo |
+| ORG-3 | Human assignment and human-agent communication | ORG-1 | todo |
+| ORG-4 | Delegation, dissent and escalation records | ORG-1 | todo |
+
+## Engineering health
+
+| ID | Item | Status |
+| --- | --- | --- |
+| ENG-1 | Sandboxed local dev and test script | done |
+| ENG-2 | Confirm which upstream CI workflows are meaningful on the fork; disable the rest | todo |
+| ENG-3 | Fork versioning and a rollback-capable release and install procedure | todo |
