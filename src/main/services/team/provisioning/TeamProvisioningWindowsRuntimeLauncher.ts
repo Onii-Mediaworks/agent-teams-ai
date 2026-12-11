@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { confineTeamRuntime } from '@features/team-sandbox/main';
 import { spawnCli, spawnCliDirectExecutable } from '@main/utils/childProcess';
 
 import type { ChildProcess, SpawnOptions } from 'node:child_process';
@@ -24,6 +25,10 @@ export function spawnWindowsTeamRuntimeCli(
   options: SpawnOptions = {},
   platform: NodeJS.Platform = process.platform
 ): ReturnType<typeof spawnCli> {
+  const confined = confineTeamRuntime(binaryPath, args, options, { env: process.env, platform });
+  if (confined) {
+    return spawnCli(confined.command, confined.args, { ...options, env: confined.env });
+  }
   const launch = resolveWindowsTeamRuntimeLauncher(binaryPath, {
     platform,
     requireWrapper: process.env.AGENT_TEAMS_REQUIRE_TEAMMATE_WRAPPER === '1',

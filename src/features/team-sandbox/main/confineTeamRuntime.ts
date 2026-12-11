@@ -1,0 +1,194 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import {
+  encodePath,
+  getAppDataBasePath,
+  getAppDataPath,
+  getClaudeBasePath,
+  getHomeDir,
+} from '@main/utils/pathDecoder';
+
+import { buildTeamSandboxPolicy, toLauncherArgs } from '../core/domain/sandboxPolicy';
+
+/**
+ * Team sandbox settings, read from the app's own environment (never from the
+ * runtime's, which a launch request can influence):
+ *
+ *   AGENT_TEAMS_SANDBOX=1                 run team runtimes inside the sandbox
+ *   AGENT_TEAMS_SANDBOX_LAUNCHER=/path    the team-sandbox program
+ *   AGENT_TEAMS_SANDBOX_READ=/a:/b        more folders teams may read
+ *   AGENT_TEAMS_SANDBOX_WRITE=/c          more folders teams may write
+ */
+const ENABLED = 'AGENT_TEAMS_SANDBOX';
+const LAUNCHER = 'AGENT_TEAMS_SANDBOX_LAUNCHER';
+const EXTRA_READ = 'AGENT_TEAMS_SANDBOX_READ';
+const EXTRA_WRITE = 'AGENT_TEAMS_SANDBOX_WRITE';
+
+const FILE_FLAGS = [
+  '--mcp-config',
+  '--team-bootstrap-spec',
+  '--team-bootstrap-user-prompt-file',
+  '--settings',
+];
+
+/** The server the app itself adds. Others come from files a team can edit. */
+const APP_MCP_SERVER = 'agent-teams';
+
+export interface ConfinedCommand {
+  command: string;
+  args: string[];
+  env: NodeJS.ProcessEnv;
+}
+
+export interface TeamSandboxHost {
+  env: NodeJS.ProcessEnv;
+  platform: NodeJS.Platform;
+}
+
+/**
+ * The command that runs a team runtime inside the sandbox, or null when the
+ * sandbox is off. When it is on and cannot be applied this throws, so a team
+ * never starts unconfined by accident.
+ */
+export function confineTeamRuntime(
+  binaryPath: string,
+  args: readonly string[],
+  options: { cwd?: string | URL; env?: NodeJS.ProcessEnv },
+  host: TeamSandboxHost = { env: process.env, platform: process.platform }
+): ConfinedCommand | null {
+  if (host.env[ENABLED] !== '1') return null;
+  if (host.platform !== 'linux') {
+    throw new Error(`The team sandbox only works on Linux. Unset ${ENABLED} to start the team.`);
+  }
+  const launcher = host.env[LAUNCHER];
+  if (!launcher || !path.isAbsolute(launcher) || !isExecutable(launcher)) {
+    throw new Error(
+      `The team sandbox is on but its launcher is missing. Set ${LAUNCHER} to the team-sandbox program.`
+    );
+  }
+  if (typeof options.cwd !== 'string') {
+    throw new Error('The team sandbox needs the team project folder');
+  }
+
+  const env = options.env ?? host.env;
+  const teamName = teamNameFrom(args);
+  const tempDir = path.join(
+    os.tmpdir(),
+    `agent-teams-sandbox-${process.getuid?.() ?? 0}`,
+    teamName
+  );
+  const projectDir = resolved(options.cwd);
+  const binary = resolved(binaryPath);
+  const launchFiles = FILE_FLAGS.flatMap((flag) => valuesOf(args, flag)).filter(isFile);
+
+  const policy = buildTeamSandboxPolicy({
+    teamName,
+    homeDir: resolved(getHomeDir()),
+    claudeDir: resolved(getClaudeBasePath()),
+    appDataDir: resolved(getAppDataBasePath()),
+    projectDir,
+    projectKey: encodePath(options.cwd),
+    tempDir,
+    programDirs: [
+      ...programDirsFor(binary),
+      ...(env.PATH ?? '')
+        .split(path.delimiter)
+        .filter((entry) => path.isAbsolute(entry))
+        .flatMap((entry) => programDirsFor(path.join(resolved(entry), '_'))),
+      ...launchFiles.flatMap(appMcpServerDirs),
+    ],
+    launchFiles: [binary, ...launchFiles.map(resolved), ...resolvConf()],
+    extraRead: listFrom(host.env[EXTRA_READ]),
+    extraWrite: listFrom(host.env[EXTRA_WRITE]),
+  });
+
+  for (const dir of policy.createDirs) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const logDir = path.join(getAppDataPath(), 'sandbox');
+  fs.mkdirSync(logDir, { recursive: true, mode: 0o700 });
+
+  return {
+    command: launcher,
+    args: [...toLauncherArgs(policy, path.join(logDir, `${teamName}.log`)), '--', binary, ...args],
+    env: { ...env, TMPDIR: tempDir },
+  };
+}
+
+function valuesOf(args: readonly string[], flag: string): string[] {
+  return args.flatMap((arg, index) => (arg === flag && args[index + 1] ? [args[index + 1]] : []));
+}
+
+/** Members are named on the command line; a lead's name is in its launch spec. */
+function teamNameFrom(args: readonly string[]): string {
+  const named = valuesOf(args, '--team-name')[0];
+  if (named) return named;
+  const spec = valuesOf(args, '--team-bootstrap-spec')[0];
+  const parsed = spec ? (readJson(spec) as { team?: { name?: unknown } } | null) : null;
+  if (typeof parsed?.team?.name === 'string') return parsed.team.name;
+  throw new Error('The team sandbox cannot tell which team this runtime belongs to');
+}
+
+/** A program's folder, and for a Node installation its libraries beside it. */
+function programDirsFor(program: string): string[] {
+  const dir = path.dirname(program);
+  const parent = path.dirname(dir);
+  const nodeInstall =
+    path.basename(dir) === 'bin' && fs.existsSync(path.join(parent, 'lib', 'node_modules'));
+  return nodeInstall ? [dir, parent] : [dir];
+}
+
+function appMcpServerDirs(file: string): string[] {
+  const config = readJson(file) as {
+    mcpServers?: Record<string, { command?: unknown; args?: unknown }>;
+  } | null;
+  const server = config?.mcpServers?.[APP_MCP_SERVER];
+  if (!server) return [];
+  const parts: unknown[] = [server.command, ...(Array.isArray(server.args) ? server.args : [])];
+  return parts
+    .filter((part): part is string => typeof part === 'string' && path.isAbsolute(part))
+    .filter(isFile)
+    .flatMap((part) => programDirsFor(resolved(part)));
+}
+
+/** Often a link into /run, and without it nothing can look up an address. */
+function resolvConf(): string[] {
+  return fs.existsSync('/etc/resolv.conf') ? [resolved('/etc/resolv.conf')] : [];
+}
+
+function listFrom(value: string | undefined): string[] {
+  return (value ?? '').split(path.delimiter).filter((entry) => path.isAbsolute(entry));
+}
+
+function readJson(file: string): unknown {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function resolved(target: string): string {
+  try {
+    return fs.realpathSync(target);
+  } catch {
+    return path.resolve(target);
+  }
+}
+
+function isFile(target: string): boolean {
+  try {
+    return path.isAbsolute(target) && fs.statSync(target).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function isExecutable(target: string): boolean {
+  try {
+    fs.accessSync(target, fs.constants.X_OK);
+    return isFile(target);
+  } catch {
+    return false;
+  }
+}
