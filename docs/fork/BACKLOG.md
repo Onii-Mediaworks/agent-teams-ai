@@ -80,8 +80,8 @@ notifications.
 
 | ID | Item | Size | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| INT-1 | Connections, credential storage, per-team grants, approvals and history | L | SEC-8 | todo: design proposed |
-| INT-2 | Full GitHub management, including Actions | L | INT-1 | todo |
+| INT-1 | Connections, credential storage, per-team grants, approvals and history | L | SEC-8 | in progress: grants, approval prompt, history and agent tools built; no settings screen yet |
+| INT-2 | Full GitHub management, including Actions | L | INT-1 | in progress: repositories, issues, pull requests, CI runs and releases; access, secrets and settings not yet |
 | INT-3 | Generic connections: MCP, UTCP, OpenAPI, incoming and outgoing webhooks | L | INT-1 | todo |
 | INT-4 | Forgejo and Gitea, with their Actions and Woodpecker | M | INT-2 | todo |
 | INT-5 | GitLab and Jenkins | M | INT-2 | todo |
@@ -90,6 +90,21 @@ notifications.
 | INT-8 | Grant skills, MCP servers and plugins per team and per agent | M | INT-1 | todo |
 | INT-9 | API tokens with roles, so other systems can assign work and read results | M | INT-1, MGMT-5 | todo |
 | INT-10 | Pipeline view: task, branch, pull request, build and deployment together | M | INT-2 | todo |
+
+## P6: Infrastructure tools for agents
+
+What agents need to manage infrastructure. Each follows the same rules as P5:
+the user grants it per team, the app holds the credentials, and risky actions
+ask a person.
+
+| ID | Item | Size | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| INF-1 | Remote systems: run commands and move files on granted machines over SSH, with every command recorded | L | INT-1 | todo |
+| INF-2 | Disposable local sandboxes (containers or VMs) that a team can create, use and discard | L | SEC-6 | todo |
+| INF-3 | Containers, VMs, Kubernetes and infrastructure-as-code: plan freely, apply with approval | L | INT-1 | todo |
+| INF-4 | Monitoring and logs: read metrics and alerts, and turn an alert into a task | M | INT-3 | todo |
+| INF-5 | Tools that are not language models, for work they do faster or more reliably: code search and indexes, static analysis, test and build caches, local classifiers | M | INT-3 | todo |
+| INF-6 | Hardware acceleration where a tool can use it, such as a local GPU | M | INF-5 | todo |
 
 ## Engineering health
 
