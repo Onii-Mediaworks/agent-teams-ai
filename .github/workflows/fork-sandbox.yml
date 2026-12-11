@@ -1,0 +1,35 @@
+name: fork sandbox
+
+on:
+  push:
+    paths:
+      - 'native/team-sandbox/**'
+      - '.github/workflows/fork-sandbox.yml'
+  workflow_dispatch:
+    inputs:
+      fibrewall_ref:
+        description: Fibrewall commit or branch to test
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Build the launcher
+        env:
+          REF: ${{ inputs.fibrewall_ref }}
+        run: |
+          cmake -S native/team-sandbox -B build/team-sandbox ${REF:+-DFIBREWALL_REF="$REF"}
+          cmake --build build/team-sandbox -j
+      - name: Install the agent runtimes (no accounts, nothing is sent to a model)
+        run: npm install --prefix "$RUNNER_TEMP/runtimes" --no-audit --no-fund @anthropic-ai/claude-code @openai/codex opencode-ai
+      - name: Probe
+        run: bash native/team-sandbox/probe.sh build/team-sandbox/bin "$RUNNER_TEMP/runtimes"

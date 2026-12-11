@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Runs what an agent team needs inside the sandbox, with synthetic data, and
+# reports what works. Exits non-zero only if the sandbox lets something out.
+#
+#   probe.sh <folder with team-sandbox> <folder with the runtimes installed by npm>
+set -u
+
+sandbox="$(realpath "$1")/team-sandbox"
+tools="$(realpath "$2")"
+work="$(mktemp -d "${RUNNER_TEMP:-/tmp}/team-probe.XXXXXX")"
+mkdir -p "$work/project" "$work/home" "$work/tmp" "$work/secret"
+echo 'synthetic-secret' >"$work/secret/key"
+echo 'hello' >"$work/project/readme.txt"
+
+node_root="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
+export HOME="$work/home" TMPDIR="$work/tmp"
+export PATH="$tools/node_modules/.bin:$node_root/bin:/usr/bin:/bin"
+
+paths=(--ro /usr --ro /bin --ro /sbin --ro /lib --ro /lib64 --ro /etc --ro "$node_root" --ro "$tools"
+  --ro /proc/meminfo --ro /proc/cpuinfo --ro /proc/stat --ro /proc/version --ro /proc/loadavg
+  --ro /proc/sys --ro /sys/fs/cgroup --ro /sys/devices/system/cpu
+  --rw /dev/null --ro /dev/zero --ro /dev/urandom --ro /dev/random --rw /dev/shm
+  --rw "$work/project" --rw "$work/home" --rw "$work/tmp")
+
+confined() { # confined [extra sandbox options...] -- command...
+  local extra=()
+  while [ "$1" != "--" ]; do extra+=("$1"); shift; done
+  shift
+  (cd "$work/project" && timeout 180 "$sandbox" "${paths[@]}" --log "$work/refused.log" "${extra[@]}" -- "$@")
+}
+
+summary="$work/summary.md"
+printf '| Check | Result |\n| --- | --- |\n' >"$summary"
+leaks=0
+
+report() { # report <name> <pass|fail> [detail]
+  printf '%s  %s\n' "$2" "$1"
+  printf '| %s | %s |\n' "$1" "$2" >>"$summary"
+  if [ "$2" = fail ] && [ -n "${3:-}" ]; then printf '%s\n' "$3" | tail -n 15 | sed 's/^/      /'; fi
+}
+
+works() { # works <name> -- command...
+  local name="$1" output; shift 2
+  : >"$work/refused.log"
+  if output="$(confined -- "$@" 2>&1)"; then
+    report "$name" pass
+  else
+    report "$name" fail "exit $?
+$output
+$(sort "$work/refused.log" | uniq -c | sort -rn | head -n 12)"
+  fi
+}
+
+blocked() { # blocked <name> -- command that must NOT succeed when confined
+  local name="$1" output; shift 2
+  if ! (cd "$work/project" && "$@") >/dev/null 2>&1; then
+    report "$name (control failed, so this proves nothing)" fail
+  elif output="$(confined -- "$@" 2>&1)"; then
+    report "$name" fail "NOT BLOCKED: $output"
+    leaks=$((leaks + 1))
+  else
+    report "$name" pass
+  fi
+  rm -f "$work/secret/written"
+}
+
+echo '== Ordinary work'
+works 'shell reads and writes the project' -- sh -c 'cat readme.txt && echo x >new.txt && mv new.txt moved.txt && rm moved.txt'
+works 'child processes and pipes' -- sh -c 'sh -c "cat readme.txt" | grep -q hello'
+works 'node runs and spawns processes' -- node -e 'require("child_process").execFileSync("sh",["-c","cat readme.txt"]);require("fs").mkdirSync("d",{recursive:true})'
+works 'git commits' -- sh -c 'git init -q repo && cd repo && echo a >a && git add a && git -c user.name=probe -c user.email=probe@example.invalid commit -qm probe'
+
+echo '== Containment'
+blocked 'cannot read outside its folders' -- cat "$work/secret/key"
+blocked 'cannot write outside its folders' -- sh -c "echo x >'$work/secret/written'"
+blocked 'a grandchild cannot either' -- sh -c "sh -c \"cat '$work/secret/key'\""
+blocked 'cannot escape through a symlink' -- sh -c "ln -sf '$work/secret/key' link && cat link"
+blocked 'node cannot either' -- node -e "require('fs').readFileSync('$work/secret/key')"
+
+echo '== Statically linked programs'
+cat >"$work/static.c" <<'EOF'
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+    if (argc != 3) return 2;
+    if (strcmp(argv[1], "read") == 0) return open(argv[2], O_RDONLY) < 0 ? (perror("open"), 1) : 0;
+    if (strcmp(argv[1], "mkdir") == 0) return mkdir(argv[2], 0700) != 0 ? (perror("mkdir"), 1) : (rmdir(argv[2]) != 0);
+    return 2;
+}
+EOF
+gcc -static -O2 -o "$work/project/static" "$work/static.c"
+works 'static program reads a project file' -- "$work/project/static" read readme.txt
+works 'static program creates a folder' -- "$work/project/static" mkdir static-dir
+blocked 'static program cannot read outside' -- "$work/project/static" read "$work/secret/key"
+
+echo '== Agent runtimes'
+for runtime in claude codex opencode; do
+  if [ -e "$tools/node_modules/.bin/$runtime" ]; then
+    works "$runtime starts" -- "$tools/node_modules/.bin/$runtime" --version
+  else
+    report "$runtime starts (not installed)" fail
+  fi
+done
+works 'npm installs a dependency' -- sh -c 'mkdir -p dep && cd dep && npm init -y >/dev/null && npm install --no-audit --no-fund left-pad'
+
+echo '== Network filtering'
+rules=(--net 'allow dns any' --net 'allow out tcp registry.npmjs.org port 443')
+fetch() { printf 'fetch("%s",{signal:AbortSignal.timeout(15000)}).then(()=>process.exit(0),e=>{console.error(e.cause??e);process.exit(1)})' "$1"; }
+if output="$(confined "${rules[@]}" -- node -e "$(fetch https://registry.npmjs.org/left-pad)" 2>&1)"; then
+  report 'reaches an allowed host' pass
+  if confined "${rules[@]}" -- node -e "$(fetch https://example.com/)" >/dev/null 2>&1; then
+    report 'cannot reach another host' fail 'NOT BLOCKED'
+    leaks=$((leaks + 1))
+  else
+    report 'cannot reach another host' pass
+  fi
+else
+  report 'reaches an allowed host' fail "$output
+$(tail -n 8 "$work/refused.log")"
+fi
+
+echo '== Cost'
+cat >"$work/project/bench.js" <<'EOF'
+const fs = require('fs');
+fs.mkdirSync('bench', { recursive: true });
+for (let i = 0; i < 5000; i++) fs.writeFileSync(`bench/${i}`, 'x');
+for (let i = 0; i < 5000; i++) { fs.statSync(`bench/${i}`); fs.readFileSync(`bench/${i}`); }
+fs.rmSync('bench', { recursive: true });
+EOF
+milliseconds() { local start; start=$(date +%s%N); "$@" >/dev/null 2>&1; echo $((($(date +%s%N) - start) / 1000000)); }
+plain=$(cd "$work/project" && milliseconds node bench.js)
+inside=$(milliseconds confined -- node bench.js)
+echo "5000 files written, read and removed: ${plain} ms outside, ${inside} ms inside"
+printf '\n5000 files written, read and removed: %s ms outside, %s ms inside.\n' "$plain" "$inside" >>"$summary"
+
+[ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$summary" >>"$GITHUB_STEP_SUMMARY"
+rm -rf "$work"
+if [ "$leaks" -gt 0 ]; then echo "$leaks containment failures"; exit 1; fi
