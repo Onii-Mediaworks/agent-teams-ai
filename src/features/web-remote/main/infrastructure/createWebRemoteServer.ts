@@ -140,7 +140,11 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
 
   app.get(WEB_REMOTE_ROUTES.login, (_request, reply) => sendLoginPage(reply, 200));
 
-  type LoginBody = { token?: unknown; username?: unknown; password?: unknown };
+  interface LoginBody {
+    token?: unknown;
+    username?: unknown;
+    password?: unknown;
+  }
   app.post<{ Body: LoginBody }>(WEB_REMOTE_ROUTES.login, async (request, reply) => {
     const { token, username, password } = request.body ?? {};
     let result: LoginResult;

@@ -2,7 +2,7 @@
  * The web UI's saved settings. Parsing is strict: a file that is not understood
  * leaves the web UI off rather than half-protected.
  */
-import { BUILT_IN_ROLES, PERMISSIONS, type Permission, type RoleAssignments } from './roles';
+import { BUILT_IN_ROLES, type Permission, PERMISSIONS, type RoleAssignments } from './roles';
 
 export interface ProxyAuthSettings {
   userHeader: string;
