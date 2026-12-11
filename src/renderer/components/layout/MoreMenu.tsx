@@ -1,7 +1,8 @@
 /**
  * MoreMenu - Dropdown menu behind a "..." icon for less-frequent toolbar actions.
  *
- * Groups: Teams, Settings, Extensions, Search, Schedules, Usage, Docs, Export (session-only), Analyze (session-only).
+ * Groups: Teams, Settings, Extensions, Search, Schedules, Usage, Docs, Export (session-only),
+ * Analyze (session-only), community links.
  * Closes on outside click or Escape.
  */
 
@@ -30,6 +31,8 @@ import {
   Users,
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
+
+import { COMMUNITY_LINKS, openWebPage } from './communityLinks';
 
 import type { SessionDetail } from '@renderer/types/data';
 import type { Tab } from '@renderer/types/tabs';
@@ -119,11 +122,7 @@ export const MoreMenu = ({
   );
 
   const handleOpenDocs = useCallback(async () => {
-    if (isElectronMode()) {
-      await window.electronAPI.openExternal(DOCS_URL);
-    } else {
-      window.open(DOCS_URL, '_blank', 'noopener,noreferrer');
-    }
+    await openWebPage(DOCS_URL);
     setIsOpen(false);
   }, []);
 
@@ -215,6 +214,16 @@ export const MoreMenu = ({
       : []),
   ];
 
+  const communityItems: MenuItem[] = COMMUNITY_LINKS.map((link) => ({
+    id: link.id,
+    label: t(link.labelKey),
+    icon: link.icon,
+    onClick: () => {
+      setIsOpen(false);
+      void openWebPage(link.url);
+    },
+  }));
+
   const sessionItems: MenuItem[] = isSessionWithData
     ? [
         {
@@ -285,7 +294,9 @@ export const MoreMenu = ({
             ref={triggerRef}
             onClick={() => {
               if (!isOpen) {
-                setSessionActionsAtOpen(activeTab?.type === 'session' && activeTabSessionDetail != null);
+                setSessionActionsAtOpen(
+                  activeTab?.type === 'session' && activeTabSessionDetail != null
+                );
               }
               setIsOpen(!isOpen);
             }}
@@ -323,6 +334,8 @@ export const MoreMenu = ({
             </>
           )}
           {newsItems.map(renderItem)}
+          {separator}
+          {communityItems.map(renderItem)}
         </div>
       )}
     </div>
