@@ -1,7 +1,7 @@
 # UI cleanup plan
 
 Based on an outside review of `testing-ui` (2026-12-11), checked against the code.
-Nothing here is built yet.
+The Phase 1 quick wins are built on `testing-ui`.
 
 ## The idea
 
