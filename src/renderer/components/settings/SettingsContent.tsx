@@ -168,6 +168,8 @@ export const SettingsContent = ({
             />
           )}
 
+          {activeSection === 'general' && <WebUiSection />}
+
           {activeSection === 'appearance' && (
             <AppearanceSection
               safeConfig={safeConfig}
@@ -180,12 +182,7 @@ export const SettingsContent = ({
             />
           )}
 
-          {activeSection === 'connection' && (
-            <>
-              <ConnectionSection />
-              <WebUiSection />
-            </>
-          )}
+          {activeSection === 'connection' && <ConnectionSection />}
 
           {(hasVisitedProviders || activeSection === 'providers') && (
             <div

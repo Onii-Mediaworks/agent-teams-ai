@@ -2,8 +2,8 @@ import { refusal, resolveServerAccess, type ServerAccess } from '../core/domain/
 
 import type { FastifyInstance } from 'fastify';
 
-export { refusal, resolveServerAccess } from '../core/domain/serverAccess';
 export type { ServerAccess } from '../core/domain/serverAccess';
+export { refusal, resolveServerAccess } from '../core/domain/serverAccess';
 
 let access: ServerAccess | null = null;
 
