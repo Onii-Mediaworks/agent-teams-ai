@@ -94,6 +94,7 @@ function makeSafeConfig(): SafeConfig & AppConfig {
     general: {
       launchAtLogin: false,
       showDockIcon: true,
+      minimizeToTray: false,
       theme: 'system',
       defaultTab: 'dashboard',
       multimodelEnabled: true,

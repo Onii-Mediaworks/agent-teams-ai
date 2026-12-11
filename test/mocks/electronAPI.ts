@@ -152,6 +152,7 @@ export function createMockElectronAPI(): MockElectronAPI {
         general: {
           launchAtLogin: false,
           showDockIcon: true,
+          minimizeToTray: false,
           theme: 'dark',
           defaultTab: 'dashboard',
           claudeRootPath: null,
