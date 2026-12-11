@@ -3299,7 +3299,7 @@ export const TeamDetailView = memo(function TeamDetailView({
                     data.isAlive && data.processes.some((p) => !p.stoppedAt) ? (
                       <span
                         className="pointer-events-none relative inline-flex size-2 shrink-0"
-                        title={t('detail.status.active')}
+                        aria-label={t('detail.status.active')}
                       >
                         <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-50" />
                         <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />

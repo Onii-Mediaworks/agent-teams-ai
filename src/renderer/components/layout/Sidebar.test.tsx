@@ -2,6 +2,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
+import { TooltipProvider } from '@renderer/components/ui/tooltip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const storeMock = vi.hoisted(() => ({
@@ -57,7 +58,11 @@ const createHarness = (): { host: HTMLDivElement; root: Root } => {
 
 const renderSidebar = async (root: Root): Promise<void> => {
   await act(async () => {
-    root.render(<Sidebar />);
+    root.render(
+      <TooltipProvider>
+        <Sidebar />
+      </TooltipProvider>
+    );
     await flushReact();
   });
 };

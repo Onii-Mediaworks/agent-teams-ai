@@ -185,14 +185,24 @@ export const SortableTab = ({
     >
       <Icon className="size-4 shrink-0" style={{ color: iconColor }} />
       {tab.fromSearch && (
-        <span title={t('layout.openedFromSearch')}>
-          <Search className="size-3 shrink-0 text-amber-400" />
-        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span role="img" aria-label={t('layout.openedFromSearch')}>
+              <Search className="size-3 shrink-0 text-amber-400" />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{t('layout.openedFromSearch')}</TooltipContent>
+        </Tooltip>
       )}
       {isPinned && (
-        <span title={t('layout.pinnedSession')}>
-          <Pin className="size-3 shrink-0 text-blue-400" />
-        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span role="img" aria-label={t('layout.pinnedSession')}>
+              <Pin className="size-3 shrink-0 text-blue-400" />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{t('layout.pinnedSession')}</TooltipContent>
+        </Tooltip>
       )}
       <Tooltip>
         <TooltipTrigger asChild>

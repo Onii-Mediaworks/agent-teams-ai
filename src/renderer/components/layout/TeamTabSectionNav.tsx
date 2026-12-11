@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useAppTranslation } from '@features/localization/renderer';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip';
 import { useStore } from '@renderer/store';
 import { ChevronDown, Columns3, History, MessageSquare, Terminal, Users } from 'lucide-react';
 
@@ -87,18 +88,23 @@ export const TeamTabSectionNav = ({
 
   return (
     <div className="shrink-0" onPointerDown={(e) => e.stopPropagation()}>
-      <button
-        ref={buttonRef}
-        type="button"
-        className="flex size-4 items-center justify-center rounded-sm text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-secondary)]"
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((prev) => !prev);
-        }}
-        title={t('layout.jumpToSection')}
-      >
-        <ChevronDown size={10} />
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            ref={buttonRef}
+            type="button"
+            className="flex size-4 items-center justify-center rounded-sm text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-secondary)]"
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen((prev) => !prev);
+            }}
+            aria-label={t('layout.jumpToSection')}
+          >
+            <ChevronDown size={10} />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{t('layout.jumpToSection')}</TooltipContent>
+      </Tooltip>
       {open &&
         createPortal(
           <div

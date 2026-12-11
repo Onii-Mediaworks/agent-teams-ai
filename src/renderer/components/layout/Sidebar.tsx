@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppTranslation } from '@features/localization/renderer';
 import { TaskFoldersHost, useTaskFoldersDocked } from '@features/task-folders/renderer';
 import { isElectronMode } from '@renderer/api';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip';
 import { useStore } from '@renderer/store';
 import { formatShortcut } from '@renderer/utils/stringUtils';
 import { PanelLeft } from 'lucide-react';
@@ -36,7 +37,11 @@ const MIN_WIDTH = 200;
 const MAX_WIDTH = 500;
 const DEFAULT_WIDTH = 280;
 
-export const Sidebar = ({ hideOnNarrowSettings = false }: { hideOnNarrowSettings?: boolean }): React.JSX.Element => {
+export const Sidebar = ({
+  hideOnNarrowSettings = false,
+}: {
+  hideOnNarrowSettings?: boolean;
+}): React.JSX.Element => {
   const { t } = useAppTranslation('common');
   const { activeContextId, sidebarCollapsed, toggleSidebar } = useStore(
     useShallow((s) => ({
@@ -130,19 +135,30 @@ export const Sidebar = ({ hideOnNarrowSettings = false }: { hideOnNarrowSettings
           style={{ borderColor: 'var(--color-border)' }}
         >
           {/* Collapse sidebar button */}
-          <button
-            onClick={toggleSidebar}
-            onMouseEnter={() => setIsCollapseHovered(true)}
-            onMouseLeave={() => setIsCollapseHovered(false)}
-            className="shrink-0 rounded-md p-1 transition-colors"
-            style={{
-              color: isCollapseHovered ? 'var(--color-text-secondary)' : 'var(--color-text-muted)',
-              backgroundColor: isCollapseHovered ? 'var(--color-surface-raised)' : 'transparent',
-            }}
-            title={t('layout.collapseSidebarShortcut', { shortcut: formatShortcut('B') })}
-          >
-            <PanelLeft className="size-3.5" />
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={toggleSidebar}
+                onMouseEnter={() => setIsCollapseHovered(true)}
+                onMouseLeave={() => setIsCollapseHovered(false)}
+                className="shrink-0 rounded-md p-1 transition-colors"
+                style={{
+                  color: isCollapseHovered
+                    ? 'var(--color-text-secondary)'
+                    : 'var(--color-text-muted)',
+                  backgroundColor: isCollapseHovered
+                    ? 'var(--color-surface-raised)'
+                    : 'transparent',
+                }}
+                aria-label={t('layout.collapseSidebarShortcut', { shortcut: formatShortcut('B') })}
+              >
+                <PanelLeft className="size-3.5" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {t('layout.collapseSidebarShortcut', { shortcut: formatShortcut('B') })}
+            </TooltipContent>
+          </Tooltip>
 
           <span className="flex-1 text-[calc(13px*var(--appearance-text-scale,1))] font-semibold text-text">
             {t('tasksPanel.title')}

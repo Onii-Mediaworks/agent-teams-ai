@@ -2,6 +2,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { TeamTabSectionNav } from '@renderer/components/layout/TeamTabSectionNav';
+import { TooltipProvider } from '@renderer/components/ui/tooltip';
 import { useStore } from '@renderer/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -29,11 +30,15 @@ describe('TeamTabSectionNav', () => {
 
   it('labels the logs section as Logs in the section jump menu', async () => {
     await act(async () => {
-      root.render(<TeamTabSectionNav teamName="demo-team" />);
+      root.render(
+        <TooltipProvider>
+          <TeamTabSectionNav teamName="demo-team" />
+        </TooltipProvider>
+      );
       await Promise.resolve();
     });
 
-    const trigger = host.querySelector('button[title="Jump to section"]') as HTMLButtonElement;
+    const trigger = host.querySelector('button[aria-label="Jump to section"]') as HTMLButtonElement;
     await act(async () => {
       trigger.click();
       await Promise.resolve();
