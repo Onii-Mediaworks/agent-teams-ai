@@ -29,7 +29,7 @@ makes sense without any organization-specific design.
 | PERM-2 | Persist approval requests with states pending, approved, denied, cancelled, expired, orphaned (append-only journal in the app data directory) | M | PERM-1 | yes | done |
 | PERM-3 | Reconcile on startup and runtime exit: a request whose run is gone becomes `orphaned` or `cancelled`, never silently pending | M | PERM-2 | yes | done |
 | PERM-4 | Persist per-team approval settings across launches; named profiles | M | — | yes | in progress: settings persist; named profiles not started |
-| PERM-5 | Approval queue view with history; notifications deep-link to a request | M | PERM-2 | yes | todo |
+| PERM-5 | Approval queue view with history; notifications deep-link to a request | M | PERM-2 | yes | in progress: history in Settings; deep links not started |
 | PERM-6 | Subscribe to or poll OpenCode pending permissions instead of waiting for a delivery | M | PERM-2 | yes | todo |
 | PERM-7 | Anticipated-permission records on tasks, distinct from runtime requests and review | M | PERM-2 | no | todo |
 | PERM-8 | Authenticated approval API | M | PERM-2, SEC-3 | partly | todo |
@@ -43,7 +43,7 @@ makes sense without any organization-specific design.
 | REL-2 | Surface preflight and bridge failures in the UI with a failure class (network, auth, quota, config, defect) | M | — | yes | todo |
 | REL-3 | Review and enable existing runtime recovery (retry, backoff) by default where safe | S | — | no | todo |
 | REL-4 | Verify no path falls back to a different or paid provider; add a regression test | M | — | yes | todo |
-| REL-5 | "Blocked" is a visible member state distinct from "active" for every runtime | M | PERM-2 | yes | todo |
+| REL-5 | "Blocked" is a visible member state distinct from "active" for every runtime | M | PERM-2 | yes | in progress: member cards show a pending approval |
 | REL-6 | Orphaned session and process reconciliation after crash | M | — | yes | todo |
 | REL-7 | Investigate context exhaustion and session renewal | M | — | — | todo |
 | REL-8 | Enforce `blockedBy` on task start and completion (upstream issue 618) | S | — | yes | done upstream (`assertDependenciesResolved`) |

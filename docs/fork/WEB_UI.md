@@ -46,7 +46,7 @@ installers, updates, SSH and window controls stay on the desktop. The list is in
 
 ## Limits
 
-- The desktop app must be running with its window open: events reach browsers
+- The desktop app must be running (its window may be minimized to the tray): events reach browsers
   through what the app sends its own window.
 - One shared token, one role. Anyone signed in can do everything listed above,
   including approving tool calls and launching teams. Named users and OIDC are

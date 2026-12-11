@@ -48,6 +48,7 @@ import { CurrentTaskIndicator } from './CurrentTaskIndicator';
 import { MemberIdentityAvatar } from './MemberIdentityAvatar';
 import { MemberLaunchDiagnosticsButton } from './MemberLaunchDiagnosticsButton';
 import { MemberQuickActions } from './MemberQuickActions';
+import { useWaitingForApproval } from './useWaitingForApproval';
 
 import type { PendingMemberDeliveryState } from '../messages/messagesPanelLogic';
 import type { MemberActivityTimerAnchor } from '@renderer/utils/memberActivityTimer';
@@ -732,7 +733,8 @@ export const MemberCard = memo(function MemberCard({
     isTeamProvisioning,
     leadActivity,
   });
-  const dotClass = launchPresentation.dotClass;
+  const waitingForApproval = useWaitingForApproval(teamName, member);
+  const dotClass = waitingForApproval ? 'bg-amber-400 animate-pulse' : launchPresentation.dotClass;
   const runtimeAdvisoryLabel = launchPresentation.runtimeAdvisoryLabel;
   const runtimeAdvisoryTitle = launchPresentation.runtimeAdvisoryTitle;
   const runtimeAdvisoryTone = launchPresentation.runtimeAdvisoryTone;
@@ -742,7 +744,7 @@ export const MemberCard = memo(function MemberCard({
   const spawnCardClass = launchPresentation.cardClass;
   const launchVisualState = launchPresentation.launchVisualState;
   const launchStatusLabel = launchPresentation.launchStatusLabel;
-  const displayPresenceLabel =
+  const launchPresenceLabel =
     launchVisualState === 'queued' ||
     launchVisualState === 'starting_stale' ||
     launchVisualState === 'bootstrap_stalled' ||
@@ -754,6 +756,7 @@ export const MemberCard = memo(function MemberCard({
     launchVisualState === 'stale_runtime'
       ? (launchStatusLabel ?? presenceLabel)
       : presenceLabel;
+  const displayPresenceLabel = waitingForApproval ? 'awaiting permission' : launchPresenceLabel;
   const colors = getTeamColorSet(memberColor);
   const pending = taskCounts?.pending ?? 0;
   const inProgress = taskCounts?.inProgress ?? 0;
