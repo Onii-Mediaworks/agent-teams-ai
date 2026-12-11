@@ -3325,5 +3325,26 @@
     "retryLaunch": "起動を再試行",
     "recoveryProject": "このチームを編集する前に、プロジェクト「{{project}}」の未完了の起動を確認してください。",
     "openProject": "プロジェクトを開く"
+  },
+  "sandbox": {
+    "label": "Sandbox",
+    "button": "Sandbox: {{mode}}",
+    "modes": {
+      "disabled": "Off",
+      "idle": "Idle",
+      "active": "Active"
+    },
+    "descriptions": {
+      "disabled": "No sandbox.",
+      "idle": "Almost everything allowed. Can be made active while the team runs.",
+      "active": "Limited to the project. Can be made idle while the team runs."
+    },
+    "blocked": {
+      "running-without": "Stop the team to add a sandbox.",
+      "running-with": "Stop the team to remove the sandbox.",
+      "restart-needed": "Stop the team to change this.",
+      "network-limit": "Not available while a network limit is set."
+    },
+    "failed": "The sandbox setting was not changed: {{reason}}"
   }
 }

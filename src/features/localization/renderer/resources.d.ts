@@ -7050,6 +7050,27 @@ export default interface Resources {
       },
       "title": "Running Teams"
     },
+    "sandbox": {
+      "blocked": {
+        "network-limit": "Not available while a network limit is set.",
+        "restart-needed": "Stop the team to change this.",
+        "running-with": "Stop the team to remove the sandbox.",
+        "running-without": "Stop the team to add a sandbox."
+      },
+      "button": "Sandbox: {{mode}}",
+      "descriptions": {
+        "active": "Limited to the project. Can be made idle while the team runs.",
+        "disabled": "No sandbox.",
+        "idle": "Almost everything allowed. Can be made active while the team runs."
+      },
+      "failed": "The sandbox setting was not changed: {{reason}}",
+      "label": "Sandbox",
+      "modes": {
+        "active": "Active",
+        "disabled": "Off",
+        "idle": "Idle"
+      }
+    },
     "schedule": {
       "actionFailed": "Schedule action failed",
       "actions": {

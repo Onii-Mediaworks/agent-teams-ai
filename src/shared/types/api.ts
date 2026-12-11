@@ -160,6 +160,7 @@ import type {
   TeamReadLegacyApi,
   TeamReadRecoveryApi,
 } from '@features/team-read-recovery/contracts';
+import type { TeamSandboxApi } from '@features/team-sandbox/contracts';
 import type { TerminalWorkspaceElectronApi } from '@features/terminal-workspace/contracts';
 import type { TokenUsageElectronApi } from '@features/token-usage/contracts';
 import type { UserAttentionApi } from '@features/user-attention/contracts';
@@ -847,6 +848,7 @@ export interface ElectronAPI
   teamGroupChats: TeamGroupChatsAPI;
   webUiSettings: WebUiSettingsApi;
   devPipeline: DevPipelineApi;
+  teamSandbox: TeamSandboxApi;
   customTeamTemplates: CustomTeamTemplatesApi;
   prMonitor: PrMonitorApi;
   reviewFlow: ReviewFlowElectronApi;

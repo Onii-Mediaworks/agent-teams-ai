@@ -95,6 +95,11 @@ export function sandboxFilesFor(launcher: string): string[] {
   return [launcher, ...SANDBOX_HELPERS.map((name) => path.join(path.dirname(launcher), name))];
 }
 
+/** Team names become file names, so only plain ones are accepted. */
+export function isSandboxTeamName(name: string): boolean {
+  return TEAM_NAME.test(name);
+}
+
 export function buildTeamSandboxPolicy(input: TeamSandboxPolicyInput): TeamSandboxPolicy {
   if (!TEAM_NAME.test(input.teamName)) {
     throw new Error(`Cannot sandbox a team with the name "${input.teamName}"`);

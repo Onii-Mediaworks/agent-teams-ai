@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  modeChangeProblem,
+  blockedModes,
   modeForTeam,
 } from '../../../src/features/team-sandbox/core/domain/sandboxMode';
 
@@ -22,20 +22,38 @@ describe('a team sandbox mode', () => {
     }
   );
 
-  it.each([
-    ['idle', 'active'],
-    ['active', 'idle'],
-  ] as const)('can go from %s to %s while the team runs', (from, to) => {
-    expect(modeChangeProblem(from, to, true)).toBeNull();
+  const running = (
+    mode: 'disabled' | 'idle' | 'active',
+    launched: 'disabled' | 'fixed' | 'switchable'
+  ) => blockedModes({ mode, running: true, launched, networkLimited: false });
+
+  it('moves between idle and active while the team runs, but cannot be removed', () => {
+    expect(running('idle', 'switchable')).toEqual({ disabled: 'running-with' });
+    expect(running('active', 'switchable')).toEqual({ disabled: 'running-with' });
   });
 
-  it.each([
-    ['disabled', 'idle'],
-    ['disabled', 'active'],
-    ['idle', 'disabled'],
-    ['active', 'disabled'],
-  ] as const)('cannot go from %s to %s while the team runs', (from, to) => {
-    expect(modeChangeProblem(from, to, true)).not.toBeNull();
-    expect(modeChangeProblem(from, to, false)).toBeNull();
+  it('cannot be added to a team that is running without one', () => {
+    expect(running('disabled', 'disabled')).toEqual({
+      idle: 'running-without',
+      active: 'running-without',
+    });
+  });
+
+  it('needs a restart when the running sandbox cannot be switched, or is unknown', () => {
+    expect(running('active', 'fixed')).toEqual({
+      disabled: 'restart-needed',
+      idle: 'restart-needed',
+    });
+    expect(blockedModes({ mode: 'active', running: true, networkLimited: false })).toEqual({
+      disabled: 'restart-needed',
+      idle: 'restart-needed',
+    });
+  });
+
+  it('is free to change while the team is stopped, except to idle under a network limit', () => {
+    expect(blockedModes({ mode: 'active', running: false, networkLimited: false })).toEqual({});
+    expect(blockedModes({ mode: 'active', running: false, networkLimited: true })).toEqual({
+      idle: 'network-limit',
+    });
   });
 });

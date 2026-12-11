@@ -1,4 +1,5 @@
 import { useAppTranslation } from '@features/localization/renderer';
+import { SandboxModeButton } from '@features/team-sandbox/renderer';
 import { Button } from '@renderer/components/ui/button';
 import {
   DropdownMenu,
@@ -137,40 +138,43 @@ export const TeamHeaderMenu = ({
   const deleting = useTeamDeleteInProgress(teamName);
 
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 gap-1 rounded-md px-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text)] disabled:opacity-100"
-          disabled={deleting}
-          aria-busy={deleting}
-          data-testid="team-header-menu"
-        >
-          <MoreHorizontal size={14} className={deleting ? 'animate-pulse' : undefined} />
-          {deleting ? t('list.actions.stopping') : tCommon('actions.moreActions')}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-w-72">
-        {onEdit && (
-          <>
-            <DropdownMenuItem disabled={Boolean(editUnavailableReason)} onSelect={onEdit}>
-              <Pencil size={12} />
-              {t('detail.tooltips.editTeam')}
-            </DropdownMenuItem>
-            {editUnavailableReason && (
-              <p className="px-2 pb-1 text-[11px] text-[var(--color-text-muted)]">
-                {editUnavailableReason}
-              </p>
-            )}
-            <DropdownMenuSeparator />
-          </>
-        )}
-        <DropdownMenuItem className="text-red-400 focus:text-red-300" onSelect={onDelete}>
-          <Trash2 size={12} />
-          {t('list.moveToTrash.title')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <SandboxModeButton teamName={teamName} />
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 rounded-md px-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text)] disabled:opacity-100"
+            disabled={deleting}
+            aria-busy={deleting}
+            data-testid="team-header-menu"
+          >
+            <MoreHorizontal size={14} className={deleting ? 'animate-pulse' : undefined} />
+            {deleting ? t('list.actions.stopping') : tCommon('actions.moreActions')}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="max-w-72">
+          {onEdit && (
+            <>
+              <DropdownMenuItem disabled={Boolean(editUnavailableReason)} onSelect={onEdit}>
+                <Pencil size={12} />
+                {t('detail.tooltips.editTeam')}
+              </DropdownMenuItem>
+              {editUnavailableReason && (
+                <p className="px-2 pb-1 text-[11px] text-[var(--color-text-muted)]">
+                  {editUnavailableReason}
+                </p>
+              )}
+              <DropdownMenuSeparator />
+            </>
+          )}
+          <DropdownMenuItem className="text-red-400 focus:text-red-300" onSelect={onDelete}>
+            <Trash2 size={12} />
+            {t('list.moveToTrash.title')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
   );
 };

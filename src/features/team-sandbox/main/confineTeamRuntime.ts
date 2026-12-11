@@ -24,7 +24,7 @@ import { teamEnvironment } from '../core/domain/teamEnvironment';
 import { issueTeamToken } from './apiCredentials';
 import { OPERATOR_TOKEN_ENV } from './apiGuard';
 import { ALLOW_HOSTS_ENV, egressProxyPort } from './egressProxy';
-import { readSandboxMode, switchFile, writeSwitchFile } from './sandboxModes';
+import { readSandboxMode, recordLaunch, switchFile, writeSwitchFile } from './sandboxModes';
 
 /**
  * Team sandbox settings, read from the app's own environment (never from the
@@ -79,8 +79,11 @@ export function confineTeamRuntime(
   options: { cwd?: string | URL; env?: NodeJS.ProcessEnv },
   host: TeamSandboxHost = { env: process.env, platform: process.platform }
 ): ConfinedCommand | null {
-  const chosen = chosenMode(args);
-  if (chosen === 'disabled' || (!chosen && host.env[ENABLED] !== '1')) return null;
+  const { team, chosen } = chosenMode(args);
+  if (chosen === 'disabled' || (!chosen && host.env[ENABLED] !== '1')) {
+    if (team) recordLaunch(team, 'disabled');
+    return null;
+  }
   if (host.platform !== 'linux') {
     throw new Error(
       `The team sandbox only works on Linux. Turn it off for this team, or unset ${ENABLED}.`
@@ -161,10 +164,11 @@ export function confineTeamRuntime(
 
   const logFile = path.join(logDir, `${teamName}.log`);
   // The network limit is only built into the fixed sandbox, which an active team can use as well.
-  const sandboxArgs =
-    chosen && !network
-      ? switchableArgs(policy, teamName, chosen, resolved(launcher), logFile)
-      : [...toLauncherArgs(policy, logFile), ...(network?.launcherArgs ?? [])];
+  const switchable = chosen && !network;
+  const sandboxArgs = switchable
+    ? switchableArgs(policy, teamName, chosen, resolved(launcher), logFile)
+    : [...toLauncherArgs(policy, logFile), ...(network?.launcherArgs ?? [])];
+  recordLaunch(teamName, switchable ? 'switchable' : 'fixed');
 
   return {
     command: launcher,
@@ -173,15 +177,18 @@ export function confineTeamRuntime(
   };
 }
 
-/** The team's own mode. A launch whose team cannot be told has none. */
-function chosenMode(args: readonly string[]): ReturnType<typeof readSandboxMode> {
-  let teamName: string;
+/** The team and its own mode. A launch whose team cannot be told has neither. */
+function chosenMode(args: readonly string[]): {
+  team: string | null;
+  chosen: ReturnType<typeof readSandboxMode>;
+} {
+  let team: string;
   try {
-    teamName = teamNameFrom(args);
+    team = teamNameFrom(args);
   } catch {
-    return null;
+    return { team: null, chosen: null };
   }
-  return readSandboxMode(teamName);
+  return { team, chosen: readSandboxMode(team) };
 }
 
 function switchableArgs(

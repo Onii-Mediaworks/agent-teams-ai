@@ -474,6 +474,7 @@ export class HttpAPIClient implements ElectronAPI {
 
   getApprovalHistory = (): Promise<never> => Promise.reject(new Error('Desktop app only'));
   webUiSettings = { get: this.getApprovalHistory, save: this.getApprovalHistory };
+  teamSandbox = { get: this.getApprovalHistory, set: this.getApprovalHistory };
   devPipeline = {
     get: this.getApprovalHistory,
     saveConnection: this.getApprovalHistory,

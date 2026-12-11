@@ -4,7 +4,7 @@ import path from 'node:path';
 import { getAppDataPath } from '@main/utils/pathDecoder';
 
 import {
-  modeChangeProblem,
+  type LaunchKind,
   modeForTeam,
   parseModes,
   type SandboxMode,
@@ -33,22 +33,26 @@ export function writeSwitchFile(teamName: string, mode: 'idle' | 'active'): void
 }
 
 /**
- * Saves the team's mode and, if it is running in a switchable sandbox, turns
- * that sandbox to match. Throws when the change needs the team stopped.
+ * Saves the team's mode and turns a running switchable sandbox to match. The
+ * caller has checked that the change is possible now.
  */
-export function setSandboxMode(
-  teamName: string,
-  mode: SandboxMode,
-  state: { running: boolean; current: SandboxMode }
-): void {
-  const problem = modeChangeProblem(state.current, mode, state.running);
-  if (problem) throw new Error(problem);
+export function saveSandboxMode(teamName: string, mode: SandboxMode): void {
   const teams = parseModes(readSettings());
   replaceFile(
     modesFile(),
     `${JSON.stringify({ teams: { ...teams, [teamName]: mode } }, null, 2)}\n`
   );
   if (mode !== 'disabled') writeSwitchFile(teamName, mode);
+}
+
+const launches = new Map<string, LaunchKind>();
+
+export function recordLaunch(teamName: string, kind: LaunchKind): void {
+  launches.set(teamName, kind);
+}
+
+export function lastLaunch(teamName: string): LaunchKind | undefined {
+  return launches.get(teamName);
 }
 
 function readSettings(): unknown {

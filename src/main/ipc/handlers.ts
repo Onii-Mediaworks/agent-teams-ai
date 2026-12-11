@@ -86,6 +86,7 @@ import {
   removeSubagentHandlers,
 } from './subagents';
 import { initializeTeamHandlers, registerTeamHandlers, removeTeamHandlers } from './teams';
+import { setUpTeamSandbox } from './teamSandboxSetup';
 import { registerTelemetryHandlers, removeTelemetryHandlers } from './telemetry';
 import {
   initializeTerminalHandlers,
@@ -222,6 +223,7 @@ export function initializeIpcHandlers(
   registerApprovalHistoryIpc(ipcMain, toolApprovalLedger);
   savedApprovalSettings.persistTo(join(getAppDataPath(), 'approvals', 'settings.json'));
   setUpDevPipeline();
+  setUpTeamSandbox((teamName) => teamHandlerApis.runtime.isTeamAlive(teamName));
   initializeTeamHandlers(
     teamDataService,
     teamHandlerApis,

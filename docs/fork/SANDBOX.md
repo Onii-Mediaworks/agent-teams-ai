@@ -40,7 +40,9 @@ data folder.
 
 ## Disabled, idle or active, per team
 
-Create `data/sandbox/modes.json` in the app's data folder:
+When the launcher is set, each team's header has a **Sandbox** button with the
+three choices. They are saved in `data/sandbox/modes.json` in the app's data
+folder, which can also be edited by hand:
 
 ```json
 { "teams": { "backend": "idle", "research": "active", "scratch": "disabled" } }
@@ -53,9 +55,8 @@ Create `data/sandbox/modes.json` in the app's data folder:
 | `active` | What is described under "What it does". | Can be made idle. |
 
 A team listed here follows its mode whatever `AGENT_TEAMS_SANDBOX` says; the
-launcher variable is still needed. A running team is switched by writing `idle`
-or `active` to `data/sandbox/switch/<team>`. There is no control for this in the
-app's screens yet.
+launcher variable is still needed. A running team switches as soon as you pick
+the other mode.
 
 Even idle, a team cannot:
 

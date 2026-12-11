@@ -37,20 +37,36 @@ export function parseModes(settings: unknown): Record<string, SandboxMode> {
   return teams as Record<string, SandboxMode>;
 }
 
-/** Why the mode cannot change right now, or null when it can. */
-export function modeChangeProblem(
-  from: SandboxMode,
-  to: SandboxMode,
-  running: boolean
-): string | null {
-  if (!running || from === to) return null;
-  if (from === 'disabled') {
-    return 'This team was started without a sandbox. Stop it to add one.';
+/** How a team that is running was started. "fixed" is the sandbox that cannot be switched. */
+export type LaunchKind = 'disabled' | 'fixed' | 'switchable';
+
+export type SandboxBlock = 'running-without' | 'running-with' | 'restart-needed' | 'network-limit';
+
+export interface SandboxState {
+  mode: SandboxMode;
+  running: boolean;
+  /** Unknown for a running team this app did not see start. */
+  launched?: LaunchKind;
+  networkLimited: boolean;
+}
+
+/** The modes the team cannot be given right now, and why. */
+export function blockedModes(state: SandboxState): Partial<Record<SandboxMode, SandboxBlock>> {
+  const blocked: Partial<Record<SandboxMode, SandboxBlock>> = {};
+  for (const mode of SANDBOX_MODES) {
+    if (mode === state.mode) continue;
+    const why = blockFor(mode, state);
+    if (why) blocked[mode] = why;
   }
-  if (to === 'disabled') {
-    return 'The sandbox cannot be removed while the team is running. Stop the team first.';
-  }
-  return null;
+  return blocked;
+}
+
+function blockFor(mode: SandboxMode, state: SandboxState): SandboxBlock | null {
+  if (mode === 'idle' && state.networkLimited) return 'network-limit';
+  if (!state.running) return null;
+  if (state.launched === 'disabled') return 'running-without';
+  if (state.launched !== 'switchable') return 'restart-needed';
+  return mode === 'disabled' ? 'running-with' : null;
 }
 
 function record(value: unknown, where: string): Record<string, unknown> {
