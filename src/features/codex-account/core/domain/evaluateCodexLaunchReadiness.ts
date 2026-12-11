@@ -97,6 +97,18 @@ export function evaluateCodexLaunchReadiness(input: {
     };
   }
 
+  // A subscription that stopped working must not turn into paid API usage
+  // without anyone choosing it.
+  if (apiKeyAvailable && input.localActiveChatgptAccountPresent) {
+    return {
+      state: 'missing_auth',
+      effectiveAuthMode: null,
+      launchAllowed: false,
+      issueMessage:
+        'Reconnect ChatGPT to use your Codex subscription. To pay per use with your API key instead, choose API key mode.',
+    };
+  }
+
   if (apiKeyAvailable) {
     return {
       state: 'ready_api_key',

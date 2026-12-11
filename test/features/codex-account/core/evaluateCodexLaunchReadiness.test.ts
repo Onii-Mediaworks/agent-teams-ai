@@ -67,6 +67,31 @@ describe('evaluateCodexLaunchReadiness', () => {
     expect(readiness.issueMessage).toContain('Reconnect ChatGPT');
   });
 
+  it('does not move a ChatGPT user onto a paid API key in auto mode', () => {
+    const input = {
+      preferredAuthMode: 'auto',
+      managedAccount: null,
+      apiKey: { available: true, source: 'stored', sourceLabel: 'Stored in app' },
+      appServerState: 'healthy',
+      appServerStatusMessage: null,
+    } as const;
+
+    const lapsed = evaluateCodexLaunchReadiness({
+      ...input,
+      localActiveChatgptAccountPresent: true,
+    });
+    expect(lapsed.launchAllowed).toBe(false);
+    expect(lapsed.effectiveAuthMode).toBeNull();
+    expect(lapsed.issueMessage).toContain('Reconnect ChatGPT');
+
+    // Someone who only ever had a key is not falling back to anything.
+    const keyOnly = evaluateCodexLaunchReadiness({
+      ...input,
+      localActiveChatgptAccountPresent: false,
+    });
+    expect(keyOnly.effectiveAuthMode).toBe('api_key');
+  });
+
   it('allows API-key mode when an API key is available', () => {
     const readiness = evaluateCodexLaunchReadiness({
       preferredAuthMode: 'api_key',
