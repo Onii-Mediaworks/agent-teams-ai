@@ -63,6 +63,7 @@ export const RUN_SUPERSESSION_POLICY = {
   // Release, signing and recovery operations queue and never cancel running work.
   serialized: [
     'build-linux-windows-draft',
+    'fork-release',
     'macos-signing-qualification',
     'publish-carried-release',
     'recover-existing-draft-payloads',
@@ -72,6 +73,8 @@ export const RUN_SUPERSESSION_POLICY = {
   ],
   // Manual-only Mac updater runs, reusable workflows and ReviewRouter: no workflow-level group.
   unmanaged: [
+    // This fork's review builds: each push gets its own run.
+    'fork-preview',
     'opencode-packaged-e2e',
     'opencode-native-windows-e2e',
     'reviewrouter-interaction',

@@ -1,11 +1,10 @@
 name: fork release
 
 # Publishes a Linux release of this fork, which installed copies update to:
-#   git push origin main:fork-release
+#   gh workflow run fork-release.yml --repo Onii-Mediaworks/agent-teams-ai --ref main
 # Versions count up from 2.19.100, above the upstream release it started from.
 on:
-  push:
-    branches: [fork-release]
+  workflow_dispatch:
 
 permissions:
   contents: write
