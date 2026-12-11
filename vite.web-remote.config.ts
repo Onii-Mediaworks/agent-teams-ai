@@ -22,6 +22,8 @@ export default defineConfig({
   build: {
     outDir: 'out/renderer',
     emptyOutDir: false,
+    // Vite's default targets are older than the syntax the preload uses.
+    target: 'es2022',
     lib: {
       entry: resolve(__dirname, 'src/features/web-remote/preload/browserBridge.ts'),
       formats: ['iife'],
