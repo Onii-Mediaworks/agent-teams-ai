@@ -68,7 +68,7 @@ const BY_REASON_CODE: Readonly<Record<RuntimeFailureReasonCode, FailureClass | n
 
 /** Null when nothing failed from the person's point of view, such as a cancellation. */
 export function failureClassFromReasonCode(code: RuntimeFailureReasonCode): FailureClass | null {
-  return BY_REASON_CODE[code] ?? 'unknown';
+  return code in BY_REASON_CODE ? BY_REASON_CODE[code] : 'unknown';
 }
 
 const TEXT_RULES: readonly (readonly [FailureClass, readonly RegExp[]])[] = [
