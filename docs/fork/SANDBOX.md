@@ -48,6 +48,23 @@ Without it, nothing outside a team can use the API, including the browser
 interface on that port. The desktop app and the [web UI](WEB_UI.md) are not
 affected.
 
+## Limiting the network
+
+By default a team can reach anything on the internet. To allow only some hosts,
+also set:
+
+```bash
+AGENT_TEAMS_SANDBOX_ALLOW_HOSTS=api.anthropic.com,.openai.com,chatgpt.com,registry.npmjs.org
+```
+
+`example.com` allows that host; `.example.com` allows every host under it. The
+team can then connect only to a proxy in the app, which passes HTTPS through to
+those hosts, and to the app's own API. Names are looked up by the proxy, so
+statically linked programs such as Codex work too.
+
+Programs that ignore `HTTPS_PROXY` have no network at all, nor does anything
+that is not HTTPS, including servers the team starts on this machine itself.
+
 ## Known gaps
 
 - OpenCode's server is started by the runtime's own orchestration, not through
