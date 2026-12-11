@@ -35,7 +35,6 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { CliInstallWarningBanner } from '../common/CliInstallWarningBanner';
 import { UpdateDialog } from '../common/UpdateDialog';
-import { WorkspaceIndicator } from '../common/WorkspaceIndicator';
 import { CommandPalette } from '../search/CommandPalette';
 
 import { CustomTitleBar } from './CustomTitleBar';
@@ -174,7 +173,10 @@ export const TabbedLayout = (): React.JSX.Element => {
       >
         <TabBarRow />
         <CliInstallWarningBanner />
-        <div className="flex min-w-0 flex-1 overflow-hidden" style={{ containerType: 'inline-size' }}>
+        <div
+          className="flex min-w-0 flex-1 overflow-hidden"
+          style={{ containerType: 'inline-size' }}
+        >
           {/* Command Palette (Cmd+K) */}
           <CommandPalette />
 
@@ -187,7 +189,9 @@ export const TabbedLayout = (): React.JSX.Element => {
           </div>
 
           {/* Sidebar - Task list / Sessions (right side) */}
-          {!hideSidebarForActiveTab && <Sidebar hideOnNarrowSettings={activeTabType === 'settings'} />}
+          {!hideSidebarForActiveTab && (
+            <Sidebar hideOnNarrowSettings={activeTabType === 'settings'} />
+          )}
         </div>
 
         {/* Drag overlay - semi-transparent ghost of the dragged tab */}
@@ -200,7 +204,6 @@ export const TabbedLayout = (): React.JSX.Element => {
       <TaskDetailEditorRouteFeedback />
       <GlobalTaskDetailDialogSlot />
       <UpdateDialog />
-      <WorkspaceIndicator />
     </div>
   );
 };

@@ -9,6 +9,7 @@ import { useId, useMemo, useState } from 'react';
 import { GetTokSubscriptionIndicator } from '@features/gateway-provider/renderer';
 import { useAppTranslation } from '@features/localization/renderer';
 import { useAttentionInbox } from '@features/user-attention/renderer';
+import { WorkspaceIndicator } from '@renderer/components/common/WorkspaceIndicator';
 import { Badge } from '@renderer/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip';
 import { useStore } from '@renderer/store';
@@ -111,6 +112,8 @@ export const TabBarActions = (): React.JSX.Element => {
           </TooltipContent>
         </Tooltip>
       )}
+
+      <WorkspaceIndicator />
 
       {/* Notifications bell icon */}
       <GetTokSubscriptionIndicator onSettings={() => openSettingsTab('providers')} />
