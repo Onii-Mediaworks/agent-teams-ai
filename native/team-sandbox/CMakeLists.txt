@@ -4,7 +4,7 @@ project(team-sandbox LANGUAGES C)
 
 # Pinned: move it deliberately. A local checkout can be used instead with
 # -DFETCHCONTENT_SOURCE_DIR_FIBREWALL=/path/to/fibrewall
-set(FIBREWALL_REF "75690060d91264181aebaec83affafae77424863" CACHE STRING "Fibrewall commit, tag or branch")
+set(FIBREWALL_REF "91a72dcf5b33cb1153fde3c4dd428dd49b26c9f6" CACHE STRING "Fibrewall commit, tag or branch")
 
 include(FetchContent)
 set(SBX_TESTS OFF CACHE BOOL "" FORCE)
