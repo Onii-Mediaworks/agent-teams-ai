@@ -8,6 +8,7 @@ import {
   RuntimeToolApprovalCoordinator,
   type RuntimeToolApprovalEntry,
 } from '../approvals/RuntimeToolApprovalCoordinator';
+import { type ToolApprovalLedger, toolApprovalLedger } from '../approvals/ToolApprovalLedger';
 import { upsertOpenCodeRuntimeLaneIndexEntry } from '../opencode/store/OpenCodeRuntimeManifestEvidenceReader';
 
 import { type RespondToTeammatePermissionInput } from './TeamProvisioningTeammatePermissionResponse';
@@ -107,6 +108,7 @@ export interface TeamProvisioningToolApprovalFacadeDeps<
   joinPath: TeamProvisioningToolApprovalBoundaryDeps<TRun>['joinPath'];
   teammateOperationalToolNames: TeamProvisioningToolApprovalBoundaryDeps<TRun>['teammateOperationalToolNames'];
   notifications?: TeamProvisioningToolApprovalFacadeNotificationDeps;
+  ledger?: Pick<ToolApprovalLedger, 'observe' | 'recordDecision' | 'reconcile'>;
 }
 
 export interface TeamProvisioningToolApprovalFacadeServiceHost<
@@ -244,6 +246,7 @@ export function createTeamProvisioningToolApprovalFacadeDepsFromService<
     joinPath: options.joinPath,
     teammateOperationalToolNames: options.teammateOperationalToolNames,
     notifications: options.notifications,
+    ledger: toolApprovalLedger,
   };
 }
 
@@ -452,6 +455,7 @@ export class TeamProvisioningToolApprovalFacade<
   }
 
   emitToolApprovalEvent(event: ToolApprovalEvent): void {
+    this.deps.ledger?.observe(event);
     this.toolApprovalEventEmitter?.(event);
   }
 
@@ -485,10 +489,12 @@ export class TeamProvisioningToolApprovalFacade<
     teamName: string,
     options: { runId?: string; laneId?: string; emitDismiss?: boolean } = {}
   ): void {
-    this.runtimeToolApprovalCoordinator.clear(teamName, {
+    const removed = this.runtimeToolApprovalCoordinator.clear(teamName, {
       ...options,
       providerId: 'opencode',
     });
+    // Not every clear announces itself.
+    if (removed > 0) this.deps.ledger?.reconcile(this.listPendingToolApprovals());
   }
 
   maybeShowToolApprovalOsNotification(run: TRun | undefined, approval: ToolApprovalRequest): void {
@@ -562,5 +568,13 @@ export class TeamProvisioningToolApprovalFacade<
       allow,
       message,
     });
+    // An answer that lost a race with a timeout leaves the request pending for it.
+    const stillPending = (): boolean =>
+      this.listPendingToolApprovals().some(
+        (item) => item.requestId === requestId && item.runId === runId
+      );
+    if (this.deps.ledger && !stillPending()) {
+      this.deps.ledger.recordDecision({ teamName, runId, requestId }, allow, message);
+    }
   }
 }
