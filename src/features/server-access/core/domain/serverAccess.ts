@@ -4,6 +4,8 @@
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
 
+// The name of the variable, not a password.
+// eslint-disable-next-line sonarjs/no-hardcoded-passwords
 export const PASSWORD_ENV = 'AGENT_TEAMS_SERVER_PASSWORD';
 export const OPEN_NETWORK_ENV = 'AGENT_TEAMS_ALLOW_UNAUTHENTICATED_NETWORK';
 const MIN_PASSWORD_LENGTH = 12;

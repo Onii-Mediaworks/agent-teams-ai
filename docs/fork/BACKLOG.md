@@ -57,6 +57,8 @@ makes sense without any organization-specific design.
 | MGMT-3 | Headless service mode with full team control | L | MGMT-2, SEC-3 | todo |
 | MGMT-4 | Browser UI parity: approvals, tasks, supervision, live updates | L | — | in review: [web UI](WEB_UI.md), needs the desktop app running |
 | MGMT-5 | OIDC login (Authentik) behind a reverse proxy | M | MGMT-3, SEC-8 | todo |
+| MGMT-6 | Sign in with plain OAuth 2.0 services that lack OpenID Connect, such as GitHub (owner wants this eventually) | M | MGMT-5 | todo |
+| MGMT-7 | Server mode: run teams on a server with no desktop session (owner is considering it; see MGMT-3) | L | MGMT-3 | todo |
 
 ## P4: Organization and multi-user
 
