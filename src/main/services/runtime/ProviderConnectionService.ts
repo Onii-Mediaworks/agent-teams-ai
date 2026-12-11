@@ -985,14 +985,7 @@ export class ProviderConnectionService {
     });
     const runtimeEnv = { ...env };
     await applySelectedCodexRuntimeContextEnv(runtimeEnv, snapshot);
-    const readiness = evaluateCodexLaunchReadiness({
-      preferredAuthMode: snapshot.preferredAuthMode,
-      managedAccount: snapshot.managedAccount,
-      apiKey: snapshot.apiKey,
-      appServerState: snapshot.appServerState,
-      appServerStatusMessage: snapshot.appServerStatusMessage,
-      localActiveChatgptAccountPresent: snapshot.localActiveChatgptAccountPresent,
-    });
+    const readiness = evaluateCodexLaunchReadiness(snapshot);
 
     if (readiness.launchAllowed) {
       if (
