@@ -389,6 +389,7 @@ const DEFAULT_CONFIG: AppConfig = {
   general: {
     launchAtLogin: false,
     showDockIcon: true,
+    minimizeToTray: false,
     theme: 'dark',
     defaultTab: 'dashboard',
     multimodelEnabled: true,

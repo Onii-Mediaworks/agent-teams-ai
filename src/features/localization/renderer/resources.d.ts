@@ -2896,6 +2896,10 @@ export default interface Resources {
         "title": "Server"
       },
       "startup": {
+        "minimizeToTray": {
+          "description": "Closing or minimizing the window keeps the app running in the system tray, with desktop notifications",
+          "label": "Minimize to tray"
+        },
         "launchAtLogin": {
           "description": "Automatically start the app when you log in",
           "label": "Launch at login"

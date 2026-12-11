@@ -310,6 +310,10 @@
       "title": "Server"
     },
     "startup": {
+      "minimizeToTray": {
+        "description": "Closing or minimizing the window keeps the app running in the system tray, with desktop notifications",
+        "label": "Minimize to tray"
+      },
       "launchAtLogin": {
         "description": "Start de app automatisch wanneer je inlogt",
         "label": "Starten bij inloggen"

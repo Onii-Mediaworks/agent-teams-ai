@@ -39,6 +39,7 @@ export interface SafeConfig {
   general: {
     launchAtLogin: boolean;
     showDockIcon: boolean;
+    minimizeToTray: boolean;
     theme: 'dark' | 'light' | 'system';
     defaultTab: 'dashboard' | 'last-session';
     multimodelEnabled: boolean;
@@ -204,6 +205,7 @@ export function useSettingsConfig(): UseSettingsConfigReturn {
       general: {
         launchAtLogin: displayConfig?.general?.launchAtLogin ?? false,
         showDockIcon: displayConfig?.general?.showDockIcon ?? true,
+        minimizeToTray: displayConfig?.general?.minimizeToTray ?? false,
         theme: displayConfig?.general?.theme ?? 'dark',
         defaultTab: displayConfig?.general?.defaultTab ?? 'dashboard',
         multimodelEnabled: displayConfig?.general?.multimodelEnabled ?? true,

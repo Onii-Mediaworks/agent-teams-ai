@@ -319,6 +319,16 @@ export const GeneralSection = ({
               disabled={saving}
             />
           </SettingRow>
+          <SettingRow
+            label={t('general.startup.minimizeToTray.label')}
+            description={t('general.startup.minimizeToTray.description')}
+          >
+            <SettingsToggle
+              enabled={safeConfig.general.minimizeToTray}
+              onChange={(v) => onGeneralToggle('minimizeToTray', v)}
+              disabled={saving}
+            />
+          </SettingRow>
           {window.navigator.userAgent.includes('Macintosh') && (
             <SettingRow
               label={t('general.startup.showDockIcon.label')}

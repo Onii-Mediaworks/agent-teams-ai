@@ -356,6 +356,8 @@ export interface AppConfig {
     launchAtLogin: boolean;
     /** Whether to show icon in dock (macOS) */
     showDockIcon: boolean;
+    /** Keep running in the system tray when the window is closed or minimized */
+    minimizeToTray?: boolean;
     /** Application theme */
     theme: 'dark' | 'light' | 'system';
     /** Default tab to show on app launch */

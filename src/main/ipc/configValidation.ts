@@ -244,11 +244,18 @@ function validateNotificationsSection(
         if (
           !isStringArray(value) ||
           value.length > NOTIFICATION_DESKTOP_ROUTABLE_EVENTS.length ||
-          value.some((event) => !(NOTIFICATION_DESKTOP_ROUTABLE_EVENTS as readonly string[]).includes(event))
+          value.some(
+            (event) => !(NOTIFICATION_DESKTOP_ROUTABLE_EVENTS as readonly string[]).includes(event)
+          )
         ) {
-          return { valid: false, error: 'notifications.desktopDisabledEvents contains unsupported events' };
+          return {
+            valid: false,
+            error: 'notifications.desktopDisabledEvents contains unsupported events',
+          };
         }
-        result.desktopDisabledEvents = [...new Set(value)] as NotificationConfig['desktopDisabledEvents'];
+        result.desktopDisabledEvents = [
+          ...new Set(value),
+        ] as NotificationConfig['desktopDisabledEvents'];
         break;
       case 'includeSubagentErrors':
         if (typeof value !== 'boolean')
@@ -455,6 +462,7 @@ function validateGeneralSection(data: unknown): ValidationSuccess<'general'> | V
   const allowedKeys: (keyof GeneralConfig)[] = [
     'launchAtLogin',
     'showDockIcon',
+    'minimizeToTray',
     'theme',
     'defaultTab',
     'multimodelEnabled',
@@ -476,16 +484,12 @@ function validateGeneralSection(data: unknown): ValidationSuccess<'general'> | V
 
     switch (key as keyof GeneralConfig) {
       case 'launchAtLogin':
-        if (typeof value !== 'boolean') {
-          return { valid: false, error: `general.${key} must be a boolean` };
-        }
-        result.launchAtLogin = value;
-        break;
       case 'showDockIcon':
+      case 'minimizeToTray':
         if (typeof value !== 'boolean') {
           return { valid: false, error: `general.${key} must be a boolean` };
         }
-        result.showDockIcon = value;
+        result[key as 'launchAtLogin' | 'showDockIcon' | 'minimizeToTray'] = value;
         break;
       case 'theme':
         if (value !== 'dark' && value !== 'light' && value !== 'system') {

@@ -144,6 +144,7 @@ import {
   TeamTaskUsageAttributionSource,
   type TokenUsageFeatureFacade,
 } from '@features/token-usage/main';
+import { revealWindow, trayPresence } from '@features/tray-presence/main';
 import * as workspaceTrustFeature from '@features/workspace-trust/main';
 import { ensureAgentTeamsMcpLocalLaunchEnv } from '@main/services/runtime/agentTeamsMcpLaunchEnv';
 import { ensureOpenCodeBridgeRuntimeBinaryEnv } from '@main/services/runtime/openCodeBridgeRuntimeEnv';
@@ -3343,6 +3344,7 @@ function createWindow(): void {
     title: 'Agent Teams AI',
   });
   const recoveryWindow = mainWindow;
+  trayPresence.attach(mainWindow);
   const recovery = new RendererRecoveryController({
     canRecover: () =>
       !isShutdownStarted() &&
@@ -3510,6 +3512,7 @@ function createWindow(): void {
       return;
     }
     event.preventDefault();
+    if (trayPresence.hideOnClose(guardedWindow)) return;
     void requestGuardedWindowClose(guardedWindow);
   });
 
@@ -3644,10 +3647,7 @@ void app.whenReady().then(async () => {
       if (isShutdownStarted()) {
         return;
       }
-      if (mainWindow) {
-        mainWindow.show();
-        mainWindow.focus();
-      }
+      revealWindow(mainWindow);
     });
   } catch (error) {
     if (isShutdownStarted() || error instanceof StartupCancelledError) return;

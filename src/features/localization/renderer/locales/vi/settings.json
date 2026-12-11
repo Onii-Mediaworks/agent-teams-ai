@@ -310,6 +310,10 @@
       "title": "Máy chủ"
     },
     "startup": {
+      "minimizeToTray": {
+        "description": "Closing or minimizing the window keeps the app running in the system tray, with desktop notifications",
+        "label": "Minimize to tray"
+      },
       "launchAtLogin": {
         "description": "Tự động khởi động ứng dụng khi bạn đăng nhập",
         "label": "Khởi động khi đăng nhập"

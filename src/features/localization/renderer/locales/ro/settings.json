@@ -325,6 +325,10 @@
       "title": "Server"
     },
     "startup": {
+      "minimizeToTray": {
+        "description": "Closing or minimizing the window keeps the app running in the system tray, with desktop notifications",
+        "label": "Minimize to tray"
+      },
       "launchAtLogin": {
         "description": "Pornește automat aplicația când te autentifici",
         "label": "Pornește la autentificare"
