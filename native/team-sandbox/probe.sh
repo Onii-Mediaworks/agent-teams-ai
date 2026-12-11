@@ -24,6 +24,8 @@ paths=(--ro /usr --ro /bin --ro /sbin --ro /lib --ro /lib64 --ro /etc --ro "$nod
   --ro /sys/fs/cgroup --ro /sys/devices/system/cpu --ro /sys/devices/system/node --ro /sys/kernel/mm
   --rw /dev/null --ro /dev/zero --ro /dev/urandom --ro /dev/random --rw /dev/shm
   --rw "$work/project" --rw "$work/home" --rw "$work/tmp")
+# Often a link into /run, and without it nothing can look up an address.
+paths+=(--ro "$(readlink -f /etc/resolv.conf)")
 
 confined() { # confined [extra sandbox options...] -- command...
   local extra=()
