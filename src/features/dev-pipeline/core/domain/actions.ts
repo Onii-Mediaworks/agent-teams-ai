@@ -112,7 +112,7 @@ export function checkParams(
       if (rule.choices && !rule.choices.includes(value))
         return { problem: `"${key}" must be one of: ${rule.choices.join(', ')}` };
     }
-    params[key] = value as string | number;
+    params[key] = value;
   }
   return { params };
 }
