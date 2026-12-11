@@ -4,7 +4,7 @@ project(team-sandbox LANGUAGES C)
 
 # Pinned: move it deliberately. A local checkout can be used instead with
 # -DFETCHCONTENT_SOURCE_DIR_FIBREWALL=/path/to/fibrewall
-set(FIBREWALL_REF "75690060d91264181aebaec83affafae77424863" CACHE STRING "Fibrewall commit, tag or branch")
+set(FIBREWALL_REF "91e192d083ab9d8a26b287f4e904a34366556d12" CACHE STRING "Fibrewall commit, tag or branch")
 
 include(FetchContent)
 set(SBX_TESTS OFF CACHE BOOL "" FORCE)
@@ -15,7 +15,7 @@ FetchContent_Declare(fibrewall
   GIT_TAG ${FIBREWALL_REF})
 FetchContent_MakeAvailable(fibrewall)
 
-add_executable(team-sandbox team_sandbox.c)
+add_executable(team-sandbox team_sandbox.c switch_mode.c)
 target_link_libraries(team-sandbox PRIVATE sbx)
 target_compile_options(team-sandbox PRIVATE -Wall -Wextra -Werror)
 add_dependencies(team-sandbox sbx_child sbx-exec)

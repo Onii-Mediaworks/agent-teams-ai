@@ -16,8 +16,7 @@ data; change Claude settings, including the project's `.claude/settings*.json`
 and hooks; or reach local services such as D-Bus.
 
 A team can never change the sandbox's own programs, even when they are inside
-its project folder. That holds for every setting here, and will for any less
-restricted mode added later.
+its project folder. That holds in every sandbox mode.
 
 If the sandbox is on and cannot be applied, the team does not start.
 
@@ -38,6 +37,48 @@ AGENT_TEAMS_SANDBOX=1 AGENT_TEAMS_SANDBOX_LAUNCHER="$PWD/build/team-sandbox/bin/
 
 What was kept from a team is logged to `data/sandbox/<team>.log` in the app's
 data folder.
+
+## Disabled, idle or active, per team
+
+Create `data/sandbox/modes.json` in the app's data folder:
+
+```json
+{ "teams": { "backend": "idle", "research": "active", "scratch": "disabled" } }
+```
+
+| Mode | What the team can do | While it runs |
+| --- | --- | --- |
+| `disabled` | No sandbox. | Cannot be given one. |
+| `idle` | Everything you can, except the list below. | Can be made active. |
+| `active` | What is described under "What it does". | Can be made idle. |
+
+A team listed here follows its mode whatever `AGENT_TEAMS_SANDBOX` says; the
+launcher variable is still needed. A running team is switched by writing `idle`
+or `active` to `data/sandbox/switch/<team>`. There is no control for this in the
+app's screens yet.
+
+Even idle, a team cannot:
+
+- change the sandbox's programs, the app's data or your Claude settings;
+- change your shell startup files, autostart entries or user services, where
+  they already exist;
+- read the credentials the app stores for connections;
+- reach D-Bus, systemd, Docker or Podman, which would run programs for it
+  outside the sandbox.
+
+On Linux systems that allow unprivileged user namespaces, a switchable sandbox
+runs at nearly full speed. Elsewhere it still works, with every file operation
+checked by the sandbox, which is much slower. The team's log says which is in
+use.
+
+A switchable sandbox is not as tight as the fixed one when active: where it uses
+namespaces, a team can still signal your other processes. A file the team had
+already opened stays open after switching to active. A team with a network limit
+cannot be idle, and uses the fixed sandbox when active.
+
+Starting a switchable team creates empty `.claude/settings.json`,
+`.claude/settings.local.json` and `.claude/hooks` in its project if they are
+missing, because only what exists can be protected.
 
 ## Allowing more folders
 

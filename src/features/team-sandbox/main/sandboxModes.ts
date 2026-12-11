@@ -1,0 +1,69 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { getAppDataPath } from '@main/utils/pathDecoder';
+
+import {
+  modeChangeProblem,
+  modeForTeam,
+  parseModes,
+  type SandboxMode,
+} from '../core/domain/sandboxMode';
+
+const sandboxDir = (): string => path.join(getAppDataPath(), 'sandbox');
+const modesFile = (): string => path.join(sandboxDir(), 'modes.json');
+
+/** What a running sandbox watches: it holds "idle" or "active". */
+export function switchFile(teamName: string): string {
+  return path.join(sandboxDir(), 'switch', teamName);
+}
+
+/** The team's own setting, or null when it has none. */
+export function readSandboxMode(teamName: string): SandboxMode | null {
+  const settings = readSettings();
+  try {
+    return modeForTeam(settings, teamName);
+  } catch (error) {
+    throw new Error(`Fix ${modesFile()}: ${(error as Error).message}`);
+  }
+}
+
+export function writeSwitchFile(teamName: string, mode: 'idle' | 'active'): void {
+  replaceFile(switchFile(teamName), `${mode}\n`);
+}
+
+/**
+ * Saves the team's mode and, if it is running in a switchable sandbox, turns
+ * that sandbox to match. Throws when the change needs the team stopped.
+ */
+export function setSandboxMode(
+  teamName: string,
+  mode: SandboxMode,
+  state: { running: boolean; current: SandboxMode }
+): void {
+  const problem = modeChangeProblem(state.current, mode, state.running);
+  if (problem) throw new Error(problem);
+  const teams = parseModes(readSettings());
+  replaceFile(
+    modesFile(),
+    `${JSON.stringify({ teams: { ...teams, [teamName]: mode } }, null, 2)}\n`
+  );
+  if (mode !== 'disabled') writeSwitchFile(teamName, mode);
+}
+
+function readSettings(): unknown {
+  try {
+    return JSON.parse(fs.readFileSync(modesFile(), 'utf8')) as unknown;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    throw new Error(`Fix ${modesFile()}: ${(error as Error).message}`);
+  }
+}
+
+/** All at once, so a running sandbox never reads half a file. */
+function replaceFile(file: string, text: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  const fresh = `${file}.new`;
+  fs.writeFileSync(fresh, text, { mode: 0o600 });
+  fs.renameSync(fresh, file);
+}

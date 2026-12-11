@@ -12,12 +12,19 @@ import {
 
 import { limitedNetwork } from '../core/domain/egressRules';
 import { foldersForTeam } from '../core/domain/folderSettings';
-import { buildTeamSandboxPolicy, toLauncherArgs } from '../core/domain/sandboxPolicy';
+import {
+  buildTeamSandboxPolicy,
+  sandboxFilesFor,
+  type TeamSandboxPolicy,
+  toLauncherArgs,
+} from '../core/domain/sandboxPolicy';
+import { buildSwitchPolicy, toSwitchArgs } from '../core/domain/switchPolicy';
 import { teamEnvironment } from '../core/domain/teamEnvironment';
 
 import { issueTeamToken } from './apiCredentials';
 import { OPERATOR_TOKEN_ENV } from './apiGuard';
 import { ALLOW_HOSTS_ENV, egressProxyPort } from './egressProxy';
+import { readSandboxMode, switchFile, writeSwitchFile } from './sandboxModes';
 
 /**
  * Team sandbox settings, read from the app's own environment (never from the
@@ -31,7 +38,8 @@ import { ALLOW_HOSTS_ENV, egressProxyPort } from './egressProxy';
  *   AGENT_TEAMS_SANDBOX_KEEP_ENV=A,B      credentials teams should inherit
  *
  * Per-team folders are in `sandbox/folders.json` in the app's data folder,
- * read at every launch.
+ * read at every launch. A team with a mode of its own in `sandbox/modes.json`
+ * (disabled, idle or active) follows that instead of AGENT_TEAMS_SANDBOX.
  */
 const ENABLED = 'AGENT_TEAMS_SANDBOX';
 const LAUNCHER = 'AGENT_TEAMS_SANDBOX_LAUNCHER';
@@ -62,7 +70,7 @@ export interface TeamSandboxHost {
 
 /**
  * The command that runs a team runtime inside the sandbox, or null when the
- * sandbox is off. When it is on and cannot be applied this throws, so a team
+ * sandbox is off for this team. When it is on and cannot be applied this throws, so a team
  * never starts unconfined by accident.
  */
 export function confineTeamRuntime(
@@ -71,9 +79,12 @@ export function confineTeamRuntime(
   options: { cwd?: string | URL; env?: NodeJS.ProcessEnv },
   host: TeamSandboxHost = { env: process.env, platform: process.platform }
 ): ConfinedCommand | null {
-  if (host.env[ENABLED] !== '1') return null;
+  const chosen = chosenMode(args);
+  if (chosen === 'disabled' || (!chosen && host.env[ENABLED] !== '1')) return null;
   if (host.platform !== 'linux') {
-    throw new Error(`The team sandbox only works on Linux. Unset ${ENABLED} to start the team.`);
+    throw new Error(
+      `The team sandbox only works on Linux. Turn it off for this team, or unset ${ENABLED}.`
+    );
   }
   const launcher = host.env[LAUNCHER];
   if (!launcher || !path.isAbsolute(launcher) || !isExecutable(launcher)) {
@@ -94,6 +105,11 @@ export function confineTeamRuntime(
     limitNetwork && proxyPort !== null
       ? limitedNetwork(proxyPort, host.env.CLAUDE_TEAM_CONTROL_URL)
       : null;
+  if (network && chosen === 'idle') {
+    throw new Error(
+      `A sandbox with a network limit cannot be idle. Set the team to active, or unset ${ALLOW_HOSTS_ENV}.`
+    );
+  }
 
   const env = options.env ?? host.env;
   const teamName = teamNameFrom(args);
@@ -143,17 +159,71 @@ export function confineTeamRuntime(
   };
   delete confinedEnv[OPERATOR_TOKEN_ENV];
 
+  const logFile = path.join(logDir, `${teamName}.log`);
+  // The network limit is only built into the fixed sandbox, which an active team can use as well.
+  const sandboxArgs =
+    chosen && !network
+      ? switchableArgs(policy, teamName, chosen, resolved(launcher), logFile)
+      : [...toLauncherArgs(policy, logFile), ...(network?.launcherArgs ?? [])];
+
   return {
     command: launcher,
-    args: [
-      ...toLauncherArgs(policy, path.join(logDir, `${teamName}.log`)),
-      ...(network?.launcherArgs ?? []),
-      '--',
-      binary,
-      ...args,
-    ],
+    args: [...sandboxArgs, '--', binary, ...args],
     env: confinedEnv,
   };
+}
+
+/** The team's own mode. A launch whose team cannot be told has none. */
+function chosenMode(args: readonly string[]): ReturnType<typeof readSandboxMode> {
+  let teamName: string;
+  try {
+    teamName = teamNameFrom(args);
+  } catch {
+    return null;
+  }
+  return readSandboxMode(teamName);
+}
+
+function switchableArgs(
+  fixed: TeamSandboxPolicy,
+  teamName: string,
+  mode: 'idle' | 'active',
+  launcher: string,
+  logFile: string
+): string[] {
+  const claudeDir = resolved(getClaudeBasePath());
+  const policy = buildSwitchPolicy({
+    homeDir: resolved(getHomeDir()),
+    claudeDir,
+    appDataDir: resolved(getAppDataBasePath()),
+    userId: process.getuid?.() ?? 0,
+    sandboxFiles: sandboxFilesFor(launcher),
+    secretDirs: [
+      path.join(resolved(getAppDataPath()), 'pipeline'),
+      path.join(resolved(getAppDataPath()), 'identity'),
+      path.join(claudeDir, 'api-keys.json'),
+    ],
+    fixed,
+  });
+  createProtected(fixed.protect);
+  writeSwitchFile(teamName, mode);
+  return toSwitchArgs(policy, switchFile(teamName), logFile);
+}
+
+/**
+ * A switchable sandbox can only protect what exists, so the project settings a
+ * team must not write are created empty first.
+ */
+function createProtected(paths: readonly string[]): void {
+  for (const target of paths) {
+    if (fs.existsSync(target)) continue;
+    if (target.endsWith('.json')) {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, '{}\n', { flag: 'wx' });
+    } else if (path.basename(target) === 'hooks') {
+      fs.mkdirSync(target, { recursive: true });
+    }
+  }
 }
 
 function configuredFolders(file: string, teamName: string): { read: string[]; write: string[] } {

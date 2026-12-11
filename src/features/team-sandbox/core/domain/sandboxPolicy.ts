@@ -90,6 +90,11 @@ export function containsPath(outer: string, inner: string): boolean {
   return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 }
 
+/** The launcher and the two programs it loads from beside itself. */
+export function sandboxFilesFor(launcher: string): string[] {
+  return [launcher, ...SANDBOX_HELPERS.map((name) => path.join(path.dirname(launcher), name))];
+}
+
 export function buildTeamSandboxPolicy(input: TeamSandboxPolicyInput): TeamSandboxPolicy {
   if (!TEAM_NAME.test(input.teamName)) {
     throw new Error(`Cannot sandbox a team with the name "${input.teamName}"`);
@@ -112,13 +117,7 @@ export function buildTeamSandboxPolicy(input: TeamSandboxPolicyInput): TeamSandb
   const claude = (...parts: string[]): string => path.join(input.claudeDir, ...parts);
   const overlaps = (a: string, b: string): boolean => containsPath(a, b) || containsPath(b, a);
 
-  // The launcher and the two programs it loads from beside itself.
-  const sandboxFiles = input.launcher
-    ? [
-        input.launcher,
-        ...SANDBOX_HELPERS.map((name) => path.join(path.dirname(input.launcher ?? ''), name)),
-      ]
-    : [];
+  const sandboxFiles = input.launcher ? sandboxFilesFor(input.launcher) : [];
 
   // Added folders can be anywhere, except where they would let a team lift its own limits.
   const exposed = input.extraRead.find((dir) => overlaps(dir, input.appDataDir));
