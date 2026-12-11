@@ -40,7 +40,13 @@ jobs:
         if: always()
         run: |
           shopt -s nullglob
-          for core in "$RUNNER_TEMP"/core.*; do
+          cores=("$RUNNER_TEMP"/core.*)
+          [ ${#cores[@]} -gt 0 ] || exit 0
+          sudo apt-get install -qq -y gdb >/dev/null || { sudo apt-get update -qq && sudo apt-get install -qq -y gdb >/dev/null; }
+          for core in "${cores[@]}"; do
             echo "== $core"
-            gdb -batch -ex bt -ex 'info sharedlibrary' "$(readlink -f "$(command -v node)")" "$core" 2>&1 | head -n 60
+            file "$core"
+            gdb -batch -ex 'info signals SIGSEGV' -ex bt -ex 'x/6i $pc' -ex 'p $_siginfo._sifields._sigfault.si_addr' \
+              -ex 'info proc mappings' -ex 'thread apply all bt 12' \
+              "$(readlink -f "$(command -v node)")" "$core" 2>&1 | head -n 150
           done
