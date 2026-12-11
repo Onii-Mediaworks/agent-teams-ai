@@ -48,6 +48,22 @@ scripts/fork/sandbox.sh pnpm exec vitest run test/main/utils/toolApprovalRules.t
 Never run `pnpm dev`, launch teams, or run smoke tests outside the sandbox on a
 machine with a real installation, and never point them at real projects.
 
+## Workbench: developing the app with the app
+
+`scripts/fork/workbench.sh` runs a build of this app with its own home folder
+and its own checkout, apart from any real installation. Teams created in it can
+work on this repository using whatever model providers you connect there.
+
+1. Start the "fork preview" workflow (`git push origin HEAD:preview/<name>`),
+   download its artifact and unpack it into `<workspace>/.workbench/build`.
+2. Run the script. Connect providers in the app; sign in to command-line tools
+   with `scripts/fork/workbench.sh --shell`.
+3. Create a team whose project is `.workbench/home/agent-teams-ai`.
+
+The rules above apply to those teams too: they push to `testing` and builds run
+on GitHub. The workbench cannot open a browser, so copy sign-in links into one
+yourself.
+
 ## Baseline
 
 At the fork point, on Linux with Node 26.12.1: controller build, MCP build and
