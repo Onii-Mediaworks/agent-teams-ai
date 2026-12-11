@@ -1,6 +1,6 @@
 # 0002: Where authorization is enforced
 
-Status: **proposed**, needs the owner's decision before SEC-3 and SEC-8.
+Status: accepted: option B, with Fibrewall as the sandbox.
 
 ## Problem
 
@@ -32,3 +32,20 @@ rewrite that diverges substantially from upstream.
 B now, shaped so it can grow into C: put the policy decision behind one
 interface with a transport-neutral request (principal, action, resource, scope),
 so moving it into a daemon later does not change callers.
+
+## Sandbox: Fibrewall
+
+The owner chose [Fibrewall](https://github.com/bi0shacker001/fibrewall) (GPL-3.0-or-later)
+for the per-team sandbox. It needs no root or user namespaces, confines a whole
+process tree to granted paths, asks a broker about each access (so refusals can
+be audited, or put to a person), and can filter network destinations.
+
+To prove with a synthetic team before SEC-6 is committed to:
+
+1. Each runtime starts and works under it. Its design notes that statically
+   linked programs get only a minimal handler, which matters for any runtime or
+   tool shipped as a static binary.
+2. Network filtering works for a process tree, not only a single process.
+3. Overhead is acceptable for file-heavy work such as dependency installs.
+4. The app can host the broker: the library is C and the app is Node, so it
+   needs a small native launcher.
