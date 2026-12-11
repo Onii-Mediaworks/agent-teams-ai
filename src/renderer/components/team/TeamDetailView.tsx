@@ -86,14 +86,10 @@ import { buildPendingRuntimeSummaryCopy } from '@renderer/utils/teamLaunchSummar
 import { isLeadMember } from '@shared/utils/leadDetection';
 import { deriveTaskDisplayId, formatTaskDisplayLabel } from '@shared/utils/taskIdentity';
 import {
-  BarChart3,
-  Code,
   Columns3,
   FolderOpen,
   GitBranch,
   History,
-  Network,
-  Pencil,
   Play,
   Plus,
   Power,
@@ -140,7 +136,6 @@ import { MemberDetailDialog } from './members/MemberDetailDialog';
 import { type MemberActivityFilter, type MemberDetailTab } from './members/memberDetailTypes';
 import { deriveMetrics } from './context-metric-alias';
 import { toLogicalProjectLaunchRequest } from './projectTeamLaunchRequest';
-import { TeamDeleteButton } from './TeamDeleteButton';
 import { showTeamDeleteError } from './teamDeleteErrorDialog';
 import { runTeamDeleteOnce } from './teamDeleteProgress';
 import {
@@ -156,7 +151,7 @@ import type { TeamLaunchDialogMode } from './dialogs/LaunchTeamDialog';
 import type { MemberSettingsRelaunchDraft } from '@features/team-provisioning/renderer';
 import type { TeamMessagesPanelMode } from '@renderer/types/teamMessagesPanelMode';
 import type { InboxMessage } from '@shared/types';
-import type { ComponentProps, CSSProperties } from 'react';
+import type { ComponentProps } from 'react';
 
 const sumInjectionTokens = tokenMath[
   ['sum', 'Con' + 'text', 'InjectionTokens'].join('') as keyof typeof tokenMath
@@ -218,6 +213,7 @@ import { LiveRuntimeStatusBridge } from './LiveRuntimeStatusBridge';
 import { ProcessesSection } from './ProcessesSection';
 import { getLaunchJoinMilestonesFromMembers, getLaunchJoinState } from './provisioningSteps';
 import { TeamChangesSection } from './TeamChangesSection';
+import { TeamGraphButton, TeamHeaderMenu, TeamViewButtons } from './TeamHeaderActions';
 import { TeamLoadingSkeleton } from './TeamLoadingSkeleton';
 import { setPendingRepliesForTeam, useTeamPendingReplies } from './teamPendingRepliesStore';
 import { TeamProvisioningBanner } from './TeamProvisioningBanner';
@@ -529,8 +525,6 @@ interface LeadLoadBridgeProps {
 }
 
 const EMPTY_MESSAGES_PANEL_TASKS: TeamTaskWithKanban[] = [];
-const TEAM_HEADER_NAV_ACTION_CLASS =
-  'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[var(--color-border-emphasis)] bg-transparent px-2.5 text-[11px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-border-emphasis)]';
 function useStableMessagesPanelTasks(
   tasks: TeamTaskWithKanban[] | undefined
 ): TeamTaskWithKanban[] {
@@ -1308,25 +1302,6 @@ export const TeamDetailView = memo(function TeamDetailView({
       teamName: logicalTeamName ?? teamName,
     });
   }, [logicalTeamName, teamName]);
-  const visualizeButtonStyle = useMemo<CSSProperties>(
-    () =>
-      isLight
-        ? {
-            background:
-              'linear-gradient(135deg, rgba(59,130,246,0.14) 0%, rgba(34,197,94,0.16) 100%)',
-            borderColor: 'rgba(59,130,246,0.34)',
-            color: '#0f172a',
-            boxShadow: '0 8px 20px rgba(59,130,246,0.14)',
-          }
-        : {
-            background:
-              'linear-gradient(135deg, rgba(56,189,248,0.22) 0%, rgba(16,185,129,0.19) 100%)',
-            borderColor: 'rgba(56,189,248,0.42)',
-            color: 'rgba(236,253,255,0.98)',
-            boxShadow: '0 9px 24px rgba(8,145,178,0.24)',
-          },
-    [isLight]
-  );
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail;
@@ -2695,42 +2670,12 @@ export const TeamDetailView = memo(function TeamDetailView({
     ]
   );
   const renderTeamActionButtons = (pinned: boolean): React.JSX.Element => (
-    <div
-      className={cn(
-        'flex items-center gap-2',
-        pinned ? 'pointer-events-auto fixed z-50' : 'pointer-events-auto'
-      )}
-      style={
-        pinned && pinnedVisualizeButtonPosition
-          ? {
-              right: pinnedVisualizeButtonPosition.right,
-              top: pinnedVisualizeButtonPosition.top,
-              zIndex: messagesPanelMode === 'bottom-sheet' ? 20 : 50,
-            }
-          : undefined
-      }
-    >
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={t('detail.actions.visualize')}
-            data-visualize-button={pinned ? 'pinned' : 'header'}
-            className={cn(
-              TEAM_HEADER_NAV_ACTION_CLASS,
-              'font-semibold tracking-[0.01em] transition-[transform,filter,box-shadow] hover:-translate-y-px hover:brightness-110 active:translate-y-0 active:brightness-95',
-              'w-8 px-0'
-            )}
-            style={visualizeButtonStyle}
-            onClick={handleOpenGraphTab}
-          >
-            <Network size={13} className="shrink-0" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">{t('detail.tooltips.openTeamGraph')}</TooltipContent>
-      </Tooltip>
-    </div>
+    <TeamGraphButton
+      floatingAt={pinned ? (pinnedVisualizeButtonPosition ?? undefined) : undefined}
+      zIndex={messagesPanelMode === 'bottom-sheet' ? 20 : 50}
+      isLight={isLight}
+      onClick={handleOpenGraphTab}
+    />
   );
 
   if (!teamName) {
@@ -2958,30 +2903,11 @@ export const TeamDetailView = memo(function TeamDetailView({
                         </TooltipContent>
                       </Tooltip>
                     )}
-                    {canEditDefinition && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="size-7 rounded-full p-0 text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
-                            aria-label={t(editUnavailableKey ?? 'detail.tooltips.editTeam')}
-                            disabled={editUnavailableKey !== null}
-                            onClick={() => setEditTarget({ kind: 'team' })}
-                          >
-                            <Pencil size={12} />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom">
-                          {t(editUnavailableKey ?? 'detail.tooltips.editTeam')}
-                        </TooltipContent>
-                      </Tooltip>
-                    )}
-                    <TeamDeleteButton
+                    <TeamHeaderMenu
                       teamName={logicalTeamName ?? teamName}
-                      placement="header"
-                      label={t('list.moveToTrash.title')}
-                      onClick={handleDeleteTeam}
+                      onEdit={canEditDefinition ? () => setEditTarget({ kind: 'team' }) : undefined}
+                      editUnavailableReason={editUnavailableKey ? t(editUnavailableKey) : undefined}
+                      onDelete={handleDeleteTeam}
                     />
                   </div>
                 </div>
@@ -3045,38 +2971,10 @@ export const TeamDetailView = memo(function TeamDetailView({
                   </div>
 
                   <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5">
-                    {data.config.projectPath && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            type="button"
-                            onClick={() => setEditorOpen(true)}
-                            aria-label={t('detail.actions.editCode')}
-                            className={cn(TEAM_HEADER_NAV_ACTION_CLASS, 'w-8 px-0')}
-                          >
-                            <Code size={11} className="shrink-0" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t('detail.tooltips.openBuiltInEditor')}</TooltipContent>
-                      </Tooltip>
-                    )}
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          onClick={handleOpenUsageTab}
-                          aria-label={t('detail.actions.usage', { defaultValue: 'Usage' })}
-                          className={cn(TEAM_HEADER_NAV_ACTION_CLASS, 'w-8 px-0')}
-                        >
-                          <BarChart3 size={11} className="shrink-0" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom">
-                        {t('detail.tooltips.openTeamUsage', {
-                          defaultValue: 'Open usage dashboard',
-                        })}
-                      </TooltipContent>
-                    </Tooltip>
+                    <TeamViewButtons
+                      onOpenEditor={data.config.projectPath ? () => setEditorOpen(true) : undefined}
+                      onOpenUsage={handleOpenUsageTab}
+                    />
                     <div ref={visualizeButtonAnchorRef} className="flex h-8 shrink-0">
                       {pinnedVisualizeButtonPosition ? null : renderTeamActionButtons(false)}
                     </div>
