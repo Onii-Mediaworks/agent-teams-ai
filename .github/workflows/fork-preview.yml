@@ -1,0 +1,67 @@
+name: fork preview
+
+# A runnable Linux build of a branch, to look at before it is merged:
+#   git push origin HEAD:preview/<name>
+# Unsigned, for review only. Never install it over a real installation.
+on:
+  push:
+    branches: ['preview/**']
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install packaging tools
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools rpm xvfb
+      - name: Install dependencies
+        run: node ./scripts/ci/install-dependencies-with-retry.mjs
+      - name: Rebuild native modules
+        run: pnpm exec electron-rebuild -f -o node-pty,ssh2,cpu-features,better-sqlite3
+      - name: Stage the bundled runtimes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node ./scripts/stage-runtime.mjs --platform linux-x64
+          node ./scripts/stage-terminal-platform-runtime.mjs --platform linux-x64
+      - name: Build
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: pnpm build
+      - name: Package
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: pnpm pack:linux --publish never --dir
+      - name: Check that it starts
+        run: xvfb-run -a node ./scripts/electron-builder/smokePackagedApp.cjs release/linux-unpacked linux
+      - name: Build the sandbox launcher
+        run: |
+          cmake -S native/team-sandbox -B build/team-sandbox
+          cmake --build build/team-sandbox -j
+      - name: Bundle
+        run: |
+          mkdir -p preview/sandbox
+          mv release/linux-unpacked preview/app
+          cp build/team-sandbox/bin/{team-sandbox,sbx-exec,libsbx_child.so} preview/sandbox/
+          tar -C preview -czf agent-teams-preview.tar.gz app sandbox
+          ls -lh agent-teams-preview.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-teams-preview
+          path: agent-teams-preview.tar.gz
+          compression-level: 0
+          retention-days: 7
