@@ -47,13 +47,24 @@ export const ApprovalHistorySection = (): React.JSX.Element => {
           >
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="font-medium text-text">
-                {[entry.teamName, entry.source, entry.toolName].filter(Boolean).join(' · ')}
+                {[
+                  entry.teamName,
+                  entry.source,
+                  entry.kind === 'message' ? t('approvalHistory.message') : entry.toolName,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
               <span className="text-text-secondary">
-                {t(`approvalHistory.state.${entry.state}`)}
+                {t(`approvalHistory.state.${entry.state}`, {
+                  defaultValue: t('approvalHistory.state.unknown'),
+                })}
                 {entry.decidedBy ? ` (${t(`approvalHistory.by.${entry.decidedBy}`)})` : ''}
               </span>
             </div>
+            {entry.summary && (
+              <p className="mt-1 whitespace-pre-wrap text-xs text-text-muted">{entry.summary}</p>
+            )}
             {entry.toolInput && (
               <code className="mt-1 block truncate text-xs text-text-muted">{entry.toolInput}</code>
             )}

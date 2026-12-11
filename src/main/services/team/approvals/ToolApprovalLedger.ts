@@ -23,7 +23,28 @@ export type ToolApprovalState =
   | 'cancelled'
   | 'expired'
   /** Still pending when the app stopped, so nobody can answer it any more. */
-  | 'orphaned';
+  | 'orphaned'
+  /** A stored record with a state this version does not recognise. Never treated as approved. */
+  | 'unknown';
+
+const KNOWN_STATES: ReadonlySet<string> = new Set([
+  'pending',
+  'approved',
+  'denied',
+  'cancelled',
+  'expired',
+  'orphaned',
+]);
+const KNOWN_DECIDERS: ReadonlySet<string> = new Set([
+  'user',
+  'policy',
+  'timeout',
+  'runtime',
+  'app',
+]);
+
+/** What is being asked: a tool call by an agent, or something the app itself would send out. */
+export type ToolApprovalKind = 'tool' | 'message';
 
 export type ToolApprovalDecider = 'user' | 'policy' | 'timeout' | 'runtime' | 'app';
 
@@ -35,7 +56,11 @@ export interface ToolApprovalKey {
 
 export interface ToolApprovalRecord extends ToolApprovalKey {
   state: ToolApprovalState;
+  /** Absent means a tool call, as in records written before this field existed. */
+  kind?: ToolApprovalKind;
   source?: string;
+  /** For a message: what would be sent and where, in words a person can check. */
+  summary?: string;
   toolName?: string;
   /** The requested input as JSON, cut off if very large. */
   toolInput?: string;
@@ -54,6 +79,16 @@ const AUTO_OUTCOMES: Record<ToolApprovalAutoResolved['reason'], Outcome> = {
   // The runtime dropped the request; whether it ran is unknown.
   runtime_resolved: { state: 'cancelled', decidedBy: 'runtime' },
 };
+
+/** A record from disk may be damaged or newer than this version; never guess a decision. */
+function normalise(value: ToolApprovalRecord): ToolApprovalRecord {
+  const { decidedBy, ...rest } = value;
+  return {
+    ...rest,
+    state: KNOWN_STATES.has(value.state) ? value.state : 'unknown',
+    ...(decidedBy && KNOWN_DECIDERS.has(decidedBy) ? { decidedBy } : {}),
+  };
+}
 
 const keyOf = ({ teamName, runId, requestId }: ToolApprovalKey): string =>
   JSON.stringify([teamName, runId, requestId]);
@@ -96,6 +131,25 @@ export class ToolApprovalLedger {
           requestedAt: event.receivedAt,
         });
       }
+    });
+  }
+
+  /**
+   * Asks for approval of something that is not a tool call, such as a message the
+   * app would post to a chat. It waits here until a person answers through
+   * recordDecision; if the app stops first it ends as orphaned.
+   */
+  requestMessage(key: ToolApprovalKey, summary: string, source?: string): void {
+    this.safely(() => {
+      if (this.load().has(keyOf(key))) return;
+      this.save({
+        ...key,
+        state: 'pending',
+        kind: 'message',
+        source,
+        summary: summary.slice(0, MAX_INPUT_CHARS),
+        requestedAt: this.nowIso(),
+      });
     });
   }
 
@@ -160,7 +214,7 @@ export class ToolApprovalLedger {
       if (!line) continue;
       try {
         const record = JSON.parse(line) as ToolApprovalRecord;
-        all.set(keyOf(record), record);
+        all.set(keyOf(record), normalise(record));
       } catch {
         // A line cut short by a crash.
       }

@@ -5,7 +5,11 @@ export interface ApprovalHistoryEntry {
   teamName: string;
   runId: string;
   requestId: string;
-  state: 'pending' | 'approved' | 'denied' | 'cancelled' | 'expired' | 'orphaned';
+  state: 'pending' | 'approved' | 'denied' | 'cancelled' | 'expired' | 'orphaned' | 'unknown';
+  /** Absent means a tool call. */
+  kind?: 'tool' | 'message';
+  /** For a message: what would be sent and where. */
+  summary?: string;
   /** Which agent asked. */
   source?: string;
   toolName?: string;

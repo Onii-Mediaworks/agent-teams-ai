@@ -2544,6 +2544,7 @@ export default interface Resources {
       "description": "What agents asked permission to do, and how each request ended. Shows the latest 200.",
       "empty": "No requests yet.",
       "failed": "Approval history could not be loaded.",
+      "message": "Message to send",
       "refresh": "Refresh",
       "state": {
         "approved": "Approved",
@@ -2551,7 +2552,8 @@ export default interface Resources {
         "denied": "Denied",
         "expired": "Expired",
         "orphaned": "Never answered",
-        "pending": "Waiting"
+        "pending": "Waiting",
+        "unknown": "Unknown"
       },
       "title": "Approval history"
     },

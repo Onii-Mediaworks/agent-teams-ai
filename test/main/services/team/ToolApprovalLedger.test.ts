@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { ToolApprovalLedger } from '../../../../src/main/services/team/approvals/ToolApprovalLedger';
@@ -121,5 +122,37 @@ describe('ToolApprovalLedger', () => {
     writeFileSync(join(directory, 'approvals'), 'a file where the directory should be');
     expect(() => open().observe(request('a'))).not.toThrow();
     expect(errors).toHaveLength(1);
+  });
+
+  it('shows a state it does not recognise as unknown, never as approved', () => {
+    open().observe(request('a'));
+    const damaged = readFileSync(path, 'utf8').replace('"pending"', '"allowed-by-mistake"');
+    writeFileSync(path, damaged);
+
+    expect(states(open())).toEqual({ a: 'unknown' });
+  });
+
+  it('keeps a request that is not a tool call until a person answers it', () => {
+    const first = open();
+    const messageKey = { teamName: 'synthetic-team', runId: 'app', requestId: 'post-1' };
+    first.requestMessage(messageKey, 'Post "build finished" to #general', 'chat-bot');
+    first.recordDecision(messageKey, true);
+
+    expect(open().list()).toMatchObject([
+      {
+        requestId: 'post-1',
+        kind: 'message',
+        summary: 'Post "build finished" to #general',
+        state: 'approved',
+        decidedBy: 'user',
+      },
+    ]);
+  });
+
+  it('ends an unanswered message request as orphaned when the app restarts', () => {
+    const messageKey = { teamName: 'synthetic-team', runId: 'app', requestId: 'post-2' };
+    open().requestMessage(messageKey, 'Post to #general');
+
+    expect(states(open())).toEqual({ 'post-2': 'orphaned' });
   });
 });
