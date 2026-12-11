@@ -2531,17 +2531,18 @@
     "secondsShort": "সেকেন্ড",
     "timeoutActions": {
       "wait": "চিরকাল ধরে অপেক্ষা করো",
-      "allow": "অনুমোদন করুন",
-      "deny": "প্রত্যাখ্যান করুন"
+      "allow": "অনুমতি দিন",
+      "deny": "প্রত্যাখ্যান"
     },
     "submit": "জমা করুন",
-    "allow": "অনুমোদন করুন",
-    "deny": "প্রত্যাখ্যান করুন",
+    "allow": "একবার অনুমতি দিন",
+    "deny": "প্রত্যাখ্যান",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "জিজ্ঞাসা বন্ধ করুন",
+      "message": "“{{team}}”-এর এজেন্টরা জিজ্ঞাসা না করেই সব টুল চালাবে, ফাইল পরিবর্তন বা মুছে ফেলার কমান্ডসহ। অনুমোদন সেটিংসে বন্ধ না করা পর্যন্ত এটি চালু থাকবে।",
+      "title": "এই দলের জন্য জিজ্ঞাসা করা বন্ধ করবেন?"
     },
-    "allowAll": "সকল অনুমোদন করা হবে",
+    "allowAll": "সবসময় অনুমতি দিন…",
     "pendingCount": "{{count}} অপেক্ষারত",
     "autoActionIn": "স্বয়ংক্রিয়-{{action}} এর মধ্যে {{time}}",
     "diff": {

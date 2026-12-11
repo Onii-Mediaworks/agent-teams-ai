@@ -2535,13 +2535,14 @@
       "deny": "Reddet"
     },
     "submit": "Gönder",
-    "allow": "İzin ver",
+    "allow": "Bir kez izin ver",
     "deny": "Reddet",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Sormayı bırak",
+      "message": "“{{team}}” ekibindeki ajanlar, dosyaları değiştiren veya silen komutlar dahil her aracı sormadan çalıştırır. Onay ayarlarından kapatana kadar böyle kalır.",
+      "title": "Bu ekip için sormayı bırakalım mı?"
     },
-    "allowAll": "Tümüne izin ver",
+    "allowAll": "Her zaman izin ver…",
     "pendingCount": "{{count}} beklemede",
     "autoActionIn": "{{time}} içinde otomatik {{action}}",
     "diff": {

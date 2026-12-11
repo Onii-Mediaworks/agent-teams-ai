@@ -7616,12 +7616,13 @@ export default interface Resources {
     },
     "toolApproval": {
       "after": "after",
-      "allow": "Allow",
+      "allow": "Allow once",
       "allowAllConfirm": {
+        "confirm": "Stop asking",
         "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
         "title": "Stop asking for this team?"
       },
-      "allowAll": "Allow all",
+      "allowAll": "Always allow…",
       "autoActionIn": "Auto-{{action}} in {{time}}",
       "autoAllowAllTools": "Auto-allow all tools",
       "autoAllowFileEdits": "Auto-allow file edits (Edit, Write, NotebookEdit)",

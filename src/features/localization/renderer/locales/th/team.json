@@ -2535,13 +2535,14 @@
       "deny": "ปฏิเสธ"
     },
     "submit": "ส่ง",
-    "allow": "อนุญาต",
+    "allow": "อนุญาตครั้งเดียว",
     "deny": "ปฏิเสธ",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "เลิกถาม",
+      "message": "เอเจนต์ใน “{{team}}” จะใช้เครื่องมือทุกอย่างโดยไม่ถาม รวมถึงคำสั่งที่แก้ไขหรือลบไฟล์ จะเป็นเช่นนี้จนกว่าคุณจะปิดในการตั้งค่าการอนุมัติ",
+      "title": "เลิกถามสำหรับทีมนี้หรือไม่"
     },
-    "allowAll": "อนุญาตทั้งหมด",
+    "allowAll": "อนุญาตเสมอ…",
     "pendingCount": "{{count}} รอดำเนินการ",
     "autoActionIn": "อัตโนมัติ-{{action}} ใน {{time}}",
     "diff": {

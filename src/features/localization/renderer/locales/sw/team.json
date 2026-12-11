@@ -2537,13 +2537,14 @@
       "deny": "Kataa"
     },
     "submit": "Wasilisha",
-    "allow": "Ruhusu",
+    "allow": "Ruhusu mara moja",
     "deny": "Kataa",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Acha kuuliza",
+      "message": "Mawakala katika “{{team}}” wataendesha kila zana bila kuuliza, zikiwemo amri zinazobadilisha au kufuta faili. Hali hii itaendelea hadi uizime kwenye mipangilio ya idhini.",
+      "title": "Uache kuuliza kwa timu hii?"
     },
-    "allowAll": "Ruhusu zote",
+    "allowAll": "Ruhusu kila wakati…",
     "pendingCount": "{{count}} zinasubiri",
     "autoActionIn": "Otomatiki-{{action}} baada ya {{time}}",
     "diff": {

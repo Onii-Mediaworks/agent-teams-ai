@@ -2531,17 +2531,18 @@
     "secondsShort": "से",
     "timeoutActions": {
       "wait": "कायम वाट पाहा",
-      "allow": "अनुमती द्या",
+      "allow": "परवानगी द्या",
       "deny": "नाकारा"
     },
     "submit": "सबमिट करा",
-    "allow": "अनुमती द्या",
+    "allow": "एकदा परवानगी द्या",
     "deny": "नाकारा",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "विचारणे थांबवा",
+      "message": "“{{team}}” मधील एजंट न विचारता प्रत्येक टूल चालवतील, फाइल बदलणाऱ्या किंवा हटवणाऱ्या कमांडसह. मंजुरी सेटिंग्जमध्ये बंद करेपर्यंत हे चालू राहील.",
+      "title": "या टीमसाठी विचारणे थांबवायचे?"
     },
-    "allowAll": "सर्व अनुमती द्या",
+    "allowAll": "नेहमी परवानगी द्या…",
     "pendingCount": "{{count}} प्रलंबित",
     "autoActionIn": "{{time}} मध्ये ऑटो-{{action}}",
     "diff": {

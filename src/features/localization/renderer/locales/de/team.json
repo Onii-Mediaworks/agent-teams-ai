@@ -2531,17 +2531,18 @@
     "secondsShort": "S.",
     "timeoutActions": {
       "wait": "Für immer",
-      "allow": "Genehmigung",
-      "deny": "Den Haag"
+      "allow": "Erlauben",
+      "deny": "Ablehnen"
     },
     "submit": "Einreichung",
-    "allow": "Genehmigung",
-    "deny": "Den Haag",
+    "allow": "Einmal erlauben",
+    "deny": "Ablehnen",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Nicht mehr fragen",
+      "message": "Die Agenten in „{{team}}“ führen jedes Werkzeug ohne Rückfrage aus, auch Befehle, die Dateien ändern oder löschen. Das gilt, bis du es in den Genehmigungseinstellungen ausschaltest.",
+      "title": "Für dieses Team nicht mehr fragen?"
     },
-    "allowAll": "Alle",
+    "allowAll": "Immer erlauben…",
     "pendingCount": "{{count}} bis",
     "autoActionIn": "Auto-{{action}} in {{time}}",
     "diff": {

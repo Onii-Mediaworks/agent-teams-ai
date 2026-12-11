@@ -2815,13 +2815,14 @@
       "deny": "Отклонить"
     },
     "submit": "Отправить",
-    "allow": "Разрешить",
+    "allow": "Разрешить один раз",
     "deny": "Отклонить",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Больше не спрашивать",
+      "message": "Агенты команды «{{team}}» будут запускать любые инструменты без вопросов, включая команды, которые изменяют или удаляют файлы. Это действует, пока вы не отключите это в настройках подтверждения.",
+      "title": "Больше не спрашивать для этой команды?"
     },
-    "allowAll": "Разрешить всё",
+    "allowAll": "Всегда разрешать…",
     "pendingCount": "ожидает: {{count}}",
     "autoActionIn": "Авто-{{action}} через {{time}}",
     "diff": {

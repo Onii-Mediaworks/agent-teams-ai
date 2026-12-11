@@ -2531,17 +2531,18 @@
     "secondsShort": "detik",
     "timeoutActions": {
       "wait": "Tunggu selamanya",
-      "allow": "Ijinkan",
-      "deny": "Deny"
+      "allow": "Izinkan",
+      "deny": "Tolak"
     },
     "submit": "Kirim",
-    "allow": "Ijinkan",
-    "deny": "Deny",
+    "allow": "Izinkan sekali",
+    "deny": "Tolak",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Berhenti bertanya",
+      "message": "Agen di “{{team}}” akan menjalankan semua alat tanpa bertanya, termasuk perintah yang mengubah atau menghapus berkas. Ini tetap aktif sampai Anda mematikannya di pengaturan persetujuan.",
+      "title": "Berhenti bertanya untuk tim ini?"
     },
-    "allowAll": "Izinkan semua",
+    "allowAll": "Selalu izinkan…",
     "pendingCount": "{{count}} tertunda",
     "autoActionIn": "Auto-{{action}} in {{time}}",
     "diff": {

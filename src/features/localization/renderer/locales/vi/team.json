@@ -2535,13 +2535,14 @@
       "deny": "Từ chối"
     },
     "submit": "Gửi",
-    "allow": "Cho phép",
+    "allow": "Cho phép một lần",
     "deny": "Từ chối",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Ngừng hỏi",
+      "message": "Các tác tử trong “{{team}}” sẽ chạy mọi công cụ mà không hỏi, kể cả lệnh sửa hoặc xóa tệp. Điều này có hiệu lực cho đến khi bạn tắt trong cài đặt phê duyệt.",
+      "title": "Ngừng hỏi đối với nhóm này?"
     },
-    "allowAll": "Cho phép tất cả",
+    "allowAll": "Luôn cho phép…",
     "pendingCount": "{{count}} đang chờ",
     "autoActionIn": "Tự động {{action}} sau {{time}}",
     "diff": {

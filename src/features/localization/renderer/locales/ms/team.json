@@ -2535,13 +2535,14 @@
       "deny": "Tolak"
     },
     "submit": "Hantar",
-    "allow": "Benarkan",
+    "allow": "Benarkan sekali",
     "deny": "Tolak",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Berhenti bertanya",
+      "message": "Ejen dalam “{{team}}” akan menjalankan semua alat tanpa bertanya, termasuk arahan yang mengubah atau memadam fail. Ini kekal sehingga anda mematikannya dalam tetapan kelulusan.",
+      "title": "Berhenti bertanya untuk pasukan ini?"
     },
-    "allowAll": "Benarkan semua",
+    "allowAll": "Sentiasa benarkan…",
     "pendingCount": "{{count}} tertangguh",
     "autoActionIn": "Auto-{{action}} dalam {{time}}",
     "diff": {

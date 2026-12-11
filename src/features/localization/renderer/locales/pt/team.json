@@ -2535,13 +2535,14 @@
       "deny": "Negar"
     },
     "submit": "Enviar",
-    "allow": "Permitir",
+    "allow": "Permitir uma vez",
     "deny": "Negar",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Parar de perguntar",
+      "message": "Os agentes em “{{team}}” vão executar qualquer ferramenta sem perguntar, inclusive comandos que alteram ou apagam arquivos. Isso fica ativo até você desligar nas configurações de aprovação.",
+      "title": "Parar de perguntar para esta equipe?"
     },
-    "allowAll": "Permitir todos",
+    "allowAll": "Sempre permitir…",
     "pendingCount": "{{count}} pendente",
     "autoActionIn": "Auto- {{action}} em {{time}}",
     "diff": {

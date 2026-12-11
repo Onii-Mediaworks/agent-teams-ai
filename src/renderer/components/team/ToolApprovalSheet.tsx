@@ -260,7 +260,7 @@ export const ToolApprovalSheet: React.FC = () => {
     });
   }, []);
 
-  // While the "Allow all" question is open, Enter and Escape answer it, not the request.
+  // While the "Always allow" question is open, Enter and Escape answer it, not the request.
   const confirmingAll = useRef(false);
   const handleAllowAll = useCallback(
     async (teamName: string) => {
@@ -269,7 +269,7 @@ export const ToolApprovalSheet: React.FC = () => {
         const accepted = await confirm({
           title: t('toolApproval.allowAllConfirm.title'),
           message: t('toolApproval.allowAllConfirm.message', { team: teamName }),
-          confirmLabel: t('toolApproval.allowAll'),
+          confirmLabel: t('toolApproval.allowAllConfirm.confirm'),
           variant: 'danger',
         });
         if (accepted) await updateToolApprovalSettings({ autoAllowAll: true }, teamName);

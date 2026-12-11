@@ -2535,13 +2535,14 @@
       "deny": "Weigeren"
     },
     "submit": "Verzenden",
-    "allow": "Toestaan",
+    "allow": "Eén keer toestaan",
     "deny": "Weigeren",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Niet meer vragen",
+      "message": "Agents in “{{team}}” voeren elke tool uit zonder te vragen, ook opdrachten die bestanden wijzigen of verwijderen. Dit blijft aan tot je het uitzet in de goedkeuringsinstellingen.",
+      "title": "Niet meer vragen voor dit team?"
     },
-    "allowAll": "Alles toestaan",
+    "allowAll": "Altijd toestaan…",
     "pendingCount": "{{count}} in behandeling",
     "autoActionIn": "Automatisch {{action}} over {{time}}",
     "diff": {

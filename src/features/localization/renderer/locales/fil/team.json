@@ -2535,13 +2535,14 @@
       "deny": "Tanggihan"
     },
     "submit": "Isumite",
-    "allow": "Payagan",
+    "allow": "Payagan nang isang beses",
     "deny": "Tanggihan",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Huwag nang magtanong",
+      "message": "Tatakbuhin ng mga ahente sa “{{team}}” ang bawat tool nang hindi nagtatanong, kasama ang mga command na nagbabago o nagbubura ng file. Mananatili ito hanggang i-off mo sa mga setting ng pag-apruba.",
+      "title": "Huwag nang magtanong para sa team na ito?"
     },
-    "allowAll": "Payagan lahat",
+    "allowAll": "Palaging payagan…",
     "pendingCount": "{{count}} nakabinbin",
     "autoActionIn": "Auto-{{action}} sa {{time}}",
     "diff": {

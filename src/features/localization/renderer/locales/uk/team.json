@@ -2689,13 +2689,14 @@
       "deny": "Відхилити"
     },
     "submit": "Надіслати",
-    "allow": "Дозволити",
+    "allow": "Дозволити один раз",
     "deny": "Відхилити",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Більше не питати",
+      "message": "Агенти команди «{{team}}» запускатимуть будь-які інструменти без запитань, зокрема команди, що змінюють або видаляють файли. Це діє, доки ви не вимкнете це в налаштуваннях схвалення.",
+      "title": "Більше не питати для цієї команди?"
     },
-    "allowAll": "Дозволити все",
+    "allowAll": "Завжди дозволяти…",
     "pendingCount": "{{count}} в очікуванні",
     "autoActionIn": "Авто-{{action}} через {{time}}",
     "diff": {

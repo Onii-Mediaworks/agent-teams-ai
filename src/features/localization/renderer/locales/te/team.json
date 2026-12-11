@@ -2535,13 +2535,14 @@
       "deny": "తిరస్కరించు"
     },
     "submit": "సమర్పించు",
-    "allow": "అనుమతించు",
+    "allow": "ఒకసారి అనుమతించు",
     "deny": "తిరస్కరించు",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "అడగడం ఆపు",
+      "message": "“{{team}}”లోని ఏజెంట్లు, ఫైళ్లను మార్చే లేదా తొలగించే ఆదేశాలతో సహా, ప్రతి సాధనాన్ని అడగకుండానే నడుపుతాయి. ఆమోద సెట్టింగ్‌లలో మీరు ఆఫ్ చేసే వరకు ఇది కొనసాగుతుంది.",
+      "title": "ఈ బృందానికి అడగడం ఆపాలా?"
     },
-    "allowAll": "అన్నీ అనుమతించు",
+    "allowAll": "ఎల్లప్పుడూ అనుమతించు…",
     "pendingCount": "{{count}} పెండింగ్",
     "autoActionIn": "{{time}} లో ఆటో-{{action}}",
     "diff": {

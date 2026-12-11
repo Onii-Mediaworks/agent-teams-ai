@@ -2535,13 +2535,14 @@
       "deny": "Odmów"
     },
     "submit": "Wyślij",
-    "allow": "Zezwól",
+    "allow": "Zezwól raz",
     "deny": "Odmów",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Przestań pytać",
+      "message": "Agenci w zespole „{{team}}” będą uruchamiać każde narzędzie bez pytania, także polecenia zmieniające lub usuwające pliki. Obowiązuje to, dopóki nie wyłączysz tego w ustawieniach zatwierdzania.",
+      "title": "Przestać pytać w tym zespole?"
     },
-    "allowAll": "Zezwól na wszystkie",
+    "allowAll": "Zawsze zezwalaj…",
     "pendingCount": "{{count}} oczekujących",
     "autoActionIn": "Auto-{{action}} za {{time}}",
     "diff": {

@@ -2535,13 +2535,14 @@
       "deny": "மறு"
     },
     "submit": "சமர்ப்பி",
-    "allow": "அனுமதி",
+    "allow": "ஒருமுறை அனுமதி",
     "deny": "மறு",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "கேட்பதை நிறுத்து",
+      "message": "“{{team}}” குழுவின் முகவர்கள், கோப்புகளை மாற்றும் அல்லது அழிக்கும் கட்டளைகள் உட்பட, எல்லாக் கருவிகளையும் கேட்காமல் இயக்கும். ஒப்புதல் அமைப்புகளில் நீங்கள் அணைக்கும் வரை இது தொடரும்.",
+      "title": "இந்தக் குழுவுக்குக் கேட்பதை நிறுத்தவா?"
     },
-    "allowAll": "அனைத்தையும் அனுமதி",
+    "allowAll": "எப்போதும் அனுமதி…",
     "pendingCount": "{{count}} நிலுவையில்",
     "autoActionIn": "{{time}} இல் Auto-{{action}}",
     "diff": {

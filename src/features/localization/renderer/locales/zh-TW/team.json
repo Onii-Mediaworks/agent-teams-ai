@@ -2867,16 +2867,17 @@
     "timeoutActions": {
       "wait": "永遠等待",
       "allow": "允許",
-      "deny": "否定"
+      "deny": "拒絕"
     },
     "submit": "提交",
-    "allow": "允許",
-    "deny": "否定",
+    "allow": "允許一次",
+    "deny": "拒絕",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "不再詢問",
+      "message": "「{{team}}」中的代理將不經詢問就執行所有工具，包括修改或刪除檔案的指令。在核准設定中關閉之前持續有效。",
+      "title": "不再為此團隊詢問？"
     },
-    "allowAll": "允許全部",
+    "allowAll": "一律允許…",
     "pendingCount": "{{count}} 待定",
     "autoActionIn": "將在 {{time}} 後自動{{action}}",
     "diff": {

@@ -2531,17 +2531,18 @@
     "secondsShort": "사이트맵",
     "timeoutActions": {
       "wait": "자주 묻는 질문",
-      "allow": "지원하다",
-      "deny": "프랑스어"
+      "allow": "허용",
+      "deny": "거부"
     },
     "submit": "제출하기",
-    "allow": "지원하다",
-    "deny": "프랑스어",
+    "allow": "한 번 허용",
+    "deny": "거부",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "더 이상 묻지 않기",
+      "message": "“{{team}}”의 에이전트는 파일을 변경하거나 삭제하는 명령을 포함한 모든 도구를 묻지 않고 실행합니다. 승인 설정에서 끌 때까지 유지됩니다.",
+      "title": "이 팀에는 더 이상 묻지 않을까요?"
     },
-    "allowAll": "모든 것",
+    "allowAll": "항상 허용…",
     "pendingCount": "{{count}} 종료",
     "autoActionIn": "{{time}}의 자동 {{action}}",
     "diff": {

@@ -2531,17 +2531,18 @@
     "secondsShort": "sec",
     "timeoutActions": {
       "wait": "Attendez pour toujours",
-      "allow": "Permettre",
+      "allow": "Autoriser",
       "deny": "Refuser"
     },
     "submit": "Soumettre",
-    "allow": "Permettre",
+    "allow": "Autoriser une fois",
     "deny": "Refuser",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Ne plus demander",
+      "message": "Les agents de « {{team}} » utiliseront tous les outils sans demander, y compris des commandes qui modifient ou suppriment des fichiers. Cela reste actif jusqu’à ce que vous le désactiviez dans les réglages d’approbation.",
+      "title": "Ne plus rien demander pour cette équipe ?"
     },
-    "allowAll": "Permettre tout",
+    "allowAll": "Toujours autoriser…",
     "pendingCount": "{{count}} en attente",
     "autoActionIn": "Auto-{{action}} en {{time}}",
     "diff": {

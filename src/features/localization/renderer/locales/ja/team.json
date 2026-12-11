@@ -2531,17 +2531,18 @@
     "secondsShort": "ログイン",
     "timeoutActions": {
       "wait": "永遠に待つ",
-      "allow": "許可する",
-      "deny": "デンディ"
+      "allow": "許可",
+      "deny": "拒否"
     },
     "submit": "送信する",
-    "allow": "許可する",
-    "deny": "デンディ",
+    "allow": "今回だけ許可",
+    "deny": "拒否",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "確認をやめる",
+      "message": "「{{team}}」のエージェントは、ファイルを変更・削除するコマンドを含め、すべてのツールを確認なしで実行します。承認設定でオフにするまで有効です。",
+      "title": "このチームへの確認をやめますか？"
     },
-    "allowAll": "すべてを許可する",
+    "allowAll": "常に許可…",
     "pendingCount": "{{count}} ペンディング",
     "autoActionIn": "{{time}}のオート{{action}}",
     "diff": {

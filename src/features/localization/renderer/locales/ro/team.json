@@ -2535,13 +2535,14 @@
       "deny": "Refuză"
     },
     "submit": "Trimite",
-    "allow": "Permite",
+    "allow": "Permite o dată",
     "deny": "Refuză",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "Nu mai întreba",
+      "message": "Agenții din „{{team}}” vor rula orice instrument fără să întrebe, inclusiv comenzi care modifică sau șterg fișiere. Rămâne activ până îl dezactivezi din setările de aprobare.",
+      "title": "Nu mai întrebi pentru această echipă?"
     },
-    "allowAll": "Permite tot",
+    "allowAll": "Permite mereu…",
     "pendingCount": "{{count}} în așteptare",
     "autoActionIn": "{{action}} automat în {{time}}",
     "diff": {

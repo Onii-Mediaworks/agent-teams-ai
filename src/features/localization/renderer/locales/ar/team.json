@@ -2531,17 +2531,18 @@
     "secondsShort": "ثانية",
     "timeoutActions": {
       "wait": "انتظر إلى الأبد",
-      "allow": "الاستحقاق",
-      "deny": "ديني"
+      "allow": "السماح",
+      "deny": "رفض"
     },
     "submit": "Submit",
-    "allow": "الاستحقاق",
-    "deny": "ديني",
+    "allow": "السماح مرة واحدة",
+    "deny": "رفض",
     "allowAllConfirm": {
-      "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
-      "title": "Stop asking for this team?"
+      "confirm": "إيقاف السؤال",
+      "message": "سيشغّل الوكلاء في «{{team}}» كل أداة دون سؤال، بما في ذلك الأوامر التي تغيّر الملفات أو تحذفها. يبقى ذلك مفعّلًا حتى توقفه من إعدادات الموافقة.",
+      "title": "هل تريد إيقاف السؤال لهذا الفريق؟"
     },
-    "allowAll": "السماح للجميع",
+    "allowAll": "السماح دائمًا…",
     "pendingCount": "{{count}} معلقة",
     "autoActionIn": "أوتوماتيكي{{action}} في {{time}}",
     "diff": {
