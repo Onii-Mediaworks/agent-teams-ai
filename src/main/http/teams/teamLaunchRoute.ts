@@ -18,6 +18,11 @@ import {
   TeamProjectContextLaunchRefusedError,
   TeamProjectContextUnavailableError,
 } from '@features/team-project-context/main';
+import {
+  applyRemoteLaunchPolicy,
+  assertRemoteLaunchBodyAllowed,
+  RemoteLaunchForbiddenError,
+} from '@main/services/team/policy/remoteLaunchPolicy';
 import { TeamConfigReader } from '@main/services/team/TeamConfigReader';
 import { validateTeamName } from '@main/services/team/TeamIdentifierValidation';
 import { TeamMetaStore } from '@main/services/team/TeamMetaStore';
@@ -143,11 +148,11 @@ export function registerTeamLaunchRoute(
     const savedDraft = await deps.getDraftSavedRequest(name);
     if (!savedDraft) {
       return teamApis().provisioningStart.launchTeam(
-        parseLaunchRequest(name, body, savedProviderId),
+        applyRemoteLaunchPolicy(parseLaunchRequest(name, body, savedProviderId)),
         onProgress
       );
     }
-    const createRequest = parseDraftLaunchCreateRequest(savedDraft, body);
+    const createRequest = applyRemoteLaunchPolicy(parseDraftLaunchCreateRequest(savedDraft, body));
     requireTeamRuntimeSelection(createRequest);
     let response!: TeamCreateResponse;
     const provision = async (): Promise<void> => {
@@ -188,12 +193,16 @@ export function registerTeamLaunchRoute(
     const copyName = (await port.inspectCopy(teamName, cwd))?.executionTeamName;
     const copyDraft = copyName ? await deps.getDraftSavedRequest(copyName) : null;
     if (!copyDraft && copyName && (await deps.getTeamDataApi().getSavedRequest(copyName))) {
-      const parsed = parseLaunchRequest(copyName, copyBody, savedProviderId);
+      const parsed = applyRemoteLaunchPolicy(
+        parseLaunchRequest(copyName, copyBody, savedProviderId)
+      );
       return { request: { ...parsed, teamName, cwd }, savedProviderId };
     }
-    const create = parseDraftLaunchCreateRequest(
-      copyDraft ?? { ...definition, projectContextMode: 'shared' },
-      copyBody
+    const create = applyRemoteLaunchPolicy(
+      parseDraftLaunchCreateRequest(
+        copyDraft ?? { ...definition, projectContextMode: 'shared' },
+        copyBody
+      )
     );
     requireTeamRuntimeSelection(create);
     return { request: { ...draftLaunchRequest(create), teamName, cwd }, savedProviderId };
@@ -279,6 +288,8 @@ export function registerTeamLaunchRoute(
         }
         const teamName = validatedTeamName.value!;
         if (isProjectCopyName(teamName)) throw new ProjectCopyLaunchRefusedError();
+        // Before any lock or reservation is taken for a request that will be refused.
+        assertRemoteLaunchBodyAllowed(request.body);
         // The management feature holds the same configuration lock as the desktop launch.
         const response = deps.management
           ? await deps.management.runLaunch(teamName, () => launch(teamName, request.body, true))
@@ -297,7 +308,10 @@ export function registerTeamLaunchRoute(
         return reply.status(statusCode).send({
           error: code ? getErrorMessage(error) : getResponseErrorMessage(error, statusCode),
           ...(code ? { code } : {}),
-          ...(error instanceof TeamRuntimeSelectionError ? { code: error.code } : {}),
+          ...(error instanceof TeamRuntimeSelectionError ||
+          error instanceof RemoteLaunchForbiddenError
+            ? { code: error.code }
+            : {}),
         });
       }
     }

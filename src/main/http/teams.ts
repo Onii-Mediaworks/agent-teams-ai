@@ -1,5 +1,10 @@
 import { readNativeWorkSyncCurrentRuntimeInstanceId } from '@features/member-work-sync/main';
 import { projectPublicProvisioningProgress } from '@features/team-project-context/main';
+import {
+  applyRemoteLaunchPolicy,
+  assertRemoteLaunchBodyAllowed,
+  RemoteLaunchForbiddenError,
+} from '@main/services/team/policy/remoteLaunchPolicy';
 import { validateMemberName, validateTeamName } from '@main/services/team/TeamIdentifierValidation';
 import { getTeamsBasePath } from '@main/utils/pathDecoder';
 import { getErrorMessage } from '@shared/utils/errorHandling';
@@ -270,7 +275,8 @@ export function registerTeamRoutes(app: FastifyInstance, services: HttpServices)
     try {
       // No silent default until board tools and trash support per-project teams over HTTP/MCP.
       requireExplicitProjectContextMode(request.body);
-      const createRequest = parseCreateTeamRequest(request.body);
+      assertRemoteLaunchBodyAllowed(request.body);
+      const createRequest = applyRemoteLaunchPolicy(parseCreateTeamRequest(request.body));
       const management = managementFeature
         ? await managementFeature.create(
             createRequest,
@@ -302,6 +308,7 @@ export function registerTeamRoutes(app: FastifyInstance, services: HttpServices)
         error: getResponseErrorMessage(error),
         ...(error instanceof TeamRuntimeSelectionError ? { code: error.code } : {}),
         ...(error instanceof HttpBadRequestError && error.code ? { code: error.code } : {}),
+        ...(error instanceof RemoteLaunchForbiddenError ? { code: error.code } : {}),
       });
     }
   });

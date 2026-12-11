@@ -258,6 +258,7 @@ describe('HTTP team runtime routes', () => {
       });
       expect(createTeamConfig).toHaveBeenCalledWith({
         teamName: 'new-team',
+        skipPermissions: false,
         projectContextMode: 'per_project',
         displayName: 'New Team',
         members: [
@@ -571,6 +572,7 @@ describe('HTTP team runtime routes', () => {
       expect(mocks.launchTeam).toHaveBeenCalledWith(
         {
           teamName: 'demo-team',
+          skipPermissions: false,
           cwd: '/Users/test/project',
           providerId: undefined,
         },
@@ -600,6 +602,7 @@ describe('HTTP team runtime routes', () => {
       expect(response.statusCode).toBe(201);
       expect(createTeamConfig).toHaveBeenCalledWith({
         teamName: 'default-anthropic-effort-team',
+        skipPermissions: false,
         projectContextMode: 'per_project',
         members: [{ name: 'builder' }],
         cwd: '/Users/test/project',
@@ -630,6 +633,7 @@ describe('HTTP team runtime routes', () => {
       expect(response.statusCode).toBe(201);
       expect(createTeamConfig).toHaveBeenCalledWith({
         teamName: 'inherited-backend-team',
+        skipPermissions: false,
         projectContextMode: 'per_project',
         members: [{ name: 'builder', providerBackendId: 'codex-native', effort: 'xhigh' }],
         cwd: '/Users/test/project',
@@ -662,6 +666,7 @@ describe('HTTP team runtime routes', () => {
       expect(launchTeam).toHaveBeenCalledWith(
         {
           teamName: 'demo-team',
+          skipPermissions: false,
           cwd: '/Users/test/project',
           providerId: 'anthropic',
           model: 'sonnet',
@@ -773,6 +778,7 @@ describe('HTTP team runtime routes', () => {
       expect(createTeam).toHaveBeenCalledWith(
         {
           teamName: 'draft-team',
+          skipPermissions: false,
           projectContextMode: 'shared',
           displayName: 'Draft Team',
           description: 'Saved draft',
