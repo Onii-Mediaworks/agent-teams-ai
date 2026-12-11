@@ -132,6 +132,14 @@ int main(int argc, char **argv) {
     int result = sbx_broker_start(policy, pair[0]);
     if (result != 0) die("cannot start the broker", -result);
 
+    /*
+     * With network filtering the program cannot replace this descriptor, so it
+     * must not sit on a low number that a shell or Node wants for itself.
+     */
+    int connection = fcntl(pair[1], F_DUPFD, 500);
+    if (connection < 0) die("cannot place the broker's descriptor", errno);
+    close(pair[1]);
+
     struct sbx_spawn_spec spec = {
         .path = find_program(command[0]),
         .argv = command,
@@ -139,9 +147,9 @@ int main(int argc, char **argv) {
     };
     struct sbx_lockdown_options options = {.flags = flags, .exec_helper = helper, .child_library = library};
     pid_t pid = 0;
-    result = sbx_spawn_confined(&spec, pair[1], &options, &pid);
+    result = sbx_spawn_confined(&spec, connection, &options, &pid);
     if (result != 0) die("cannot start the program confined", -result);
-    close(pair[1]);
+    close(connection);
 
     int status = 0;
     while (waitpid(pid, &status, 0) < 0) {
