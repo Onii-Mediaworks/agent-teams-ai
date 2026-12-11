@@ -1,49 +1,26 @@
-# 0004: Users, roles and department boundaries
+# 0004: Users, roles and sign-in
 
-Status: proposed. Needs the owner's decision.
+Status: accepted. The owner's decision, 2026-12-11.
 
-## Problem
+## Decision
 
-Everyone who can open the app or the web UI can do everything. The organization
-map groups teams for display and restricts nothing. We need to know who is
-acting, what they may do, and which teams may reach each other.
+- Users and roles are configurable.
+- Sign-in backends: OAuth (OpenID Connect), LDAP, or authentication by a reverse
+  proxy. A local user database exists but is the least preferred.
+- The application requires no sign-in by default. Turning on the web UI prompts
+  the owner to set up some form of authentication.
 
-## What each option needs from you
+## How we apply it
 
-**A. Sign in through Authentik at the reverse proxy (recommended).** The proxy
-authenticates the person and tells the web UI who they are. Roles and department
-membership live in one file only the operator can edit.
-No passwords stored here. Needs a working Authentik and reverse proxy, and the
-web UI must accept identity only from that proxy.
+- "No sign-in" can be chosen for the web UI only while it listens on this
+  machine. Anything reachable from the network needs authentication.
+- A role is a set of permissions: view, work, approve, operate, admin. Four
+  roles ship (owner, operator, member, viewer) and the owner can define others.
+- Roles are given to users or to groups the backend reports.
+- Anything not granted is refused. An action nobody has classified needs admin.
+- Agents are not users. A sandboxed team keeps its own credential.
 
-**B. Accounts built into the app.** The app stores users and passwords.
-Works without other services, but we would own password storage, resets and
-lockout, and would likely replace it with Authentik later.
+## Not decided yet
 
-**C. A separate management service first.** Users, policy and teams move into a
-server of their own.
-The strongest result and much the largest change; it moves far from upstream.
-
-## Proposed rules (for A or B)
-
-| Role | May |
-| --- | --- |
-| Owner | Everything, including roles and policy |
-| Department lead | Launch, stop, approve and assign within their departments |
-| Member | See their departments, comment, assign tasks |
-| Viewer | Read only |
-
-- A department is a unit in the organization map. A team belongs to one.
-- Anything not granted is refused.
-- A lower level can narrow what a higher level allows, never widen it.
-- Agents are not users. A team keeps its own credential, which opens only its
-  own team, plus messaging to teams its department is allowed to reach.
-- Every approval, launch and role change records who did it.
-- Any agent can record an objection or escalate to a person, whatever its role.
-
-## Order of work
-
-1. Department boundaries between teams, for sandboxed teams. They already have
-   their own credentials, so this needs no user accounts.
-2. Identity from the proxy, and the owner and viewer roles.
-3. Department leads and members, and who-did-what in the history.
+Department boundaries: limiting a role to some teams, and which teams may
+message each other.
