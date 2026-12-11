@@ -22,6 +22,11 @@ export function apiUrlProblem(value: string): string | null {
     : 'The address must start with https://';
 }
 
+/** An unknown kind is kept: its connector may be installed again. */
+export function isConnectorKind(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9-]{1,64}$/.test(value);
+}
+
 function text(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 512;
 }
@@ -30,7 +35,7 @@ function connection(value: unknown): PipelineConnection {
   const item = value as Partial<PipelineConnection>;
   if (!text(item?.id) || !/^[a-z0-9-]{1,64}$/.test(item.id))
     throw new Error('A connection needs an id of lowercase letters, digits and dashes.');
-  if (!text(item.name) || item.kind !== 'github' || !text(item.apiUrl))
+  if (!text(item.name) || !text(item.apiUrl) || !isConnectorKind(item.kind))
     throw new Error(`Connection ${item.id} is incomplete.`);
   const problem = apiUrlProblem(item.apiUrl);
   if (problem) throw new Error(`Connection ${item.id}: ${problem}`);

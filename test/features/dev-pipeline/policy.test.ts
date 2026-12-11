@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkParams } from '../../../src/features/dev-pipeline/core/domain/actions';
+import { ACTIONS, checkParams } from '../../../src/features/dev-pipeline/core/domain/actions';
 import { decide, isRepositoryName } from '../../../src/features/dev-pipeline/core/domain/policy';
 import {
   apiUrlProblem,
@@ -18,10 +18,11 @@ const grant = (access: PipelineGrant['access'], repositories = ['acme/app']): Pi
 
 const ask = (
   grants: PipelineGrant[],
-  action: Parameters<typeof decide>[1]['action'],
+  action: keyof typeof ACTIONS,
   repository = 'acme/app',
   teamName = 'builders'
-) => decide(grants, { teamName, connectionId: 'github', action, repository }).kind;
+) =>
+  decide(grants, { teamName, connectionId: 'github', repository, risk: ACTIONS[action].risk }).kind;
 
 describe('what a team may do', () => {
   it('allows nothing without a grant', () => {
@@ -52,6 +53,19 @@ describe('what a team may do', () => {
     expect(ask(grants, 'repo.view', 'acme-evil/app')).toBe('deny');
   });
 
+  it('needs a grant for everything before acting outside one repository', () => {
+    const request = {
+      teamName: 'builders',
+      connectionId: 'github',
+      repository: 'acme/app',
+      risk: 'read' as const,
+      wholeConnection: true,
+    };
+    expect(decide([grant('manage')], request).kind).toBe('deny');
+    expect(decide([grant('manage', ['acme/*'])], request).kind).toBe('deny');
+    expect(decide([grant('read', ['*'])], request).kind).toBe('allow');
+  });
+
   it('rejects repository names that could change the request address', () => {
     for (const name of ['acme', 'acme/..', 'acme/app/extra', '../app', 'acme/app?x=1'])
       expect(isRepositoryName(name), name).toBe(false);
@@ -60,11 +74,19 @@ describe('what a team may do', () => {
 
 describe('parameters', () => {
   it('rejects unknown, missing and wrong ones', () => {
-    expect(checkParams('pr.view', { number: 3 })).toEqual({ params: { number: 3 } });
-    expect(checkParams('pr.view', {})).toHaveProperty('problem');
-    expect(checkParams('pr.view', { number: '3/merge' })).toHaveProperty('problem');
-    expect(checkParams('pr.view', { number: 3, extra: 'x' })).toHaveProperty('problem');
-    expect(checkParams('pr.merge', { number: 3, method: 'force' })).toHaveProperty('problem');
+    expect(checkParams('pr.view', ACTIONS['pr.view'], { number: 3 })).toEqual({
+      params: { number: 3 },
+    });
+    expect(checkParams('pr.view', ACTIONS['pr.view'], {})).toHaveProperty('problem');
+    expect(checkParams('pr.view', ACTIONS['pr.view'], { number: '3/merge' })).toHaveProperty(
+      'problem'
+    );
+    expect(checkParams('pr.view', ACTIONS['pr.view'], { number: 3, extra: 'x' })).toHaveProperty(
+      'problem'
+    );
+    expect(
+      checkParams('pr.merge', ACTIONS['pr.merge'], { number: 3, method: 'force' })
+    ).toHaveProperty('problem');
   });
 });
 

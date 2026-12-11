@@ -4,6 +4,7 @@ import {
   type PipelinePorts,
   runPipelineAction,
 } from '../../../src/features/dev-pipeline/core/application/runPipelineAction';
+import { ACTIONS } from '../../../src/features/dev-pipeline/core/domain/actions';
 
 function setup(access: 'read' | 'change' | 'manage' = 'manage') {
   const connector = vi.fn().mockResolvedValue({ done: true });
@@ -15,7 +16,8 @@ function setup(access: 'read' | 'change' | 'manage' = 'manage') {
       grants: [{ teamName: 'builders', connectionId: 'gh', repositories: ['acme/app'], access }],
     }),
     credential: async () => 'test-credential-value',
-    connectors: { github: connector },
+    connectors: async () =>
+      new Map([['github', { kind: 'github', label: 'GitHub', actions: ACTIONS, run: connector }]]),
     approve,
     record,
   };

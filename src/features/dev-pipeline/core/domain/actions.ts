@@ -13,6 +13,8 @@ export interface ActionSpec {
   risk: ActionRisk;
   description: string;
   params: Readonly<Record<string, ParamSpec>>;
+  /** Not limited to one repository, so it needs a grant for all of them. */
+  wholeConnection?: boolean;
 }
 
 const number: ParamSpec = { type: 'number', required: true };
@@ -30,7 +32,7 @@ function action(
   return { risk, description, params };
 }
 
-/** One vocabulary for every source host; each connector implements it. */
+/** One vocabulary for every source host; their connectors implement it. */
 export const ACTIONS = {
   'repo.view': action('read', 'Show a repository'),
   'branch.list': action('read', 'List branches'),
@@ -77,10 +79,6 @@ export const ACTIONS = {
 
 export type ActionId = keyof typeof ACTIONS;
 
-export function isActionId(value: string): value is ActionId {
-  return Object.prototype.hasOwnProperty.call(ACTIONS, value);
-}
-
 const MAX_TEXT = 65_536;
 const MAX_NAME = 512;
 
@@ -88,10 +86,10 @@ export type ActionParams = Record<string, string | number>;
 
 /** The parameters an action accepts, or why the given ones are not acceptable. */
 export function checkParams(
-  id: ActionId,
+  id: string,
+  spec: ActionSpec,
   given: Record<string, unknown>
 ): { params: ActionParams } | { problem: string } {
-  const spec: ActionSpec = ACTIONS[id];
   const unknown = Object.keys(given).find((key) => !Object.hasOwn(spec.params, key));
   if (unknown) return { problem: `${id} does not take "${unknown}"` };
 

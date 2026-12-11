@@ -2,7 +2,8 @@
 export interface PipelineConnection {
   id: string;
   name: string;
-  kind: 'github';
+  /** Which connector talks to it, such as `github`. */
+  kind: string;
   /** The API address, so self-hosted servers work the same as hosted ones. */
   apiUrl: string;
 }
