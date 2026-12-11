@@ -2525,7 +2525,7 @@
     "settings": "Mga Setting",
     "autoAllowAllTools": "Awtomatikong payagan ang lahat ng tool",
     "autoAllowFileEdits": "Awtomatikong payagan ang mga file edit (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "Awtomatikong payagan ang mga ligtas na command (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Awtomatikong payagan ang mga ligtas na command (ls, cat, grep, git status...)",
     "onTimeout": "Sa timeout:",
     "after": "pagkatapos ng",
     "secondsShort": "seg",

@@ -2525,7 +2525,7 @@
     "settings": "Tetapan",
     "autoAllowAllTools": "Benarkan semua alat secara auto",
     "autoAllowFileEdits": "Benarkan suntingan fail secara auto (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "Benarkan arahan selamat secara auto (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Benarkan arahan selamat secara auto (ls, cat, grep, git status...)",
     "onTimeout": "Apabila tamat masa:",
     "after": "selepas",
     "secondsShort": "saat",

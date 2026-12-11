@@ -2805,7 +2805,7 @@
     "settings": "Настройки",
     "autoAllowAllTools": "Автоматически разрешать все инструменты",
     "autoAllowFileEdits": "Автоматически разрешать правки файлов (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "Автоматически разрешать безопасные команды (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Автоматически разрешать безопасные команды (ls, cat, grep, git status...)",
     "onTimeout": "При таймауте:",
     "after": "через",
     "secondsShort": "сек",

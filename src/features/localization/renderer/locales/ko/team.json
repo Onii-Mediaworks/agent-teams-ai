@@ -2525,7 +2525,7 @@
     "settings": "지원하다",
     "autoAllowAllTools": "Auto-allow 모든 도구",
     "autoAllowFileEdits": "Auto-allow 파일 편집 (Edit, 쓰기, NotebookEdit)",
-    "autoAllowSafeCommands": "자동 허용 명령 (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "자동 허용 명령 (ls, cat, grep, git status...)",
     "onTimeout": "타임 아웃:",
     "after": "후에",
     "secondsShort": "사이트맵",

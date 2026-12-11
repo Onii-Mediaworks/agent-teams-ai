@@ -2525,7 +2525,7 @@
     "settings": "Configurações",
     "autoAllowAllTools": "Permitir automaticamente todas as ferramentas",
     "autoAllowFileEdits": "Permitir automaticamente as edições de arquivos (Editar, Escrever, NotebookEdit)",
-    "autoAllowSafeCommands": "Permitir automaticamente comandos seguros (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Permitir automaticamente comandos seguros (ls, cat, grep, git status...)",
     "onTimeout": "Tempo limite:",
     "after": "após",
     "secondsShort": "seg",

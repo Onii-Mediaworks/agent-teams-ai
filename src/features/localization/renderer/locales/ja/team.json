@@ -2525,7 +2525,7 @@
     "settings": "コンテンツ",
     "autoAllowAllTools": "すべてのツールを自動使用",
     "autoAllowFileEdits": "自動ファイル編集(編集、書き込み、メモ帳編集)",
-    "autoAllowSafeCommands": "自動で安全なコマンド (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "自動で安全なコマンド (ls, cat, grep, git status...)",
     "onTimeout": "タイムアウト:",
     "after": "アフター",
     "secondsShort": "ログイン",

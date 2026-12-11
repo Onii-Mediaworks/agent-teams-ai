@@ -2679,7 +2679,7 @@
     "settings": "Налаштування",
     "autoAllowAllTools": "Автоматично дозволяти всі інструменти",
     "autoAllowFileEdits": "Автоматично дозволяти редагування файлів (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "Автоматично дозволяти безпечні команди (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Автоматично дозволяти безпечні команди (ls, cat, grep, git status...)",
     "onTimeout": "При тайм-ауті:",
     "after": "через",
     "secondsShort": "с",

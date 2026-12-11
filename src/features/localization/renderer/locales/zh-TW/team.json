@@ -2860,7 +2860,7 @@
     "settings": "設定",
     "autoAllowAllTools": "自動允許所有工具",
     "autoAllowFileEdits": "自動允許檔案編輯（編輯、寫入、NotebookEdit）",
-    "autoAllowSafeCommands": "自動允許安全指令（git、pnpm、npm、ls…）",
+    "autoAllowSafeCommands": "自動允許安全指令（ls, cat, grep, git status…）",
     "onTimeout": "逾時後：",
     "after": "後",
     "secondsShort": "秒",

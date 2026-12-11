@@ -2525,7 +2525,7 @@
     "settings": "सेटिंग",
     "autoAllowAllTools": "सभी उपकरण",
     "autoAllowFileEdits": "ऑटो-allow फ़ाइल संपादन (Edit, राइट, नोटबुक संपादित करें)",
-    "autoAllowSafeCommands": "ऑटो की अनुमति सुरक्षित कमांड (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "ऑटो की अनुमति सुरक्षित कमांड (ls, cat, grep, git status...)",
     "onTimeout": "टाइमआउट पर:",
     "after": "बाद में",
     "secondsShort": "एसईसी",

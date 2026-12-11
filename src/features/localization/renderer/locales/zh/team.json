@@ -2525,7 +2525,7 @@
     "settings": "设置",
     "autoAllowAllTools": "自动允许所有工具",
     "autoAllowFileEdits": "自动允许文件编辑（编辑、写入、NotebookEdit）",
-    "autoAllowSafeCommands": "自动允许安全命令（git、pnpm、npm、ls…）",
+    "autoAllowSafeCommands": "自动允许安全命令（ls, cat, grep, git status…）",
     "onTimeout": "超时时：",
     "after": "后",
     "secondsShort": "秒",

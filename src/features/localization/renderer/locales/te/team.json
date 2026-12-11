@@ -2525,7 +2525,7 @@
     "settings": "సెట్టింగ్‌లు",
     "autoAllowAllTools": "అన్ని టూల్స్‌ను ఆటో-అనుమతించు",
     "autoAllowFileEdits": "ఫైల్ సవరణలను ఆటో-అనుమతించు (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "సురక్షిత కమాండ్‌లను ఆటో-అనుమతించు (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "సురక్షిత కమాండ్‌లను ఆటో-అనుమతించు (ls, cat, grep, git status...)",
     "onTimeout": "టైమ్‌అవుట్‌లో:",
     "after": "తర్వాత",
     "secondsShort": "సెకన్లు",

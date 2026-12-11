@@ -2525,7 +2525,7 @@
     "settings": "การตั้งค่า",
     "autoAllowAllTools": "อนุญาตเครื่องมือทั้งหมดอัตโนมัติ",
     "autoAllowFileEdits": "อนุญาตการแก้ไขไฟล์อัตโนมัติ (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "อนุญาตคำสั่งที่ปลอดภัยอัตโนมัติ (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "อนุญาตคำสั่งที่ปลอดภัยอัตโนมัติ (ls, cat, grep, git status...)",
     "onTimeout": "เมื่อหมดเวลา:",
     "after": "หลังจาก",
     "secondsShort": "วินาที",

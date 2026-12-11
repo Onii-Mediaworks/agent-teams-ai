@@ -2525,7 +2525,7 @@
     "settings": "Cài đặt",
     "autoAllowAllTools": "Tự động cho phép tất cả công cụ",
     "autoAllowFileEdits": "Tự động cho phép chỉnh sửa tệp (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "Tự động cho phép các lệnh an toàn (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Tự động cho phép các lệnh an toàn (ls, cat, grep, git status...)",
     "onTimeout": "Khi hết thời gian chờ:",
     "after": "sau",
     "secondsShort": "giây",

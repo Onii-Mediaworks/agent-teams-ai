@@ -2525,7 +2525,7 @@
     "settings": "Impostazioni",
     "autoAllowAllTools": "Consenti automaticamente tutti gli strumenti",
     "autoAllowFileEdits": "Consenti automaticamente le modifiche ai file (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "Consenti automaticamente i comandi sicuri (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Consenti automaticamente i comandi sicuri (ls, cat, grep, git status...)",
     "onTimeout": "Al timeout:",
     "after": "dopo",
     "secondsShort": "sec",

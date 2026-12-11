@@ -2525,7 +2525,7 @@
     "settings": "Ayarlar",
     "autoAllowAllTools": "Tüm araçlara otomatik izin ver",
     "autoAllowFileEdits": "Dosya düzenlemelerine otomatik izin ver (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "Güvenli komutlara otomatik izin ver (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Güvenli komutlara otomatik izin ver (ls, cat, grep, git status...)",
     "onTimeout": "Zaman aşımında:",
     "after": "sonra",
     "secondsShort": "sn",

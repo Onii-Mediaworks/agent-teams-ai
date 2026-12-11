@@ -2525,7 +2525,7 @@
     "settings": "Ustawienia",
     "autoAllowAllTools": "Automatycznie zezwalaj na wszystkie narzędzia",
     "autoAllowFileEdits": "Automatycznie zezwalaj na edycje plików (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "Automatycznie zezwalaj na bezpieczne polecenia (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Automatycznie zezwalaj na bezpieczne polecenia (ls, cat, grep, git status...)",
     "onTimeout": "Po przekroczeniu limitu czasu:",
     "after": "po",
     "secondsShort": "sek",

@@ -2525,7 +2525,7 @@
     "settings": "ترتیبات",
     "autoAllowAllTools": "تمام آلات خود کار",
     "autoAllowFileEdits": "Auto-alllow فائل ایڈیٹرز (Ediction, تحریر, Notebook Edition)۔",
-    "autoAllowSafeCommands": "خودکار محفوظ احکام (git, pnpm, npm, Ls...)۔",
+    "autoAllowSafeCommands": "خودکار محفوظ احکام (ls, cat, grep, git status...)۔",
     "onTimeout": "وقت پر:",
     "after": "بعد",
     "secondsShort": "رنگ",

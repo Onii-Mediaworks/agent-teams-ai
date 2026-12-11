@@ -7545,7 +7545,7 @@ export default interface Resources {
       "autoActionIn": "Auto-{{action}} in {{time}}",
       "autoAllowAllTools": "Auto-allow all tools",
       "autoAllowFileEdits": "Auto-allow file edits (Edit, Write, NotebookEdit)",
-      "autoAllowSafeCommands": "Auto-allow safe commands (git, pnpm, npm, ls...)",
+      "autoAllowSafeCommands": "Auto-allow read-only commands (ls, cat, grep, git status...)",
       "deny": "Deny",
       "diff": {
         "binaryFile": "Binary file - cannot preview",

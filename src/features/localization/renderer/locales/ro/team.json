@@ -2525,7 +2525,7 @@
     "settings": "Setări",
     "autoAllowAllTools": "Permite automat toate uneltele",
     "autoAllowFileEdits": "Permite automat editările de fișiere (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "Permite automat comenzile sigure (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Permite automat comenzile sigure (ls, cat, grep, git status...)",
     "onTimeout": "La expirare:",
     "after": "după",
     "secondsShort": "sec",

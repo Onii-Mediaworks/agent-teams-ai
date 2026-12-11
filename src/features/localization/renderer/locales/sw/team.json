@@ -2527,7 +2527,7 @@
     "settings": "Mipangilio",
     "autoAllowAllTools": "Ruhusu kiotomatiki zana zote",
     "autoAllowFileEdits": "Ruhusu kiotomatiki uhariri wa faili (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "Ruhusu kiotomatiki amri salama (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Ruhusu kiotomatiki amri salama (ls, cat, grep, git status...)",
     "onTimeout": "Wakati muda unaisha:",
     "after": "baada ya",
     "secondsShort": "sek",

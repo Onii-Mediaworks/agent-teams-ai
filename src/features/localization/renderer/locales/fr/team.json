@@ -2525,7 +2525,7 @@
     "settings": "Paramètres",
     "autoAllowAllTools": "Auto-accepter tous les outils",
     "autoAllowFileEdits": "Modification automatique des fichiers (modifier, écrire, modifier les carnets)",
-    "autoAllowSafeCommands": "Auto-autorisation des commandes de sécurité (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Auto-autorisation des commandes de sécurité (ls, cat, grep, git status...)",
     "onTimeout": "Au moment de l'arrêt:",
     "after": "après",
     "secondsShort": "sec",

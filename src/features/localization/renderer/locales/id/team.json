@@ -2525,7 +2525,7 @@
     "settings": "Pengaturan",
     "autoAllowAllTools": "Otomatis mengizinkan semua alat",
     "autoAllowFileEdits": "Otomatis mengizinkan berkas disunting (Edit, Tulis, Catatan Edit)",
-    "autoAllowSafeCommands": "Otomatis mengizinkan perintah aman (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Otomatis mengizinkan perintah aman (ls, cat, grep, git status...)",
     "onTimeout": "Waktu habis:",
     "after": "sesudah",
     "secondsShort": "detik",

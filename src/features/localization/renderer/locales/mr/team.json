@@ -2525,7 +2525,7 @@
     "settings": "सेटिंग्ज",
     "autoAllowAllTools": "सर्व टूल्स ऑटो-अनुमती द्या",
     "autoAllowFileEdits": "फाइल संपादने ऑटो-अनुमती द्या (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "सुरक्षित कमांड्स ऑटो-अनुमती द्या (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "सुरक्षित कमांड्स ऑटो-अनुमती द्या (ls, cat, grep, git status...)",
     "onTimeout": "टाइमआउटवर:",
     "after": "नंतर",
     "secondsShort": "से",

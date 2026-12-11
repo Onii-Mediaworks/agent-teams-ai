@@ -2525,7 +2525,7 @@
     "settings": "Instellingen",
     "autoAllowAllTools": "Alle tools automatisch toestaan",
     "autoAllowFileEdits": "Bestandsbewerkingen automatisch toestaan (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "Veilige commando's automatisch toestaan (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "Veilige commando's automatisch toestaan (ls, cat, grep, git status...)",
     "onTimeout": "Bij time-out:",
     "after": "na",
     "secondsShort": "sec",

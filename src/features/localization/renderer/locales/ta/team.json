@@ -2525,7 +2525,7 @@
     "settings": "அமைப்புகள்",
     "autoAllowAllTools": "அனைத்து tools ஐயும் auto-allow செய்",
     "autoAllowFileEdits": "கோப்பு edits ஐ auto-allow செய் (Edit, Write, NotebookEdit)",
-    "autoAllowSafeCommands": "பாதுகாப்பான கட்டளைகளை auto-allow செய் (git, pnpm, npm, ls...)",
+    "autoAllowSafeCommands": "பாதுகாப்பான கட்டளைகளை auto-allow செய் (ls, cat, grep, git status...)",
     "onTimeout": "timeout இல்:",
     "after": "பிறகு",
     "secondsShort": "வி",
