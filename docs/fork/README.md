@@ -33,10 +33,12 @@ git remote set-url --push upstream DISABLED
 
 Strategy:
 
-1. `main` is the fork's integration branch. Changes arrive through pull requests.
-2. Merge `upstream/main` into a `sync/upstream-YYYY-MM-DD` branch every two
-   weeks, and sooner for upstream security fixes. Merge, do not rebase, so
-   published history stays stable.
+1. All work is committed to the `testing` branch and built there. It is merged
+   into `main` only after a successful build and the owner's explicit approval.
+   The fork does not use pull requests.
+2. Merge `upstream/main` into `testing` every two weeks, and sooner for
+   upstream security fixes. Merge, do not rebase, so published history stays
+   stable.
 3. Keep fork changes small and in new files where possible. Edits to upstream
    files should be a few lines that call into a new module.
 4. Write generic defect fixes so they apply to upstream unchanged, in their own
@@ -45,8 +47,8 @@ Strategy:
    `scripts/fork/`.
 
 Upstream's [Git delivery policy](../GIT_DELIVERY_POLICY.md) contains an
-exception tied to the upstream owner's identity. It does not apply here: this
-fork always uses branches and pull requests.
+exception tied to the upstream owner's identity. Neither it nor the pull request
+process there applies to this fork.
 
 ## Version baseline
 

@@ -3,13 +3,15 @@
 ## Where things run
 
 **Builds and test suites run in GitHub Actions, not on the maintainer's
-workstation.** Push a branch, open a pull request, and read the checks.
+workstation.** Push to `testing`, then start a build:
 
 ```bash
-gh workflow run ci.yml --repo Onii-Mediaworks/agent-teams-ai --ref main
+gh workflow run ci.yml --repo Onii-Mediaworks/agent-teams-ai --ref testing
 ```
 
-`ci.yml` is upstream's workflow and runs on every pull request: source guards,
+Merge `testing` into `main` only after the build passes and the owner approves.
+
+`ci.yml` is upstream's workflow: source guards,
 typecheck, lint, the Vitest suite in four shards, MCP and controller tests, and a
 workspace build. It uses GitHub-hosted runners, which are free for public
 repositories.
