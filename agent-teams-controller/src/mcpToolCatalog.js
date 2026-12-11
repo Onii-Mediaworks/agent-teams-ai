@@ -83,6 +83,8 @@ const AGENT_TEAMS_RUNTIME_TOOL_NAMES = [
   'runtime_heartbeat',
 ];
 
+const AGENT_TEAMS_PIPELINE_TOOL_NAMES = ['pipeline_access', 'pipeline_run'];
+
 const AGENT_TEAMS_WORK_SYNC_TOOL_NAMES = ['member_work_sync_status', 'member_work_sync_report'];
 
 // projectBoard: the tools of the group work on the board of one team, so they take the project
@@ -150,6 +152,13 @@ const AGENT_TEAMS_MCP_TOOL_GROUPS = [
     projectBoard: true,
     toolNames: AGENT_TEAMS_CROSS_TEAM_TOOL_NAMES,
   },
+  {
+    // A team proves who it is with its own name, so no project is involved.
+    id: 'pipeline',
+    teammateOperational: true,
+    projectBoard: false,
+    toolNames: AGENT_TEAMS_PIPELINE_TOOL_NAMES,
+  },
 ];
 
 const AGENT_TEAMS_REGISTERED_TOOL_NAMES = AGENT_TEAMS_MCP_TOOL_GROUPS.flatMap((group) => [
@@ -188,6 +197,7 @@ module.exports = {
   AGENT_TEAMS_KANBAN_TOOL_NAMES,
   AGENT_TEAMS_RUNTIME_TOOL_NAMES,
   AGENT_TEAMS_WORK_SYNC_TOOL_NAMES,
+  AGENT_TEAMS_PIPELINE_TOOL_NAMES,
   AGENT_TEAMS_MCP_TOOL_GROUPS,
   AGENT_TEAMS_REGISTERED_TOOL_NAMES,
   AGENT_TEAMS_PROJECT_BOARD_TOOL_NAMES,

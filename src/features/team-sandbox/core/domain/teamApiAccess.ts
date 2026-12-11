@@ -10,6 +10,8 @@ const OWN_TEAM_ROUTES: readonly (readonly [method: 'GET' | 'POST', route: string
   ['GET', '/api/teams/:teamName/cross-team/recipient'],
   ['GET', '/api/teams/:teamName/cross-team/targets'],
   ['GET', '/api/teams/:teamName/member-work-sync/:memberName'],
+  ['GET', '/api/teams/:teamName/pipeline'],
+  ['POST', '/api/teams/:teamName/pipeline'],
   ['POST', '/api/teams/:teamName/member-work-sync/:memberName/refresh'],
   ['POST', '/api/teams/:teamName/member-work-sync/report'],
   ['POST', '/api/teams/:teamName/opencode/runtime/bootstrap-checkin'],
