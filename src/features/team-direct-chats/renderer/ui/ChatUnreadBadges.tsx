@@ -33,7 +33,7 @@ export const ChatUnreadBadges = ({
     <Tooltip>
       <TooltipTrigger asChild>
         <span
-          className="relative inline-flex overflow-visible pr-1.5 pt-1"
+          className="inline-flex h-5 min-w-5 items-center justify-center"
           aria-label={
             attentionLabel
               ? `${t('messages.chats.activityUnread', { count: unreadCount })} · ${attentionLabel}`
@@ -43,20 +43,20 @@ export const ChatUnreadBadges = ({
                 })
           }
         >
-          <Badge
-            variant="secondary"
-            className="h-5 min-w-5 justify-center rounded-full px-1 py-0 text-[10px] font-semibold tabular-nums leading-none"
-          >
-            {unreadCount}
-          </Badge>
+          {/* A number only for messages addressed to you; other activity is a quiet dot. */}
           {attentionCount > 0 ? (
             <Badge
-              variant="default"
-              className="pointer-events-none absolute -right-0.5 -top-0.5 h-4 min-w-4 justify-center rounded-full px-1 py-0 text-[8px] font-bold tabular-nums leading-none"
+              variant="secondary"
+              className="h-5 min-w-5 justify-center rounded-full px-1 py-0 text-[10px] font-semibold tabular-nums leading-none"
             >
               {attentionCount}
             </Badge>
-          ) : null}
+          ) : (
+            <span
+              data-testid="chat-unread-dot"
+              className="size-2 rounded-full bg-[var(--color-text-muted)]"
+            />
+          )}
         </span>
       </TooltipTrigger>
       <TooltipContent side="top">{tooltip}</TooltipContent>

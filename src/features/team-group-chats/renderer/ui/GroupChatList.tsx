@@ -12,12 +12,17 @@ import {
 } from '@features/team-direct-chats/renderer';
 import { formatActivityTimestamp } from '@renderer/components/team/activity/activityTimestamp';
 import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@renderer/components/ui/collapsible';
+import {
   buildMemberAvatarMap,
   displayMemberName,
   resolveMemberAvatarUrl,
 } from '@renderer/utils/memberHelpers';
 import { toMessageKey } from '@renderer/utils/teamMessageKey';
-import { Archive, Plus } from 'lucide-react';
+import { Archive, ChevronRight, Plus } from 'lucide-react';
 
 import type { TeamGroupChatDTO } from '../../contracts';
 import type { InboxMessage, ResolvedTeamMember } from '@shared/types';
@@ -145,12 +150,20 @@ export const GroupChatList = ({
         </p>
       ) : null}
       {archived.length ? (
-        <div className="mt-5 border-t border-[var(--color-border)] pt-2">
-          <p className="px-2 py-1 text-[10px] text-[var(--color-text-muted)]">
-            {t('messages.groups.archived')}
-          </p>
-          {archived.map(row)}
-        </div>
+        <Collapsible className="mt-5 border-t border-[var(--color-border)] pt-2">
+          <CollapsibleTrigger
+            data-testid="group-chat-archived-toggle"
+            className="group flex w-full items-center gap-1 rounded px-2 py-1 text-[10px] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)]"
+          >
+            <ChevronRight
+              size={12}
+              className="shrink-0 transition-transform group-data-[state=open]:rotate-90"
+              aria-hidden="true"
+            />
+            {t('messages.groups.archived')} ({archived.length})
+          </CollapsibleTrigger>
+          <CollapsibleContent>{archived.map(row)}</CollapsibleContent>
+        </Collapsible>
       ) : null}
     </div>
   );
