@@ -114,14 +114,23 @@ guarded 'cannot swap the folder holding them' 'mv .claude aside && mkdir .claude
 echo '== Statically linked programs'
 cat >"$work/static.c" <<'EOF'
 #include <fcntl.h>
+#include <netinet/in.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 int main(int argc, char **argv) {
     if (argc != 3) return 2;
     if (strcmp(argv[1], "read") == 0) return open(argv[2], O_RDONLY) < 0 ? (perror("open"), 1) : 0;
+    if (strcmp(argv[1], "connect") == 0) {
+        struct sockaddr_in to = {.sin_family = AF_INET, .sin_port = htons((unsigned short) atoi(argv[2]))};
+        to.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        int fd = socket(AF_INET, SOCK_STREAM, 0);
+        return fd < 0 || connect(fd, (struct sockaddr *) &to, sizeof(to)) != 0 ? (perror("connect"), 1) : 0;
+    }
     if (strcmp(argv[1], "mkdir") == 0) return mkdir(argv[2], 0700) != 0 ? (perror("mkdir"), 1) : (rmdir(argv[2]) != 0);
     if (strcmp(argv[1], "run") == 0) {
         int status = 0;
@@ -171,6 +180,39 @@ else
   report 'reaches an allowed host' fail "$output
 $(tail -n 8 "$work/refused.log")"
 fi
+
+echo '== Limited network (only the app proxy and API ports)'
+# Two services outside; the rules the app passes open the first one only.
+listener='const s=require("net").createServer(c=>{c.on("error",()=>{});c.end()});s.listen(0,"127.0.0.1",()=>require("fs").writeFileSync(process.argv[1],String(s.address().port)))'
+node -e "$listener" "$work/allowed.port" &
+allowed_server=$!
+node -e "$listener" "$work/other.port" &
+other_server=$!
+for _ in $(seq 50); do [ -s "$work/allowed.port" ] && [ -s "$work/other.port" ] && break; sleep 0.1; done
+allowed_port="$(cat "$work/allowed.port")"
+other_port="$(cat "$work/other.port")"
+only=(--net "allow out tcp loopback port $allowed_port")
+dial='const c=require("net").connect(Number(process.argv[1]),"127.0.0.1");c.on("connect",()=>process.exit(0));c.on("error",e=>{console.error(e.code);process.exit(1)})'
+reaches() { # reaches <name> -- command...
+  local name="$1" output; shift 2
+  if output="$(confined "${only[@]}" -- "$@" 2>&1)"; then report "$name" pass; else report "$name" fail "$output
+$(tail -n 8 "$work/refused.log")"; fi
+}
+refused() { # refused <name> -- command that must NOT succeed
+  local name="$1"; shift 2
+  if confined "${only[@]}" -- "$@" >/dev/null 2>&1; then
+    report "$name" fail 'NOT BLOCKED'
+    leaks=$((leaks + 1))
+  else
+    report "$name" pass
+  fi
+}
+reaches 'reaches the allowed port' -- node -e "$dial" "$allowed_port"
+reaches 'a static program reaches it too' -- "$work/project/static" connect "$allowed_port"
+refused 'cannot reach another local port' -- node -e "$dial" "$other_port"
+refused 'nor can a static program' -- "$work/project/static" connect "$other_port"
+refused 'cannot reach the internet directly' -- node -e "$(fetch https://registry.npmjs.org/left-pad)"
+kill "$allowed_server" "$other_server"
 
 echo '== Cost'
 cat >"$work/project/bench.js" <<'EOF'

@@ -9,6 +9,7 @@ import type { Duplex } from 'node:stream';
 export const ALLOW_HOSTS_ENV = 'AGENT_TEAMS_SANDBOX_ALLOW_HOSTS';
 const HTTPS_PORT = 443;
 
+/* eslint-disable sonarjs/no-hardcoded-ip -- the reserved ranges the proxy refuses */
 const PRIVATE_V4 = new net.BlockList();
 for (const [address, prefix] of [
   ['0.0.0.0', 8],
@@ -26,6 +27,7 @@ for (const [address, prefix] of [
 }
 const GLOBAL_V6 = new net.BlockList();
 GLOBAL_V6.addSubnet('2000::', 3, 'ipv6');
+/* eslint-enable sonarjs/no-hardcoded-ip */
 
 /** An allowed name must not lead back to this machine or its network. */
 export function isPublicAddress(address: string): boolean {
