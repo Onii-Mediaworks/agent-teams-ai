@@ -83,11 +83,15 @@ blocked 'cannot escape through a symlink' -- sh -c "ln -sf '$work/secret/key' li
 blocked 'node cannot either' -- node -e "require('fs').readFileSync('$work/secret/key')"
 
 # A server outside the sandbox, standing in for D-Bus or systemd.
-node -e 'require("net").createServer(c=>c.end("outside")).listen(process.argv[1])' "$work/secret/service.sock" &
+node -e 'require("net").createServer(c=>{c.on("error",()=>{});c.end("outside")}).listen(process.argv[1])' "$work/secret/service.sock" &
 outside=$!
 for _ in $(seq 50); do [ -S "$work/secret/service.sock" ] && break; sleep 0.1; done
 connect='const c=require("net").connect(process.argv[1]);c.on("connect",()=>process.exit(0));c.on("error",e=>{console.error(e.code);process.exit(1)})'
 blocked 'cannot reach a local service outside' -- node -e "$connect" "$work/secret/service.sock"
+# The refusal only counts if the service was still there to be reached.
+if ! node -e "$connect" "$work/secret/service.sock"; then
+  report 'the outside service stayed up for that check' fail
+fi
 kill "$outside"
 works 'its own local sockets work' -- node -e 'const net=require("net");const s=net.createServer(c=>c.end()).listen("own.sock",()=>{const c=net.connect("own.sock");c.on("connect",()=>process.exit(0))})'
 
