@@ -1,6 +1,7 @@
 import { resolveRuntimeStatusExecutionContext } from '@main/services/runtime/runtimeStatusExecutionContext';
 import { execCli, killProcessTree, spawnCli } from '@main/utils/childProcess';
 import { isProcessAlive } from '@main/utils/processHealth';
+import { providerProbeTimeoutMs } from '@main/utils/providerProbeTimeout';
 import * as agentTeamsControllerModule from 'agent-teams-controller';
 import { type ChildProcess, type spawn } from 'child_process';
 import * as fs from 'fs';
@@ -46,7 +47,7 @@ import type { TeamProviderId } from '@shared/types';
 
 const { AGENT_TEAMS_TEAMMATE_OPERATIONAL_TOOL_NAMES } = agentTeamsControllerModule;
 
-const PREFLIGHT_BINARY_TIMEOUT_MS = 8000;
+const PREFLIGHT_BINARY_TIMEOUT_MS = providerProbeTimeoutMs();
 export const PREFLIGHT_AUTH_RETRY_DELAY_MS = 2000;
 const PREFLIGHT_AUTH_MAX_RETRIES = 2;
 const VERIFY_TIMEOUT_MS = 15_000;
@@ -307,7 +308,7 @@ export async function probeProviderRuntimeControlPlane({
         {
           cwd,
           env,
-          timeout: 8_000,
+          timeout: providerProbeTimeoutMs(),
         }
       );
       const parsed = extractJsonObjectFromCli<AuthStatusCommandResponse>(authStatus.stdout);

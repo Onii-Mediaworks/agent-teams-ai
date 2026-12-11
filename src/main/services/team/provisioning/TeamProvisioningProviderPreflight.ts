@@ -2,6 +2,7 @@ import { resolveAnthropicEffortSupport } from '@features/anthropic-runtime-profi
 import { resolveRuntimeStatusExecutionContext } from '@main/services/runtime/runtimeStatusExecutionContext';
 import { execCli } from '@main/utils/childProcess';
 import { getClaudeBasePath } from '@main/utils/pathDecoder';
+import { providerProbeTimeoutMs } from '@main/utils/providerProbeTimeout';
 import { resolveAnthropicLaunchModel } from '@shared/utils/anthropicLaunchModel';
 import {
   buildCodexChatGptUnsupportedModelReason,
@@ -590,7 +591,7 @@ export async function probeProviderRuntimeControlPlane({
         {
           cwd,
           env,
-          timeout: 8_000,
+          timeout: providerProbeTimeoutMs(),
         }
       );
       const parsed = extractJsonObjectFromCli<AuthStatusCommandResponse>(authStatus.stdout);

@@ -14,8 +14,13 @@
  * - httpServer.ts: HTTP sidecar server control
  */
 
+import { join } from 'node:path';
+
+import { getAppDataPath } from '@main/utils/pathDecoder';
 import { createLogger } from '@shared/utils/logger';
 import { ipcMain } from 'electron';
+
+import { savedApprovalSettings } from '../services/team/approvals/SavedApprovalSettings';
 
 import { createTeamScopedResourceReleaser } from './teams/teamScopedResourceReleaser';
 import {
@@ -211,6 +216,7 @@ export function initializeIpcHandlers(
     contextCallbacks.changeContext
   );
   initializeContextHandlers(registry, contextCallbacks.rewire, contextCallbacks.changeContext);
+  savedApprovalSettings.persistTo(join(getAppDataPath(), 'approvals', 'settings.json'));
   initializeTeamHandlers(
     teamDataService,
     teamHandlerApis,
