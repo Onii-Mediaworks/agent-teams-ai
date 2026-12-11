@@ -39,14 +39,14 @@ makes sense without any organization-specific design.
 
 | ID | Item | Size | Depends on | Upstreamable | Status |
 | --- | --- | --- | --- | --- | --- |
-| REL-1 | Make the hardcoded 8 s timeouts configurable and raise the cold-start default | S | — | yes | todo |
+| REL-1 | Make the hardcoded 8 s timeouts configurable and raise the cold-start default | S | — | yes | done: provider startup checks |
 | REL-2 | Surface preflight and bridge failures in the UI with a failure class (network, auth, quota, config, defect) | M | — | yes | todo |
 | REL-3 | Review and enable existing runtime recovery (retry, backoff) by default where safe | S | — | no | todo |
 | REL-4 | Verify no path falls back to a different or paid provider; add a regression test | M | — | yes | todo |
 | REL-5 | "Blocked" is a visible member state distinct from "active" for every runtime | M | PERM-2 | yes | todo |
 | REL-6 | Orphaned session and process reconciliation after crash | M | — | yes | todo |
 | REL-7 | Investigate context exhaustion and session renewal | M | — | — | todo |
-| REL-8 | Enforce `blockedBy` on task start and completion (upstream issue 618) | S | — | yes | todo |
+| REL-8 | Enforce `blockedBy` on task start and completion (upstream issue 618) | S | — | yes | done upstream (`assertDependenciesResolved`) |
 
 ## P3: Management plane
 

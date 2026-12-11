@@ -68,4 +68,5 @@ Before any future install: stop all teams, quit the app, and back up
 
 | Variable | Effect |
 | --- | --- |
+| `AGENT_TEAMS_PROVIDER_TIMEOUT_MS` | How long a provider's startup check may take. Default 20000 (upstream: 8000). |
 | `AGENT_TEAMS_ALLOW_REMOTE_UNATTENDED_LAUNCH=1` | Lets HTTP/MCP callers launch teams with approvals disabled. Leave unset. See [decision 0001](decisions/0001-agent-originated-launches.md). |
