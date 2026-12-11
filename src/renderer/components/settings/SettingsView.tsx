@@ -76,6 +76,7 @@ function isSettingsSection(value: string | undefined): value is SettingsSection 
     value === 'connection' ||
     value === 'providers' ||
     value === 'externalAgentConnection' ||
+    value === 'integrations' ||
     value === 'notifications' ||
     value === 'reviewFlow' ||
     value === 'remoteAccess' ||

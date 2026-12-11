@@ -2,7 +2,17 @@ import { useMemo } from 'react';
 
 import { useAppTranslation } from '@features/localization/renderer';
 import { isElectronMode } from '@renderer/api';
-import { Bell, Cable, ClipboardCheck, Globe, Palette, Plug, Settings, Wrench } from 'lucide-react';
+import {
+  Bell,
+  Blocks,
+  Cable,
+  ClipboardCheck,
+  Globe,
+  Palette,
+  Plug,
+  Settings,
+  Wrench,
+} from 'lucide-react';
 
 import type { LucideIcon } from 'lucide-react';
 
@@ -12,6 +22,7 @@ export type SettingsSection =
   | 'connection'
   | 'providers'
   | 'externalAgentConnection'
+  | 'integrations'
   | 'remoteAccess'
   | 'notifications'
   | 'reviewFlow'
@@ -32,6 +43,7 @@ interface SectionConfig {
     | 'tabs.notifications.label'
     | 'tabs.reviewFlow.label'
     | 'general.externalAgentConnection.title'
+    | 'integrations.title'
     | 'webUi.title';
   icon: LucideIcon;
   electronOnly?: boolean;
@@ -66,6 +78,7 @@ const groups: GroupConfig[] = [
         icon: ClipboardCheck,
         electronOnly: true,
       },
+      { id: 'integrations', labelKey: 'integrations.title', icon: Blocks, electronOnly: true },
       {
         id: 'externalAgentConnection',
         labelKey: 'general.externalAgentConnection.title',

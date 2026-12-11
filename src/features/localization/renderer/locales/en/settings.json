@@ -1345,5 +1345,46 @@
     "setupTitle": "Set up sign-in",
     "title": "Web UI",
     "turnOn": "Save and turn on"
+  },
+  "integrations": {
+    "accessHelp": "Choose what one team may do with this connection.",
+    "addConnection": "Add connection",
+    "addTeam": "Give a team access",
+    "address": "API address",
+    "cancel": "Cancel",
+    "chooseTeam": "Choose a team",
+    "connectionHelp": "The token stays encrypted on this computer. Teams use it through the app and never see it.",
+    "description": "Connect GitHub and other systems, and choose what each team may do with them.",
+    "edit": "Edit",
+    "editConnection": "Edit connection",
+    "history": "Recent activity",
+    "keepToken": "Leave blank to keep the saved token. Changing the address removes it.",
+    "level": "Access",
+    "levels": {
+      "change": "Read and make changes",
+      "manage": "Also merge, delete and release, asking you each time",
+      "read": "Read only"
+    },
+    "name": "Name",
+    "noHistory": "No team has used a connection yet.",
+    "noToken": "No token saved, so teams cannot use this connection.",
+    "outcomes": {
+      "done": "Done",
+      "failed": "Failed",
+      "refused": "Refused",
+      "started": "Started"
+    },
+    "remove": "Remove",
+    "removeHelp": "Its saved token and every team's access to it are deleted.",
+    "removeTitle": "Remove {{name}}?",
+    "repositories": "Repositories",
+    "repositoriesHelp": "One per line, as owner/name. owner/* means all of one owner's, * means everything the token can see.",
+    "save": "Save",
+    "sandboxOff": "Teams can't use these yet. Turn on the team sandbox by starting the app with AGENT_TEAMS_SANDBOX=1.",
+    "system": "System",
+    "team": "Team",
+    "teamAccess": "Team access",
+    "title": "Integrations",
+    "token": "Access token"
   }
 }

@@ -70,6 +70,7 @@ describe('settings navigation', () => {
       'tabs.groups.system',
     ]);
     expect(host.querySelector('[data-testid="settings-nav-remoteAccess"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="settings-nav-integrations"]')).not.toBeNull();
     act(() => root.unmount());
   });
   it('keeps shared navigation available outside Electron', () => {

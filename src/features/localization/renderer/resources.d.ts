@@ -2507,72 +2507,6 @@ export default interface Resources {
     }
   },
   "settings": {
-    "webUi": {
-      "cancel": "Cancel",
-      "change": "Change sign-in",
-      "description": "Manage this app from a web browser. Off unless you turn it on.",
-      "environment": "Set up by environment variables on this computer, so it cannot be changed here.",
-      "field": {
-        "allowedHosts": "Host names people will use (comma separated)",
-        "clientId": "Client ID",
-        "clientSecret": "Client secret (leave blank to keep)",
-        "groupFilter": "Group search filter",
-        "groupSearchBase": "Where to search for groups",
-        "groupsClaim": "Groups claim",
-        "groupsHeader": "Groups header",
-        "host": "Listen address",
-        "issuer": "Provider address (issuer)",
-        "localName": "New account: user name",
-        "localPassword": "New account: password (12 or more characters)",
-        "port": "Port",
-        "redirectUri": "Redirect address (ends in /login/oidc/callback)",
-        "secret": "Proxy secret (leave blank to keep)",
-        "secretHeader": "Secret header",
-        "url": "Directory address (ldaps://)",
-        "userDnTemplate": "User DN, with {user} for the name",
-        "userHeader": "User name header",
-        "usernameClaim": "User name claim"
-      },
-      "method": "How people sign in",
-      "methods": {
-        "ldap": "LDAP directory",
-        "local": "Accounts kept in this app (least preferred)",
-        "none": "No sign-in (this computer only)",
-        "oidc": "OAuth / OpenID Connect",
-        "proxy": "Reverse proxy"
-      },
-      "needRole": "Give at least one person or group a role, or nobody can sign in.",
-      "noneWarning": "Anyone using this computer, including programs and agents on it, can control the app.",
-      "roles": "Who gets which role",
-      "rolesHelp": "One per line. Roles: owner, operator, member, viewer.",
-      "running": "Open {{address}} in a browser.",
-      "setupDescription": "The web UI can control your teams, so choose how people prove who they are.",
-      "setupTitle": "Set up sign-in",
-      "title": "Web UI",
-      "turnOn": "Save and turn on"
-    },
-    "approvalHistory": {
-      "by": {
-        "app": "app restarted",
-        "policy": "automatically",
-        "runtime": "agent runtime",
-        "timeout": "timed out",
-        "user": "by a person"
-      },
-      "description": "What agents asked permission to do, and how each request ended. Shows the latest 200.",
-      "empty": "No requests yet.",
-      "failed": "Approval history could not be loaded.",
-      "refresh": "Refresh",
-      "state": {
-        "approved": "Approved",
-        "cancelled": "Cancelled",
-        "denied": "Denied",
-        "expired": "Expired",
-        "orphaned": "Never answered",
-        "pending": "Waiting"
-      },
-      "title": "Approval history"
-    },
     "advanced": {
       "about": {
         "appIconAlt": "App icon",
@@ -2598,6 +2532,28 @@ export default interface Resources {
         "unknownVersion": "unknown",
         "upToDate": "Up to date"
       }
+    },
+    "approvalHistory": {
+      "by": {
+        "app": "app restarted",
+        "policy": "automatically",
+        "runtime": "agent runtime",
+        "timeout": "timed out",
+        "user": "by a person"
+      },
+      "description": "What agents asked permission to do, and how each request ended. Shows the latest 200.",
+      "empty": "No requests yet.",
+      "failed": "Approval history could not be loaded.",
+      "refresh": "Refresh",
+      "state": {
+        "approved": "Approved",
+        "cancelled": "Cancelled",
+        "denied": "Denied",
+        "expired": "Expired",
+        "orphaned": "Never answered",
+        "pending": "Waiting"
+      },
+      "title": "Approval history"
     },
     "cliRuntime": {
       "actions": {
@@ -2962,13 +2918,13 @@ export default interface Resources {
         "title": "Server"
       },
       "startup": {
-        "minimizeToTray": {
-          "description": "Closing or minimizing the window keeps the app running in the system tray, with desktop notifications",
-          "label": "Minimize to tray"
-        },
         "launchAtLogin": {
           "description": "Automatically start the app when you log in",
           "label": "Launch at login"
+        },
+        "minimizeToTray": {
+          "description": "Closing or minimizing the window keeps the app running in the system tray, with desktop notifications",
+          "label": "Minimize to tray"
         },
         "showDockIcon": {
           "description": "Display the app icon in the dock (macOS)",
@@ -2976,6 +2932,47 @@ export default interface Resources {
         },
         "title": "Startup"
       }
+    },
+    "integrations": {
+      "accessHelp": "Choose what one team may do with this connection.",
+      "addConnection": "Add connection",
+      "addTeam": "Give a team access",
+      "address": "API address",
+      "cancel": "Cancel",
+      "chooseTeam": "Choose a team",
+      "connectionHelp": "The token stays encrypted on this computer. Teams use it through the app and never see it.",
+      "description": "Connect GitHub and other systems, and choose what each team may do with them.",
+      "edit": "Edit",
+      "editConnection": "Edit connection",
+      "history": "Recent activity",
+      "keepToken": "Leave blank to keep the saved token. Changing the address removes it.",
+      "level": "Access",
+      "levels": {
+        "change": "Read and make changes",
+        "manage": "Also merge, delete and release, asking you each time",
+        "read": "Read only"
+      },
+      "name": "Name",
+      "noHistory": "No team has used a connection yet.",
+      "noToken": "No token saved, so teams cannot use this connection.",
+      "outcomes": {
+        "done": "Done",
+        "failed": "Failed",
+        "refused": "Refused",
+        "started": "Started"
+      },
+      "remove": "Remove",
+      "removeHelp": "Its saved token and every team's access to it are deleted.",
+      "removeTitle": "Remove {{name}}?",
+      "repositories": "Repositories",
+      "repositoriesHelp": "One per line, as owner/name. owner/* means all of one owner's, * means everything the token can see.",
+      "sandboxOff": "Teams can't use these yet. Turn on the team sandbox by starting the app with AGENT_TEAMS_SANDBOX=1.",
+      "save": "Save",
+      "system": "System",
+      "team": "Team",
+      "teamAccess": "Team access",
+      "title": "Integrations",
+      "token": "Access token"
     },
     "notificationTriggers": {
       "add": {
@@ -3814,6 +3811,50 @@ export default interface Resources {
       "description": "Manage your app preferences",
       "loading": "Loading settings...",
       "title": "Settings"
+    },
+    "webUi": {
+      "cancel": "Cancel",
+      "change": "Change sign-in",
+      "description": "Manage this app from a web browser. Off unless you turn it on.",
+      "environment": "Set up by environment variables on this computer, so it cannot be changed here.",
+      "field": {
+        "allowedHosts": "Host names people will use (comma separated)",
+        "clientId": "Client ID",
+        "clientSecret": "Client secret (leave blank to keep)",
+        "groupFilter": "Group search filter",
+        "groupSearchBase": "Where to search for groups",
+        "groupsClaim": "Groups claim",
+        "groupsHeader": "Groups header",
+        "host": "Listen address",
+        "issuer": "Provider address (issuer)",
+        "localName": "New account: user name",
+        "localPassword": "New account: password (12 or more characters)",
+        "port": "Port",
+        "redirectUri": "Redirect address (ends in /login/oidc/callback)",
+        "secret": "Proxy secret (leave blank to keep)",
+        "secretHeader": "Secret header",
+        "url": "Directory address (ldaps://)",
+        "userDnTemplate": "User DN, with {user} for the name",
+        "userHeader": "User name header",
+        "usernameClaim": "User name claim"
+      },
+      "method": "How people sign in",
+      "methods": {
+        "ldap": "LDAP directory",
+        "local": "Accounts kept in this app (least preferred)",
+        "none": "No sign-in (this computer only)",
+        "oidc": "OAuth / OpenID Connect",
+        "proxy": "Reverse proxy"
+      },
+      "needRole": "Give at least one person or group a role, or nobody can sign in.",
+      "noneWarning": "Anyone using this computer, including programs and agents on it, can control the app.",
+      "roles": "Who gets which role",
+      "rolesHelp": "One per line. Roles: owner, operator, member, viewer.",
+      "running": "Open {{address}} in a browser.",
+      "setupDescription": "The web UI can control your teams, so choose how people prove who they are.",
+      "setupTitle": "Set up sign-in",
+      "title": "Web UI",
+      "turnOn": "Save and turn on"
     },
     "workspaceProfiles": {
       "actions": {
@@ -7617,12 +7658,12 @@ export default interface Resources {
     "toolApproval": {
       "after": "after",
       "allow": "Allow once",
+      "allowAll": "Always allow…",
       "allowAllConfirm": {
         "confirm": "Stop asking",
         "message": "Agents in “{{team}}” will run every tool without asking, including commands that change or delete files. This stays on until you turn it off in the approval settings.",
         "title": "Stop asking for this team?"
       },
-      "allowAll": "Always allow…",
       "autoActionIn": "Auto-{{action}} in {{time}}",
       "autoAllowAllTools": "Auto-allow all tools",
       "autoAllowFileEdits": "Auto-allow file edits (Edit, Write, NotebookEdit)",

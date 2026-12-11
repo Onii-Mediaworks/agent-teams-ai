@@ -45,14 +45,26 @@ export function pipelineFiles(directory: string, secrets: SecretBox) {
   const credentials = async (): Promise<Record<string, string>> =>
     JSON.parse((await readIfPresent(credentialsFile)) ?? '{}') as Record<string, string>;
 
+  const readSettings = async (): Promise<PipelineSettings> => {
+    const text = await readIfPresent(settingsFile);
+    return text === null ? EMPTY_SETTINGS : parseSettings(JSON.parse(text));
+  };
+  const writeSettings = (next: PipelineSettings): Promise<void> =>
+    replaceFile(settingsFile, `${JSON.stringify(next, null, 2)}\n`);
+
   return {
-    async settings(): Promise<PipelineSettings> {
-      const text = await readIfPresent(settingsFile);
-      return text === null ? EMPTY_SETTINGS : parseSettings(JSON.parse(text));
-    },
+    settings: readSettings,
     saveSettings(next: PipelineSettings): Promise<void> {
       const checked = parseSettings(next);
-      return inOrder(() => replaceFile(settingsFile, `${JSON.stringify(checked, null, 2)}\n`));
+      return inOrder(() => writeSettings(checked));
+    },
+    /** Reads and writes in one step, so two changes cannot overwrite each other. */
+    updateSettings(change: (current: PipelineSettings) => PipelineSettings): Promise<void> {
+      return inOrder(async () => writeSettings(parseSettings(change(await readSettings()))));
+    },
+    /** Which connections have a saved credential, without reading any. */
+    async credentialIds(): Promise<string[]> {
+      return Object.keys(await credentials());
     },
     async credential(connectionId: string): Promise<string | null> {
       const stored = (await credentials())[connectionId];

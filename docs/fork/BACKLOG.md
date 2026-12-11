@@ -80,7 +80,7 @@ notifications.
 
 | ID | Item | Size | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| INT-1 | Connections, credential storage, per-team grants, approvals and history | L | SEC-8 | in progress: grants, approval prompt, history and agent tools built; no settings screen yet |
+| INT-1 | Connections, credential storage, per-team grants, approvals and history | L | SEC-8 | in progress: grants, approval prompt, history, agent tools, drop-in connectors and the Integrations page built |
 | INT-2 | Full GitHub management, including Actions | L | INT-1 | in progress: repositories, issues, pull requests, CI runs and releases; access, secrets and settings not yet |
 | INT-3 | Generic connections: MCP, UTCP, OpenAPI, incoming and outgoing webhooks | L | INT-1 | todo |
 | INT-4 | Forgejo and Gitea, with their Actions and Woodpecker | M | INT-2 | todo |

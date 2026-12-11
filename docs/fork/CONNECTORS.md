@@ -4,6 +4,12 @@ A connector teaches the app about one kind of system. The app does the rest for
 it: keeping the credential, deciding what each team may do, asking a person
 before risky actions, and recording every call.
 
+## Connect a system
+
+In **Settings → Agents → Integrations**, add a connection with its access token,
+then give a team access to the repositories it should work on. Teams can only use
+connections while the team sandbox is on (see [SANDBOX.md](SANDBOX.md)).
+
 ## Add one without code
 
 Put a JSON file in the `pipeline/connectors` folder inside the app's data folder.

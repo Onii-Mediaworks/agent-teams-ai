@@ -47,3 +47,11 @@ export interface PipelineRecord {
   outcome: PipelineOutcome;
   detail?: string;
 }
+
+export {
+  DEV_PIPELINE_CHANNELS,
+  type DevPipelineApi,
+  type PipelineConnectionUpdate,
+  type PipelineConnectorInfo,
+  type PipelineManagementView,
+} from './management';

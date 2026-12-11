@@ -4,6 +4,7 @@ import { createApprovalHistoryBridge } from '@features/approval-history/preload'
 import { createCodexAccountBridge } from '@features/codex-account/preload';
 import { createCodexRuntimeInstallerBridge } from '@features/codex-runtime-installer/preload';
 import { createCustomTeamTemplatesBridge } from '@features/custom-team-templates/preload';
+import { createDevPipelineBridge } from '@features/dev-pipeline/preload';
 import { createDocumentPreviewBridge } from '@features/document-preview/preload';
 import { createExternalAgentConnectionBridge } from '@features/external-agent-connection/preload';
 import { createGatewayProviderBridge } from '@features/gateway-provider/preload';
@@ -534,6 +535,7 @@ const electronAPI: ElectronAPI = {
   ...createUserAttentionBridge(),
   ...createApprovalHistoryBridge(),
   webUiSettings: createWebUiSettingsBridge(),
+  devPipeline: createDevPipelineBridge(),
   ...createNotificationChannelsBridge(ipcRenderer),
   reviewFlow: createReviewFlowBridge(),
   teamGroupChats: createTeamGroupChatsBridge(),
