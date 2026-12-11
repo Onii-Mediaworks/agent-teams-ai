@@ -7,6 +7,10 @@
  *                [--log FILE] -- PROGRAM [ARGS...]
  *
  * Paths that do not exist are skipped. Without --net the network is open.
+ *
+ * To the program, what it may not read does not exist: tools search parent
+ * folders for their settings and carry on past a missing file, but stop on a
+ * refused one. Writing outside its folders is refused as such.
  */
 #define _GNU_SOURCE
 #include "sbx.h"
@@ -32,6 +36,20 @@ static void audit(void *context, const struct sbx_access *access, int result) {
     if (result != -EACCES && result != -EPERM) return;
     dprintf(log_fd, "team-sandbox: refused %s %s%s%s\n", access->op, access->asked,
             access->net_rule ? " by network rule: " : "", access->net_rule ? access->net_rule : "");
+}
+
+/* Answers a refused read or lookup with "no such file". It never allows anything. */
+static int hide(void *context, const struct sbx_access *access) {
+    (void) context;
+    if (access->rule_verdict == 0 || (access->need & SBX_WRITE)) return SBX_KEEP;
+    static const char *const lookups[] = {"open", "stat", "access", "readlink", "statfs", "chdir"};
+    for (size_t i = 0; i < sizeof(lookups) / sizeof(lookups[0]); i++) {
+        if (strcmp(access->op, lookups[i]) == 0) {
+            dprintf(log_fd, "team-sandbox: hid %s %s\n", access->op, access->asked);
+            return -ENOENT;
+        }
+    }
+    return SBX_KEEP;
 }
 
 static void die(const char *what, int error) {
@@ -99,6 +117,7 @@ int main(int argc, char **argv) {
     add_path(policy, helper, SBX_READ);
     add_path(policy, library, SBX_READ);
     sbx_policy_set_audit(policy, audit, NULL);
+    sbx_policy_set_decider(policy, hide, NULL);
 
     unsigned flags = SBX_LOCK_CONTAIN | SBX_LOCK_FAIL_CLOSED;
     if (filtered) {

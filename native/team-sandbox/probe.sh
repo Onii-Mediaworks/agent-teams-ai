@@ -86,18 +86,31 @@ cat >"$work/static.c" <<'EOF'
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 int main(int argc, char **argv) {
     if (argc != 3) return 2;
     if (strcmp(argv[1], "read") == 0) return open(argv[2], O_RDONLY) < 0 ? (perror("open"), 1) : 0;
     if (strcmp(argv[1], "mkdir") == 0) return mkdir(argv[2], 0700) != 0 ? (perror("mkdir"), 1) : (rmdir(argv[2]) != 0);
+    if (strcmp(argv[1], "run") == 0) {
+        int status = 0;
+        pid_t child = fork();
+        if (child == 0) {
+            execl("/bin/sh", "sh", "-c", argv[2], (char *) NULL);
+            _exit(127);
+        }
+        if (waitpid(child, &status, 0) != child) return 1;
+        return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+    }
     return 2;
 }
 EOF
 gcc -static -O2 -o "$work/project/static" "$work/static.c"
 works 'static program reads a project file' -- "$work/project/static" read readme.txt
 works 'static program creates a folder' -- "$work/project/static" mkdir static-dir
+works 'static program runs another program' -- "$work/project/static" run 'cat readme.txt >/dev/null'
 blocked 'static program cannot read outside' -- "$work/project/static" read "$work/secret/key"
+blocked 'nor can what it runs' -- "$work/project/static" run "cat '$work/secret/key'"
 
 echo '== Agent runtimes'
 for runtime in claude codex opencode; do

@@ -32,4 +32,15 @@ jobs:
       - name: Install the agent runtimes (no accounts, nothing is sent to a model)
         run: npm install --prefix "$RUNNER_TEMP/runtimes" --no-audit --no-fund @anthropic-ai/claude-code @openai/codex opencode-ai
       - name: Probe
-        run: bash native/team-sandbox/probe.sh build/team-sandbox/bin "$RUNNER_TEMP/runtimes"
+        run: |
+          sudo sysctl -qw kernel.core_pattern="$RUNNER_TEMP/core.%p"
+          ulimit -c unlimited
+          bash native/team-sandbox/probe.sh build/team-sandbox/bin "$RUNNER_TEMP/runtimes"
+      - name: Show where anything crashed
+        if: always()
+        run: |
+          shopt -s nullglob
+          for core in "$RUNNER_TEMP"/core.*; do
+            echo "== $core"
+            gdb -batch -ex bt -ex 'info sharedlibrary' "$(readlink -f "$(command -v node)")" "$core" 2>&1 | head -n 60
+          done
