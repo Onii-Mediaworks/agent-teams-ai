@@ -6,10 +6,11 @@
  * static files over HTTP.
  *
  * Environment variables:
- * - HOST: Bind address (default '0.0.0.0')
+ * - HOST: Bind address (default '127.0.0.1')
+ * - AGENT_TEAMS_SERVER_PASSWORD: required to listen on any other address
  * - PORT: Listen port (default 3456)
  * - CLAUDE_ROOT: Path to .claude directory (default ~/.claude)
- * - CORS_ORIGIN: CORS origin policy (default '*')
+ * - CORS_ORIGIN: other web origins allowed to call the API (default none)
  */
 
 // Note: Sentry is NOT imported here. @sentry/electron/main requires Electron
@@ -25,6 +26,7 @@ import {
 import { createInternalStorageFeature } from '@features/internal-storage/main';
 import { createNotificationChannelsFeature } from '@features/notification-channels/main';
 import { createRecentProjectsFeature } from '@features/recent-projects/main';
+import { configureServerAccess } from '@features/server-access/main';
 import { createWorkspaceTrustFeatures } from '@features/workspace-trust/main';
 import { createLogger } from '@shared/utils/logger';
 
@@ -55,7 +57,8 @@ const logger = createLogger('Standalone');
 // Configuration
 // =============================================================================
 
-const HOST = process.env.HOST ?? '0.0.0.0';
+// Throws rather than listen on the network without a password.
+const { host: HOST } = configureServerAccess();
 const PORT = parseInt(process.env.PORT ?? '3456', 10);
 const CLAUDE_ROOT = process.env.CLAUDE_ROOT;
 const APP_DATA_DIR = process.env.APP_DATA_DIR;

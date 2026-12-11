@@ -2,9 +2,11 @@
 # Agent Teams - Docker Compose
 #
 # Quick start:
-#   docker compose -f docker/docker-compose.yml up
+#   AGENT_TEAMS_SERVER_PASSWORD='<12+ characters>' \
+#     docker compose -f docker/docker-compose.yml up
 #
-# Then open http://localhost:3456 in your browser.
+# Then open http://localhost:3456 in your browser and enter that password
+# (any user name).
 #
 # Security note:
 #   The standalone server has zero outbound network calls — no telemetry,
@@ -18,7 +20,8 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
     ports:
-      - "3456:3456"
+      # This machine only. Put a TLS reverse proxy in front to reach it remotely.
+      - "127.0.0.1:3456:3456"
     volumes:
       - ${CLAUDE_DIR:-~/.claude}:/data/.claude:ro
       - agent-teams-app-data:/data/app-data
@@ -27,6 +30,7 @@ services:
       - CLAUDE_ROOT=/data/.claude
       - APP_DATA_DIR=/data/app-data
       - HOST=0.0.0.0
+      - AGENT_TEAMS_SERVER_PASSWORD=${AGENT_TEAMS_SERVER_PASSWORD:?set a password of at least 12 characters}
       - PORT=3456
     restart: unless-stopped
     # Uncomment for maximum network isolation (no outbound connections):
