@@ -1,2 +1,2 @@
-export { confineTeamRuntime } from './confineTeamRuntime';
 export type { ConfinedCommand, TeamSandboxHost } from './confineTeamRuntime';
+export { confineTeamRuntime } from './confineTeamRuntime';

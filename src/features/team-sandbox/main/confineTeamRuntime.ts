@@ -144,7 +144,10 @@ function appMcpServerDirs(file: string): string[] {
   } | null;
   const server = config?.mcpServers?.[APP_MCP_SERVER];
   if (!server) return [];
-  const parts: unknown[] = [server.command, ...(Array.isArray(server.args) ? server.args : [])];
+  const parts: unknown[] = [
+    server.command,
+    ...(Array.isArray(server.args) ? (server.args as unknown[]) : []),
+  ];
   return parts
     .filter((part): part is string => typeof part === 'string' && path.isAbsolute(part))
     .filter(isFile)
