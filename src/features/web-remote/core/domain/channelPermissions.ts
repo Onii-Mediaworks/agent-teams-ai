@@ -94,7 +94,13 @@ const APPROVE = new Set(['team:toolApprovalReadFile', 'team:toolApprovalRespond'
 const ADMIN = new Set(['team:deleteTeam', 'team:permanentlyDeleteTeam']);
 
 /** Running teams and handling their output. */
-const OPERATOR_NAMESPACES = ['member-work-sync:', 'organizations:', 'review:', 'schedule:', 'team:'];
+const OPERATOR_NAMESPACES = [
+  'member-work-sync:',
+  'organizations:',
+  'review:',
+  'schedule:',
+  'team:',
+];
 
 export function permissionFor(channel: string): Permission {
   if (ADMIN.has(channel)) return 'admin';

@@ -1,9 +1,11 @@
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 
+import { getAppDataPath } from '@main/utils/pathDecoder';
 import { resolveRendererEntry } from '@main/utils/rendererEntry';
 import { createLogger } from '@shared/utils/logger';
 import { app, ipcMain } from 'electron';
 
+import { WEB_UI_SETTINGS_CHANNELS, type WebUiSettingsUpdate } from '../../contracts/settings';
 import {
   createWebRemoteServer,
   type WebRemoteServer,
@@ -11,21 +13,22 @@ import {
 import { type CapturableIpcMain, IpcRegistry } from '../infrastructure/ipcRegistry';
 import { readWebRemoteConfig, type WebRemoteConfig } from '../infrastructure/webRemoteConfig';
 
+import { createWebUiController, type RunningServer } from './webUiController';
+
 const logger = createLogger('WebRemote');
 
 /**
- * Turns on the browser UI when it is configured, and does nothing otherwise.
+ * The browser UI, off until the owner turns it on in settings or by environment.
  * Must be called before the app registers any IPC handler.
  */
 export function installWebRemote(env: NodeJS.ProcessEnv = process.env): void {
-  let config: WebRemoteConfig | null;
+  let environment: WebRemoteConfig | null = null;
   try {
-    config = readWebRemoteConfig(env);
+    environment = readWebRemoteConfig(env);
   } catch (error) {
     logger.error('Web UI not started:', error instanceof Error ? error.message : String(error));
     return;
   }
-  if (!config) return;
 
   const registry = new IpcRegistry();
   registry.capture(ipcMain as unknown as CapturableIpcMain);
@@ -41,19 +44,36 @@ export function installWebRemote(env: NodeJS.ProcessEnv = process.env): void {
     };
   });
 
-  const start = async (settings: WebRemoteConfig): Promise<void> => {
-    await app.whenReady();
-    server = await createWebRemoteServer({
-      config: settings,
+  const start = async (config: WebRemoteConfig): Promise<RunningServer> => {
+    const created = await createWebRemoteServer({
+      config,
       registry,
       rendererDir: dirname(resolveRendererEntry(__dirname).filePath),
       log: (message) => logger.warn(message),
     });
-    const address = await server.app.listen({ host: settings.host, port: settings.port });
+    const address = await created.app.listen({ host: config.host, port: config.port });
+    server = created;
     logger.warn(`Web UI listening on ${address}`);
-    app.once('will-quit', () => void server?.app.close());
+    return {
+      address,
+      close: async () => {
+        if (server === created) server = null;
+        await created.app.close();
+      },
+    };
   };
-  void start(config).catch((error: unknown) => {
-    logger.error('Web UI failed to start:', error instanceof Error ? error.message : String(error));
+
+  const controller = createWebUiController({
+    settingsFile: () => join(getAppDataPath(), 'web-ui', 'settings.json'),
+    environment,
+    start,
+    log: (message) => logger.error(message),
   });
+  ipcMain.handle(WEB_UI_SETTINGS_CHANNELS.get, () => controller.view());
+  ipcMain.handle(WEB_UI_SETTINGS_CHANNELS.save, (_event, update: WebUiSettingsUpdate) =>
+    controller.save(update)
+  );
+
+  void app.whenReady().then(() => controller.apply());
+  app.once('will-quit', () => void controller.stop());
 }

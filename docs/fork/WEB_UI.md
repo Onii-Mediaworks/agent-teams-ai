@@ -1,9 +1,48 @@
 # Web UI
 
 Manage a running Agent Teams from a browser. The browser shows the same UI as the
-desktop app. It is **off unless you configure it**.
+desktop app. It is **off unless you turn it on**.
 
-## Turn it on
+## Turn it on in the app
+
+**Settings → Connection → Web UI.** Turning it on asks how people sign in:
+
+| Method | Notes |
+| --- | --- |
+| OAuth / OpenID Connect | Register this app with your provider. The redirect address is the web UI's public address followed by `/login/oidc/callback`. |
+| LDAP | Over `ldaps://`. The app binds as the person signing in. |
+| Reverse proxy | The proxy sends the user and group headers, plus a secret header only it knows, so a local program cannot pose as it. |
+| Accounts kept in the app | Least preferred. Passwords are stored as scrypt hashes. |
+| No sign-in | Only from this computer. Anything running on it can control the app. |
+
+## Roles
+
+| Role | May |
+| --- | --- |
+| `owner` | Everything, including settings and deleting teams |
+| `operator` | Run teams, review changes, answer approvals, take part |
+| `member` | See everything, work with tasks and messages |
+| `viewer` | See everything |
+
+Roles are given to user names or to groups. Someone with no role cannot sign in.
+
+Settings are saved in `web-ui/settings.json` in the app's data folder, which only
+your user can read. Two things are set only there: your own roles, and a role for
+anyone who signs in but matches nothing else.
+
+```json
+{
+  "roles": { "approver": ["view", "approve"] },
+  "assignments": { "fallback": "viewer" }
+}
+```
+
+Permissions are `view`, `work`, `approve`, `operate` and `admin`.
+
+## Turn it on by environment
+
+Environment variables take priority over the app's settings, and sign in with a
+single access token that has full control.
 
 Create an access token:
 
@@ -31,8 +70,8 @@ ssh -L 3470:127.0.0.1:3470 your-host
 ```
 
 A reverse proxy must terminate TLS, pass the original `Host` header through, not
-buffer `/web-remote/events`, and its public host name must be in
-`AGENT_TEAMS_WEB_UI_ALLOWED_HOSTS`. Publishing it is a deployment decision for
+buffer `/web-remote/events`, and its public host name must be in the allowed host
+names (in the app, or `AGENT_TEAMS_WEB_UI_ALLOWED_HOSTS`). Publishing it is a deployment decision for
 the owner; nothing here does it.
 
 ## What works remotely
@@ -46,12 +85,13 @@ installers, updates, SSH and window controls stay on the desktop. The list is in
 
 ## Limits
 
-- The desktop app must be running (its window may be minimized to the tray): events reach browsers
-  through what the app sends its own window.
-- One shared token, one role. Anyone signed in can do everything listed above,
-  including approving tool calls and launching teams. Named users and OIDC are
-  backlog items MGMT-5 and ORG-1.
-- Sessions end when the app restarts or after 12 hours idle.
+- The desktop app must be running (its window may be minimized to the tray):
+  events reach browsers through what the app sends its own window.
+- Roles apply to the whole app. Limiting someone to some teams or departments is
+  not possible yet.
+- Sessions end when the app restarts, when sign-in settings change, or after 12
+  hours idle. Removing someone from a directory or provider does not end a
+  session they already have.
 
 See [decision 0003](decisions/0003-web-ui.md) for the design.
 

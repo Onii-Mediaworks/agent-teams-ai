@@ -92,7 +92,8 @@ export function webUiProblem(settings: WebUiSettings): string | null {
     return 'Proxy sign-in needs a user header, a secret header and a secret of 16 or more characters.';
   }
   if (oidc) {
-    if (!oidc.clientId || !oidc.redirectUri) return 'OAuth needs a client ID and a redirect address.';
+    if (!oidc.clientId || !oidc.redirectUri)
+      return 'OAuth needs a client ID and a redirect address.';
     if (!isSecureUrl(oidc.issuer, 'https:')) return 'The OAuth issuer must be an https address.';
   }
   if (ldap) {

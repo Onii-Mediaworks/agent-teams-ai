@@ -181,7 +181,12 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     async (request, reply) => {
       const { code, state } = request.query;
       // The state must be the one this browser was given.
-      if (!signIn.oidc || !code || !state || readCookie(request.headers.cookie, OIDC_COOKIE) !== state) {
+      if (
+        !signIn.oidc ||
+        !code ||
+        !state ||
+        readCookie(request.headers.cookie, OIDC_COOKIE) !== state
+      ) {
         return sendLoginPage(reply, 401, 'That sign-in did not complete. Try again.');
       }
       try {

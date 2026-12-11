@@ -162,6 +162,7 @@ import type {
 import type { TerminalWorkspaceElectronApi } from '@features/terminal-workspace/contracts';
 import type { TokenUsageElectronApi } from '@features/token-usage/contracts';
 import type { UserAttentionApi } from '@features/user-attention/contracts';
+import type { WebUiSettingsApi } from '@features/web-remote/contracts';
 import type { WorkspaceTrustElectronApi } from '@features/workspace-trust/contracts';
 import type {
   ConversationGroup,
@@ -843,6 +844,7 @@ export interface ElectronAPI
     TokenUsageElectronApi,
     ProjectFolderElectronApi {
   teamGroupChats: TeamGroupChatsAPI;
+  webUiSettings: WebUiSettingsApi;
   customTeamTemplates: CustomTeamTemplatesApi;
   prMonitor: PrMonitorApi;
   reviewFlow: ReviewFlowElectronApi;

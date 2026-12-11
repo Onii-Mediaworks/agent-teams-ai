@@ -27,3 +27,19 @@ export interface WebRemoteEvent {
 }
 
 export { decodeWire, encodeWire } from './wire';
+export {
+  DEFAULT_WEB_UI_SETTINGS,
+  hasSignInMethod,
+  type LdapSettings,
+  type OidcSettings,
+  type ProxyAuthSettings,
+  type WebUiSettings,
+  webUiProblem,
+} from '../core/domain/authSettings';
+export { BUILT_IN_ROLES } from '../core/domain/roles';
+export {
+  WEB_UI_SETTINGS_CHANNELS,
+  type WebUiSettingsApi,
+  type WebUiSettingsUpdate,
+  type WebUiSettingsView,
+} from './settings';

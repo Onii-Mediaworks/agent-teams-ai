@@ -56,13 +56,13 @@ makes sense without any organization-specific design.
 | MGMT-2 | Extract team lifecycle and approvals behind transport-neutral application services | L | PERM-2 | todo |
 | MGMT-3 | Headless service mode with full team control | L | MGMT-2, SEC-3 | todo |
 | MGMT-4 | Browser UI parity: approvals, tasks, supervision, live updates | L | — | in review: [web UI](WEB_UI.md), needs the desktop app running |
-| MGMT-5 | OIDC login (Authentik) behind a reverse proxy | M | MGMT-3, SEC-8 | todo |
+| MGMT-5 | OIDC login (Authentik) behind a reverse proxy | M | MGMT-3, SEC-8 | in review: OpenID Connect, LDAP, proxy and local sign-in |
 
 ## P4: Organization and multi-user
 
 | ID | Item | Depends on | Status |
 | --- | --- | --- | --- |
-| ORG-1 | Human users, department membership, roles | SEC-8, MGMT-5 | todo |
+| ORG-1 | Human users, department membership, roles | SEC-8, MGMT-5 | in progress: users and configurable roles; department membership not started |
 | ORG-2 | Departments as enforced boundaries for messaging, tasks and resources | SEC-8 | todo |
 | ORG-3 | Human assignment and human-agent communication | ORG-1 | todo |
 | ORG-4 | Delegation, dissent and escalation records | ORG-1 | todo |

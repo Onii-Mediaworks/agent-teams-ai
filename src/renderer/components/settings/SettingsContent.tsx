@@ -9,6 +9,7 @@ import { ApprovalHistorySection } from '@features/approval-history/renderer';
 import { ExternalAgentConnectionSettings } from '@features/external-agent-connection/renderer';
 import { useAppTranslation } from '@features/localization/renderer';
 import { ReviewFlowSection } from '@features/review-flow/renderer';
+import { WebUiSection } from '@features/web-remote/renderer';
 import { api, isElectronMode } from '@renderer/api';
 import { useStore } from '@renderer/store';
 import { Loader2 } from 'lucide-react';
@@ -179,7 +180,12 @@ export const SettingsContent = ({
             />
           )}
 
-          {activeSection === 'connection' && <ConnectionSection />}
+          {activeSection === 'connection' && (
+            <>
+              <ConnectionSection />
+              <WebUiSection />
+            </>
+          )}
 
           {(hasVisitedProviders || activeSection === 'providers') && (
             <div

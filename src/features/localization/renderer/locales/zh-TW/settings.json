@@ -1249,5 +1249,49 @@
       "deleteKeepsHistory": "刪除設定檔不會從報表和預算中隱藏歷史用量來源。",
       "probeIsTest": "沒有獨立的連線測試：在成員列中探測隊友的 API 金鑰時就會檢查連線。"
     }
+  },
+  "webUi": {
+    "cancel": "Cancel",
+    "change": "Change sign-in",
+    "description": "Manage this app from a web browser. Off unless you turn it on.",
+    "environment": "Set up by environment variables on this computer, so it cannot be changed here.",
+    "field": {
+      "allowedHosts": "Host names people will use (comma separated)",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret (leave blank to keep)",
+      "groupFilter": "Group search filter",
+      "groupSearchBase": "Where to search for groups",
+      "groupsClaim": "Groups claim",
+      "groupsHeader": "Groups header",
+      "host": "Listen address",
+      "issuer": "Provider address (issuer)",
+      "localName": "New account: user name",
+      "localPassword": "New account: password (12 or more characters)",
+      "port": "Port",
+      "redirectUri": "Redirect address (ends in /login/oidc/callback)",
+      "secret": "Proxy secret (leave blank to keep)",
+      "secretHeader": "Secret header",
+      "url": "Directory address (ldaps://)",
+      "userDnTemplate": "User DN, with {user} for the name",
+      "userHeader": "User name header",
+      "usernameClaim": "User name claim"
+    },
+    "method": "How people sign in",
+    "methods": {
+      "ldap": "LDAP directory",
+      "local": "Accounts kept in this app (least preferred)",
+      "none": "No sign-in (this computer only)",
+      "oidc": "OAuth / OpenID Connect",
+      "proxy": "Reverse proxy"
+    },
+    "needRole": "Give at least one person or group a role, or nobody can sign in.",
+    "noneWarning": "Anyone using this computer, including programs and agents on it, can control the app.",
+    "roles": "Who gets which role",
+    "rolesHelp": "One per line. Roles: owner, operator, member, viewer.",
+    "running": "Open {{address}} in a browser.",
+    "setupDescription": "The web UI can control your teams, so choose how people prove who they are.",
+    "setupTitle": "Set up sign-in",
+    "title": "Web UI",
+    "turnOn": "Save and turn on"
   }
 }

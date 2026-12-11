@@ -26,9 +26,7 @@ describe('local accounts', () => {
     expect((await signIn.withPassword('ann', 'wrong-password')).status).toBe('denied');
     const result = await signIn.withPassword('ann', password);
     expect(result.status).toBe('ok');
-    const principal = signIn.principalFor(
-      cookie(result.status === 'ok' ? result.sessionId : '')
-    );
+    const principal = signIn.principalFor(cookie(result.status === 'ok' ? result.sessionId : ''));
     expect([...(principal?.permissions ?? [])]).toEqual(['view']);
   });
 

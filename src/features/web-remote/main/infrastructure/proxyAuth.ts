@@ -19,5 +19,11 @@ export function userFromProxy(
   const groups = settings.groupsHeader ? read(settings.groupsHeader) : '';
   // Authentik separates groups with "|", most other proxies with ",".
   const separator = groups.includes('|') ? '|' : ',';
-  return { name, groups: groups.split(separator).map((group) => group.trim()).filter(Boolean) };
+  return {
+    name,
+    groups: groups
+      .split(separator)
+      .map((group) => group.trim())
+      .filter(Boolean),
+  };
 }

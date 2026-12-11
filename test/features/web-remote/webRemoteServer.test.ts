@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { decodeWire, encodeWire } from '../../../src/features/web-remote/contracts';
+import { DEFAULT_WEB_UI_SETTINGS } from '../../../src/features/web-remote/core/domain/authSettings';
 import { isRemoteChannelAllowed } from '../../../src/features/web-remote/core/domain/channelPolicy';
 import {
   createWebRemoteServer,
@@ -132,6 +133,48 @@ describe('web remote server', () => {
       headers: { cookie: await signIn() },
     });
     expect(response.body).toContain('<script src="./web-remote-bridge.js"></script></head>');
+  });
+});
+
+describe('web remote roles', () => {
+  it('lets a viewer read but not act', async () => {
+    const rendererDir = await mkdtemp(join(tmpdir(), 'web-remote-'));
+    await writeFile(join(rendererDir, 'index.html'), '<html></html>');
+    const registry = new IpcRegistry();
+    const server = await createWebRemoteServer({
+      config: {
+        host: '127.0.0.1',
+        port: 0,
+        allowedHosts: [],
+        settings: {
+          ...DEFAULT_WEB_UI_SETTINGS,
+          proxy: {
+            userHeader: 'x-user',
+            groupsHeader: '',
+            secretHeader: 'x-secret',
+            secret: 'synthetic-proxy-secret',
+          },
+          assignments: { users: { vic: 'viewer' }, groups: {}, fallback: null },
+        },
+      },
+      registry,
+      rendererDir,
+      log: () => undefined,
+    });
+    const call = (channel: string) =>
+      server.app.inject({
+        method: 'POST',
+        url: '/web-remote/invoke',
+        headers: { ...CLIENT, 'x-user': 'vic', 'x-secret': 'synthetic-proxy-secret' },
+        payload: { channel, args: [] },
+      });
+
+    expect((await call('team:launch')).statusCode).toBe(403);
+    // Allowed through; there is simply no handler in this test.
+    expect((await call('team:list')).statusCode).toBe(200);
+
+    await server.app.close();
+    await rm(rendererDir, { recursive: true, force: true });
   });
 });
 
