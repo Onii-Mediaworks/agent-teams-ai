@@ -5,7 +5,7 @@ desktop app. It is **off unless you turn it on**.
 
 ## Turn it on in the app
 
-**Settings → General → Web UI** (at the bottom). Turning it on asks how people sign in:
+**Settings → Access → Web UI**. Turning it on asks how people sign in:
 
 | Method | Notes |
 | --- | --- |

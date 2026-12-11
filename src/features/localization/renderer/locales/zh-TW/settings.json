@@ -42,6 +42,12 @@
     "reviewFlow": {
       "description": "選擇 AI 審查後由誰做最終核准，可針對所有團隊或個別團隊設定。",
       "label": "審查流程"
+    },
+    "groups": {
+      "app": "應用程式",
+      "agents": "代理",
+      "access": "存取",
+      "system": "系統"
     }
   },
   "view": {

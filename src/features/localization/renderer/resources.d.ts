@@ -3794,6 +3794,12 @@ export default interface Resources {
         "description": "Core app preferences like theme, language, display density, and startup behavior.",
         "label": "General"
       },
+      "groups": {
+        "access": "Access",
+        "agents": "Agents",
+        "app": "App",
+        "system": "System"
+      },
       "infoAriaLabel": "What is {{label}}?",
       "notifications": {
         "description": "Control when and how you get notified about agent activity, task completions, and errors.",

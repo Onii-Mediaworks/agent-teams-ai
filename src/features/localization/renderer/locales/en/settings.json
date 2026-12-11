@@ -42,6 +42,12 @@
     "reviewFlow": {
       "label": "Review flow",
       "description": "Choose who gives final approval after AI review, for all teams or for individual ones."
+    },
+    "groups": {
+      "app": "App",
+      "agents": "Agents",
+      "access": "Access",
+      "system": "System"
     }
   },
   "view": {

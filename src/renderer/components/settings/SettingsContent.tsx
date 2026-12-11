@@ -168,8 +168,6 @@ export const SettingsContent = ({
             />
           )}
 
-          {activeSection === 'general' && <WebUiSection />}
-
           {activeSection === 'appearance' && (
             <AppearanceSection
               safeConfig={safeConfig}
@@ -242,6 +240,8 @@ export const SettingsContent = ({
           {activeSection === 'notifications' && <ApprovalHistorySection />}
 
           {activeSection === 'reviewFlow' && isElectronMode() && <ReviewFlowSection />}
+
+          {activeSection === 'remoteAccess' && <WebUiSection />}
 
           {activeSection === 'advanced' && (
             <AdvancedSection

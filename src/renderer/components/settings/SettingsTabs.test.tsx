@@ -54,6 +54,24 @@ describe('settings navigation', () => {
     expect(onSectionChange).toHaveBeenCalledWith('reviewFlow');
     act(() => root.unmount());
   });
+  it('groups the pages, with remote access under its own heading', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    act(() => root.render(<SettingsTabs activeSection="general" onSectionChange={vi.fn()} />));
+    const groups = [...host.querySelectorAll('[role="group"]')].map(
+      (group) => group.querySelector('p')?.textContent
+    );
+    expect(groups).toEqual([
+      'tabs.groups.app',
+      'tabs.groups.agents',
+      'tabs.groups.access',
+      'tabs.groups.system',
+    ]);
+    expect(host.querySelector('[data-testid="settings-nav-remoteAccess"]')).not.toBeNull();
+    act(() => root.unmount());
+  });
   it('keeps shared navigation available outside Electron', () => {
     vi.mocked(isElectronMode).mockReturnValue(false);
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -69,6 +87,7 @@ describe('settings navigation', () => {
     expect(labels).not.toContain('runtimeProvider.tabs.providers');
     expect(labels).not.toContain('general.externalAgentConnection.title');
     expect(labels).not.toContain('tabs.reviewFlow.label');
+    expect(labels).not.toContain('webUi.title');
     act(() => root.unmount());
   });
 });

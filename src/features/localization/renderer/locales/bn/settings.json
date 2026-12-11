@@ -38,6 +38,12 @@
     "gatewayProviders": {
       "description": "Manage gateway endpoints for per-teammate model access.",
       "label": "Gateway providers"
+    },
+    "groups": {
+      "app": "অ্যাপ",
+      "agents": "এজেন্ট",
+      "access": "অ্যাক্সেস",
+      "system": "সিস্টেম"
     }
   },
   "view": {
