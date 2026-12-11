@@ -141,6 +141,7 @@ function createSource() {
     clearPendingCrossTeamReplyExpectation: vi.fn(),
     respondToToolApproval: vi.fn(() => Promise.resolve()),
     updateToolApprovalSettings: vi.fn(),
+    listPendingToolApprovals: vi.fn(() => []),
   } satisfies Parameters<typeof bindTeamIpcHandlerApis>[0] &
     Parameters<typeof bindTeamHttpHandlerApis>[0] &
     TeamCrossTeamMessagingApi &
@@ -222,6 +223,7 @@ describe('bindTeamIpcHandlerApis', () => {
       'sendMessageToTeam',
     ]);
     expect(sortedKeys(api.toolApproval)).toEqual([
+      'listPendingToolApprovals',
       'respondToToolApproval',
       'updateToolApprovalSettings',
     ]);
