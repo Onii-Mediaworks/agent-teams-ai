@@ -10,7 +10,11 @@ export function newConnectionId(name: string, taken: readonly PipelineConnection
       .slice(0, 48) || 'connection';
   const used = new Set(taken.map((item) => item.id));
   let id = base;
-  for (let n = 2; used.has(id); n += 1) id = `${base}-${n}`;
+  let n = 1;
+  while (used.has(id)) {
+    n += 1;
+    id = `${base}-${n}`;
+  }
   return id;
 }
 
