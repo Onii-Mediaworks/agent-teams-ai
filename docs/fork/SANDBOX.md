@@ -15,6 +15,10 @@ They cannot read your home folder, other projects, other teams or the app's own
 data; change Claude settings, including the project's `.claude/settings*.json`
 and hooks; or reach local services such as D-Bus.
 
+A team can never change the sandbox's own programs, even when they are inside
+its project folder. That holds for every setting here, and will for any less
+restricted mode added later.
+
 If the sandbox is on and cannot be applied, the team does not start.
 
 ## Turning it on

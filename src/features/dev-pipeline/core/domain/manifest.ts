@@ -61,7 +61,7 @@ function param(value: unknown, name: string): ParamSpec {
   return {
     type,
     required: raw.required === true,
-    ...(choices ? { choices: choices as string[] } : {}),
+    ...(choices ? { choices } : {}),
   };
 }
 
