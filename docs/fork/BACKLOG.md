@@ -25,7 +25,7 @@ makes sense without any organization-specific design.
 
 | ID | Item | Size | Depends on | Upstreamable | Status |
 | --- | --- | --- | --- | --- | --- |
-| PERM-1 | `list pending approvals` from main; renderer rehydrates on load and team switch | S | — | yes | todo |
+| PERM-1 | Re-deliver pending approvals from main when the renderer loads | S | — | yes | done |
 | PERM-2 | Persist approval requests in SQLite with states pending, approved, denied, cancelled, expired, orphaned | M | PERM-1 | yes | todo |
 | PERM-3 | Reconcile on startup and runtime exit: a request whose run is gone becomes `orphaned`, never silently pending | M | PERM-2 | yes | todo |
 | PERM-4 | Persist per-team approval settings across launches; named profiles | M | — | yes | todo |
@@ -52,10 +52,10 @@ makes sense without any organization-specific design.
 
 | ID | Item | Size | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| MGMT-1 | Evaluate upstream's hosted-web work (issue 135, PR 252) before designing our own | S | — | todo |
+| MGMT-1 | Evaluate upstream's hosted-web work (issue 135, PR 252) before designing our own | S | — | done: not reusable, see [decision 0003](decisions/0003-web-ui.md) |
 | MGMT-2 | Extract team lifecycle and approvals behind transport-neutral application services | L | PERM-2 | todo |
 | MGMT-3 | Headless service mode with full team control | L | MGMT-2, SEC-3 | todo |
-| MGMT-4 | Browser UI parity: approvals, tasks, supervision, live updates | L | MGMT-3, PERM-8 | todo |
+| MGMT-4 | Browser UI parity: approvals, tasks, supervision, live updates | L | — | in review: [web UI](WEB_UI.md), needs the desktop app running |
 | MGMT-5 | OIDC login (Authentik) behind a reverse proxy | M | MGMT-3, SEC-8 | todo |
 
 ## P4: Organization and multi-user

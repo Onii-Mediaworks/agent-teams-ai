@@ -204,7 +204,7 @@ export default defineConfig({
       outDir: 'dist-electron/main',
       rollupOptions: {
         input: {
-          index: resolve(__dirname, 'src/main/index.ts'),
+          index: resolve(__dirname, 'src/main/entry.ts'),
           'team-fs-worker': resolve(__dirname, 'src/main/workers/team-fs-worker.ts'),
           'task-change-worker': resolve(__dirname, 'src/main/workers/task-change-worker.ts'),
           'team-data-worker': resolve(__dirname, 'src/main/workers/team-data-worker.ts'),
