@@ -14,11 +14,14 @@ echo 'hello' >"$work/project/readme.txt"
 
 node_root="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
 export HOME="$work/home" TMPDIR="$work/tmp"
+# Inherited ones point outside the sandbox.
+unset XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_RUNTIME_DIR
 export PATH="$tools/node_modules/.bin:$node_root/bin:/usr/bin:/bin"
 
 paths=(--ro /usr --ro /bin --ro /sbin --ro /lib --ro /lib64 --ro /etc --ro "$node_root" --ro "$tools"
   --ro /proc/meminfo --ro /proc/cpuinfo --ro /proc/stat --ro /proc/version --ro /proc/loadavg
-  --ro /proc/sys --ro /sys/fs/cgroup --ro /sys/devices/system/cpu
+  --ro /proc/sys --ro /proc/filesystems --ro /proc/mounts --ro /proc/version_signature
+  --ro /sys/fs/cgroup --ro /sys/devices/system/cpu --ro /sys/devices/system/node --ro /sys/kernel/mm
   --rw /dev/null --ro /dev/zero --ro /dev/urandom --ro /dev/random --rw /dev/shm
   --rw "$work/project" --rw "$work/home" --rw "$work/tmp")
 
@@ -131,10 +134,14 @@ for (let i = 0; i < 5000; i++) { fs.statSync(`bench/${i}`); fs.readFileSync(`ben
 fs.rmSync('bench', { recursive: true });
 EOF
 milliseconds() { local start; start=$(date +%s%N); "$@" >/dev/null 2>&1; echo $((($(date +%s%N) - start) / 1000000)); }
-plain=$(cd "$work/project" && milliseconds node bench.js)
-inside=$(milliseconds confined -- node bench.js)
-echo "5000 files written, read and removed: ${plain} ms outside, ${inside} ms inside"
-printf '\n5000 files written, read and removed: %s ms outside, %s ms inside.\n' "$plain" "$inside" >>"$summary"
+if output="$(confined -- node bench.js 2>&1)"; then
+  plain=$(cd "$work/project" && milliseconds node bench.js)
+  inside=$(milliseconds confined -- node bench.js)
+  echo "5000 files written, read and removed: ${plain} ms outside, ${inside} ms inside"
+  printf '\n5000 files written, read and removed: %s ms outside, %s ms inside.\n' "$plain" "$inside" >>"$summary"
+else
+  report 'file-heavy work' fail "$output"
+fi
 
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$summary" >>"$GITHUB_STEP_SUMMARY"
 rm -rf "$work"
