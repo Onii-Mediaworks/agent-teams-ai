@@ -79,3 +79,41 @@ describe('team sandbox policy', () => {
     expect(args.slice(-2)).toEqual(['--log', '/log']);
   });
 });
+
+describe('folders the operator adds', () => {
+  it('opens them, and protects agent settings inside writable ones', () => {
+    const { read, write, protect } = buildTeamSandboxPolicy({
+      ...input,
+      extraRead: ['/home/u/reference'],
+      extraWrite: ['/home/u/work/library', '/home/u/.claude/teams/beta'],
+    });
+    expect(reaches(read, '/home/u/reference/a.md')).toBe(true);
+    expect(reaches(write, '/home/u/work/library/a.ts')).toBe(true);
+    expect(reaches(write, '/home/u/.claude/teams/beta/inboxes/lead.json')).toBe(true);
+    expect(protect).toContain('/home/u/work/library/.claude/settings.json');
+  });
+
+  it.each([
+    '/',
+    '/home/u',
+    '/home/u/.claude',
+    '/home/u/.claude/settings.json',
+    '/home/u/.claude/hooks/mine',
+    '/home/u/.config/agent-teams/data',
+    '/opt/sandbox',
+  ])('never lets a team write %s', (folder) => {
+    expect(() =>
+      buildTeamSandboxPolicy({
+        ...input,
+        launcher: '/opt/sandbox/team-sandbox',
+        extraWrite: [folder],
+      })
+    ).toThrow(/cannot let a team write/);
+  });
+
+  it('never shows a team the app data', () => {
+    expect(() => buildTeamSandboxPolicy({ ...input, extraRead: ['/home/u'] })).toThrow(
+      /app's own data/
+    );
+  });
+});

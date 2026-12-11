@@ -32,9 +32,31 @@ Then start the app with:
 AGENT_TEAMS_SANDBOX=1 AGENT_TEAMS_SANDBOX_LAUNCHER="$PWD/build/team-sandbox/bin/team-sandbox" pnpm dev
 ```
 
-`AGENT_TEAMS_SANDBOX_READ` and `AGENT_TEAMS_SANDBOX_WRITE` add folders, separated
-by `:`. What was kept from a team is logged to `data/sandbox/<team>.log` in the
-app's data folder.
+What was kept from a team is logged to `data/sandbox/<team>.log` in the app's
+data folder.
+
+## Allowing more folders
+
+Create `data/sandbox/folders.json` in the app's data folder:
+
+```json
+{
+  "allTeams": { "read": ["~/reference"] },
+  "teams": {
+    "backend": { "read": ["/srv/datasets"], "write": ["~/work/shared-library"] }
+  }
+}
+```
+
+It is read each time a team starts, so restart the team, not the app. If the
+file has a mistake, teams do not start and the error says what to fix.
+
+Any folder can be added except ones that would let a team lift its own limits:
+the app's data, your Claude settings and hooks, and the sandbox program. That
+also rules out your whole home folder; add the folders inside it that you need.
+
+`AGENT_TEAMS_SANDBOX_READ` and `AGENT_TEAMS_SANDBOX_WRITE` still add folders to
+every team, separated by `:`.
 
 ## The local API
 
@@ -73,8 +95,8 @@ that is not HTTPS, including servers the team starts on this machine itself.
 - The app's MCP server over HTTP, where it is running, still accepts any local
   caller.
 - Teammates in tmux mode cannot reach a tmux server outside the sandbox.
-- Cross-team messages need another team's folder, which is not granted.
-- A project that is a Git worktree needs its main repository added to
-  `AGENT_TEAMS_SANDBOX_WRITE`.
-- The network is open. Filtering by destination works in the launcher but not
-  yet for statically linked programs such as Codex.
+- Cross-team messages need another team's folder, which is not granted unless
+  you add it.
+- A project that is a Git worktree needs its main repository added as a
+  writable folder.
+- Without a host list the network is open, including services on this machine.

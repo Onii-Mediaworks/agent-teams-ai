@@ -20,6 +20,8 @@ export interface TeamSandboxPolicyInput {
   launchFiles: readonly string[];
   extraRead: readonly string[];
   extraWrite: readonly string[];
+  /** The sandbox's own program: a team that could replace it would not be confined. */
+  launcher?: string;
 }
 
 export interface TeamSandboxPolicy {
@@ -105,6 +107,24 @@ export function buildTeamSandboxPolicy(input: TeamSandboxPolicyInput): TeamSandb
   }
 
   const claude = (...parts: string[]): string => path.join(input.claudeDir, ...parts);
+  const overlaps = (a: string, b: string): boolean => containsPath(a, b) || containsPath(b, a);
+
+  // Added folders can be anywhere, except where they would let a team lift its own limits.
+  const exposed = input.extraRead.find((dir) => overlaps(dir, input.appDataDir));
+  if (exposed) {
+    throw new Error(`The team sandbox cannot share ${exposed}: it includes the app's own data`);
+  }
+  const offLimits = [
+    input.appDataDir,
+    ...USER_CONFIG.map((name) => claude(name)),
+    ...(input.launcher ? [input.launcher] : []),
+  ];
+  const unsafe = input.extraWrite.find((dir) => offLimits.some((entry) => overlaps(dir, entry)));
+  if (unsafe) {
+    throw new Error(
+      `The team sandbox cannot let a team write ${unsafe}: it holds app data, Claude settings or the sandbox itself`
+    );
+  }
   const stateDirs = [
     claude('teams', input.teamName),
     claude('tasks', input.teamName),
@@ -130,7 +150,9 @@ export function buildTeamSandboxPolicy(input: TeamSandboxPolicyInput): TeamSandb
       path.join(input.homeDir, '.claude.json'),
       ...input.extraWrite,
     ]),
-    protect: PROJECT_PROTECTED.map((name) => path.join(project, name)),
+    protect: [project, ...input.extraWrite].flatMap((folder) =>
+      PROJECT_PROTECTED.map((name) => path.join(folder, name))
+    ),
     createDirs: stateDirs,
   };
 }

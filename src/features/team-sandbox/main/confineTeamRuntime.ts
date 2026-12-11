@@ -11,6 +11,7 @@ import {
 } from '@main/utils/pathDecoder';
 
 import { limitedNetwork } from '../core/domain/egressRules';
+import { foldersForTeam } from '../core/domain/folderSettings';
 import { buildTeamSandboxPolicy, toLauncherArgs } from '../core/domain/sandboxPolicy';
 
 import { issueTeamToken } from './apiCredentials';
@@ -26,6 +27,9 @@ import { ALLOW_HOSTS_ENV, egressProxyPort } from './egressProxy';
  *   AGENT_TEAMS_SANDBOX_READ=/a:/b        more folders teams may read
  *   AGENT_TEAMS_SANDBOX_WRITE=/c          more folders teams may write
  *   AGENT_TEAMS_SANDBOX_ALLOW_HOSTS=a,.b  the only hosts teams may reach
+ *
+ * Per-team folders are in `sandbox/folders.json` in the app's data folder,
+ * read at every launch.
  */
 const ENABLED = 'AGENT_TEAMS_SANDBOX';
 const LAUNCHER = 'AGENT_TEAMS_SANDBOX_LAUNCHER';
@@ -99,6 +103,9 @@ export function confineTeamRuntime(
   const binary = resolved(binaryPath);
   const launchFiles = FILE_FLAGS.flatMap((flag) => valuesOf(args, flag)).filter(isFile);
 
+  const logDir = path.join(getAppDataPath(), 'sandbox');
+  const added = configuredFolders(path.join(logDir, 'folders.json'), teamName);
+
   const policy = buildTeamSandboxPolicy({
     teamName,
     homeDir: resolved(getHomeDir()),
@@ -116,12 +123,12 @@ export function confineTeamRuntime(
       ...launchFiles.flatMap(appMcpServerDirs),
     ],
     launchFiles: [binary, ...launchFiles.map(resolved), ...resolvConf()],
-    extraRead: listFrom(host.env[EXTRA_READ]),
-    extraWrite: listFrom(host.env[EXTRA_WRITE]),
+    extraRead: [...listFrom(host.env[EXTRA_READ]), ...added.read].map(resolved),
+    extraWrite: [...listFrom(host.env[EXTRA_WRITE]), ...added.write].map(resolved),
+    launcher: resolved(launcher),
   });
 
   for (const dir of policy.createDirs) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const logDir = path.join(getAppDataPath(), 'sandbox');
   fs.mkdirSync(logDir, { recursive: true, mode: 0o700 });
 
   const confinedEnv: NodeJS.ProcessEnv = {
@@ -143,6 +150,21 @@ export function confineTeamRuntime(
     ],
     env: confinedEnv,
   };
+}
+
+function configuredFolders(file: string, teamName: string): { read: string[]; write: string[] } {
+  let text: string;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { read: [], write: [] };
+    throw error;
+  }
+  try {
+    return foldersForTeam(JSON.parse(text), teamName, getHomeDir());
+  } catch (error) {
+    throw new Error(`The team was not started: fix ${file}: ${(error as Error).message}`);
+  }
 }
 
 function valuesOf(args: readonly string[], flag: string): string[] {
