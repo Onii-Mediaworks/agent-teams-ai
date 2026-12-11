@@ -1,6 +1,8 @@
 export const WEB_REMOTE_ROUTES = {
   login: '/login',
   logout: '/logout',
+  oidc: '/login/oidc',
+  oidcCallback: '/login/oidc/callback',
   invoke: '/web-remote/invoke',
   send: '/web-remote/send',
   events: '/web-remote/events',

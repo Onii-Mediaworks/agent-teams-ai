@@ -18,12 +18,16 @@ import {
   type WebRemoteCall,
   type WebRemoteReply,
 } from '../../contracts';
+import { permissionFor } from '../../core/domain/channelPermissions';
 import { isRemoteChannelAllowed } from '../../core/domain/channelPolicy';
 
 import { createRemoteSender, type IpcRegistry } from './ipcRegistry';
-import { SESSION_COOKIE, SessionAuth } from './sessionAuth';
+import { continuePage, loginPage } from './loginPage';
+import { type LoginResult, readCookie, SESSION_COOKIE } from './sessionAuth';
+import { SignIn } from './signIn';
 import { LOOPBACK_HOSTS, type WebRemoteConfig } from './webRemoteConfig';
 
+import type { Principal } from '../../core/domain/roles';
 import type { ServerResponse } from 'node:http';
 
 /** Task attachments travel inside calls. */
@@ -42,26 +46,15 @@ export interface WebRemoteServerDeps {
   registry: IpcRegistry;
   rendererDir: string;
   log: (message: string) => void;
+  /** Replaced in tests. */
+  signIn?: SignIn;
 }
 
-function loginPage(message = ''): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in · Agent Teams</title>
-<style>
-body{font:16px system-ui,sans-serif;background:#121218;color:#e8e8ee;display:grid;place-items:center;min-height:100vh;margin:0}
-form{width:min(20rem,90vw);display:grid;gap:.75rem}
-input,button{font:inherit;padding:.7rem;border-radius:.5rem;border:1px solid #3a3a48;background:#1c1c26;color:inherit}
-button{background:#4f46e5;border:0;cursor:pointer}
-p{color:#f87171;margin:0;min-height:1.2em}
-</style></head><body>
-<form method="post" action="${WEB_REMOTE_ROUTES.login}">
-<h1>Agent Teams</h1><p>${message}</p>
-<label for="token">Access token</label>
-<input id="token" name="token" type="password" autocomplete="current-password" required autofocus>
-<button type="submit">Sign in</button>
-</form></body></html>`;
-}
+const SIGN_IN_PATHS = new Set<string>([
+  WEB_REMOTE_ROUTES.login,
+  WEB_REMOTE_ROUTES.oidc,
+  WEB_REMOTE_ROUTES.oidcCallback,
+]);
 
 function hostName(hostHeader: string | undefined): string | null {
   if (!hostHeader) return null;
@@ -87,13 +80,19 @@ function sessionCookie(request: FastifyRequest, value: string, maxAge?: number):
   return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict${secure}${age}`;
 }
 
-function sendLoginPage(reply: FastifyReply, status: number, message?: string): FastifyReply {
-  return reply.code(status).type('text/html; charset=utf-8').send(loginPage(message));
+const OIDC_COOKIE = 'agent_teams_oidc';
+
+function sendHtml(reply: FastifyReply, status: number, html: string): FastifyReply {
+  return reply.code(status).type('text/html; charset=utf-8').send(html);
 }
 
 export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<WebRemoteServer> {
   const { config, registry, rendererDir, log } = deps;
-  const auth = new SessionAuth(config.tokenHash);
+  const signIn = deps.signIn ?? new SignIn(config);
+  const auth = signIn.sessions;
+  const principals = new WeakMap<FastifyRequest, Principal>();
+  const sendLoginPage = (reply: FastifyReply, status: number, message?: string): FastifyReply =>
+    sendHtml(reply, status, loginPage(signIn.offers, message));
   const clients = new Map<string, Set<ServerResponse>>();
   const app = Fastify({ logger: false, bodyLimit: BODY_LIMIT_BYTES });
 
@@ -126,8 +125,13 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
       return reply.code(403).send({ error: 'Cross-origin request refused' });
     }
 
-    if (request.url.split('?', 1)[0] === WEB_REMOTE_ROUTES.login) return;
-    if (auth.accept(request.headers.cookie)) return;
+    const path = request.url.split('?', 1)[0];
+    if (SIGN_IN_PATHS.has(path)) return;
+    const principal = signIn.principalFor(request.headers);
+    if (principal) {
+      principals.set(request, principal);
+      return;
+    }
     if (request.method === 'GET' && request.headers.accept?.includes('text/html')) {
       return reply.redirect(WEB_REMOTE_ROUTES.login, 303);
     }
@@ -136,17 +140,64 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
 
   app.get(WEB_REMOTE_ROUTES.login, (_request, reply) => sendLoginPage(reply, 200));
 
-  app.post<{ Body: { token?: unknown } }>(WEB_REMOTE_ROUTES.login, (request, reply) => {
-    const result = auth.login(request.body?.token);
+  type LoginBody = { token?: unknown; username?: unknown; password?: unknown };
+  app.post<{ Body: LoginBody }>(WEB_REMOTE_ROUTES.login, async (request, reply) => {
+    const { token, username, password } = request.body ?? {};
+    let result: LoginResult;
+    try {
+      result =
+        typeof username === 'string' && typeof password === 'string'
+          ? await signIn.withPassword(username.trim(), password)
+          : auth.login(token);
+    } catch (error) {
+      log(`Web UI sign-in failed: ${error instanceof Error ? error.message : String(error)}`);
+      return sendLoginPage(reply, 502, 'Sign-in is not working right now.');
+    }
     if (result.status !== 'ok') {
       log(`Web UI sign-in ${result.status} from ${request.ip}`);
       return result.status === 'throttled'
         ? sendLoginPage(reply, 429, 'Too many attempts. Wait a minute.')
-        : sendLoginPage(reply, 401, 'That token is not correct.');
+        : sendLoginPage(reply, 401, 'That sign-in is not correct.');
     }
     log(`Web UI sign-in from ${request.ip}`);
     return reply.header('Set-Cookie', sessionCookie(request, result.sessionId)).redirect('/', 303);
   });
+
+  app.get(WEB_REMOTE_ROUTES.oidc, async (request, reply) => {
+    if (!signIn.oidc) return reply.code(404).send({ error: 'Not set up' });
+    try {
+      const { url, state } = await signIn.oidc.begin();
+      // Lax, because the provider sends the browser back from another site.
+      const cookie = `${OIDC_COOKIE}=${state}; Path=/login; HttpOnly; SameSite=Lax; Max-Age=600`;
+      return reply.header('Set-Cookie', cookie).redirect(url, 303);
+    } catch (error) {
+      log(`Web UI OAuth failed: ${error instanceof Error ? error.message : String(error)}`);
+      return sendLoginPage(reply, 502, 'The sign-in provider could not be reached.');
+    }
+  });
+
+  app.get<{ Querystring: { code?: string; state?: string } }>(
+    WEB_REMOTE_ROUTES.oidcCallback,
+    async (request, reply) => {
+      const { code, state } = request.query;
+      // The state must be the one this browser was given.
+      if (!signIn.oidc || !code || !state || readCookie(request.headers.cookie, OIDC_COOKIE) !== state) {
+        return sendLoginPage(reply, 401, 'That sign-in did not complete. Try again.');
+      }
+      try {
+        const result = signIn.admit(await signIn.oidc.finish(code, state));
+        if (result.status !== 'ok') {
+          return sendLoginPage(reply, 403, 'Your account has no role here.');
+        }
+        log(`Web UI OAuth sign-in from ${request.ip}`);
+        reply.header('Set-Cookie', sessionCookie(request, result.sessionId));
+        return sendHtml(reply, 200, continuePage());
+      } catch (error) {
+        log(`Web UI OAuth failed: ${error instanceof Error ? error.message : String(error)}`);
+        return sendLoginPage(reply, 401, 'That sign-in did not complete. Try again.');
+      }
+    }
+  );
 
   app.post(WEB_REMOTE_ROUTES.logout, (request, reply) => {
     auth.logout(request.headers.cookie);
@@ -172,6 +223,9 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
         ok: false,
         error: 'This action is only available in the desktop app.',
       };
+      void reply.code(403).send(refusal);
+    } else if (!principals.get(request)?.permissions.has(permissionFor(body.channel))) {
+      const refusal: WebRemoteReply = { ok: false, error: 'Your role does not allow this.' };
       void reply.code(403).send(refusal);
     } else {
       return { channel: body.channel, args, clientId };
@@ -204,6 +258,9 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
   app.get<{ Querystring: { client?: string } }>(WEB_REMOTE_ROUTES.events, (request, reply) => {
     const clientId = request.query.client ?? '';
     if (!CLIENT_ID.test(clientId)) return reply.code(400).send({ error: 'Missing client id' });
+    if (!principals.get(request)?.permissions.has('view')) {
+      return reply.code(403).send({ error: 'Your role does not allow this.' });
+    }
     reply.hijack();
     const response = reply.raw;
     response.writeHead(200, {
@@ -218,7 +275,7 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     response.write(': connected\n\n');
     const keepalive = setInterval(() => {
       // A signed-out or expired session stops receiving events.
-      if (auth.accept(request.headers.cookie)) response.write(': keepalive\n\n');
+      if (signIn.principalFor(request.headers)) response.write(': keepalive\n\n');
       else response.end();
     }, KEEPALIVE_MS);
     response.on('close', () => {

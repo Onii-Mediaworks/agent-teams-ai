@@ -1,6 +1,10 @@
+import type { WebUiSettings } from '../../core/domain/authSettings';
+
 export interface WebRemoteConfig {
   /** SHA-256 of the access token. The token itself is never stored by the app. */
-  tokenHash: Buffer;
+  tokenHash?: Buffer;
+  /** Sign-in and roles chosen in the app; absent when set up by environment. */
+  settings?: WebUiSettings;
   host: string;
   port: number;
   /** Host names the server answers to, besides loopback. */

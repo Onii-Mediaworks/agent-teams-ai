@@ -1,5 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
+import { OWNER, type Principal } from '../../core/domain/roles';
+
 const SESSION_TTL_MS = 12 * 60 * 60_000;
 const FAILURE_WINDOW_MS = 60_000;
 const MAX_FAILURES_PER_WINDOW = 10;
@@ -11,56 +13,76 @@ export type LoginResult =
   | { status: 'denied' }
   | { status: 'throttled' };
 
-/** Token login with in-memory sessions: restarting the app signs everyone out. */
+/** In-memory sessions: restarting the app signs everyone out. */
 export class SessionAuth {
-  private readonly sessions = new Map<string, number>();
+  private readonly sessions = new Map<string, { principal: Principal; expiresAt: number }>();
   private failures: number[] = [];
 
   constructor(
-    private readonly tokenHash: Buffer,
+    private readonly tokenHash: Buffer | null,
     private readonly now: () => number = Date.now
   ) {}
 
+  /** Sign in with the access token, which makes the caller the owner. */
   login(token: unknown): LoginResult {
-    const now = this.now();
-    this.failures = this.failures.filter((at) => now - at < FAILURE_WINDOW_MS);
-    if (this.failures.length >= MAX_FAILURES_PER_WINDOW) return { status: 'throttled' };
-
+    if (this.isThrottled()) return { status: 'throttled' };
     const given = createHash('sha256')
       .update(typeof token === 'string' ? token : '')
       .digest();
-    if (typeof token !== 'string' || !timingSafeEqual(given, this.tokenHash)) {
-      this.failures.push(now);
-      return { status: 'denied' };
+    if (!this.tokenHash || typeof token !== 'string' || !timingSafeEqual(given, this.tokenHash)) {
+      return this.fail();
     }
+    return this.start(OWNER('access token'));
+  }
+
+  isThrottled(): boolean {
+    const now = this.now();
+    this.failures = this.failures.filter((at) => now - at < FAILURE_WINDOW_MS);
+    return this.failures.length >= MAX_FAILURES_PER_WINDOW;
+  }
+
+  fail(): LoginResult {
+    this.failures.push(this.now());
+    return { status: 'denied' };
+  }
+
+  /** Takes back the failure counted for an attempt that turned out right. */
+  forgive(): void {
+    this.failures.pop();
+  }
+
+  start(principal: Principal): LoginResult {
     const sessionId = randomBytes(32).toString('base64url');
-    this.sessions.set(sessionId, now + SESSION_TTL_MS);
+    this.sessions.set(sessionId, { principal, expiresAt: this.now() + SESSION_TTL_MS });
     return { status: 'ok', sessionId };
   }
 
   /** True for a live session; use extends it. */
   accept(cookieHeader: string | undefined): boolean {
-    const sessionId = readSessionCookie(cookieHeader);
-    if (!sessionId) return false;
-    const expiresAt = this.sessions.get(sessionId);
-    if (expiresAt === undefined || expiresAt <= this.now()) {
-      this.sessions.delete(sessionId);
-      return false;
+    return this.principalOf(cookieHeader) !== null;
+  }
+
+  principalOf(cookieHeader: string | undefined): Principal | null {
+    const sessionId = readCookie(cookieHeader, SESSION_COOKIE);
+    const session = sessionId ? this.sessions.get(sessionId) : undefined;
+    if (!sessionId || !session || session.expiresAt <= this.now()) {
+      if (sessionId) this.sessions.delete(sessionId);
+      return null;
     }
-    this.sessions.set(sessionId, this.now() + SESSION_TTL_MS);
-    return true;
+    session.expiresAt = this.now() + SESSION_TTL_MS;
+    return session.principal;
   }
 
   logout(cookieHeader: string | undefined): void {
-    const sessionId = readSessionCookie(cookieHeader);
+    const sessionId = readCookie(cookieHeader, SESSION_COOKIE);
     if (sessionId) this.sessions.delete(sessionId);
   }
 }
 
-function readSessionCookie(cookieHeader: string | undefined): string | null {
+export function readCookie(cookieHeader: string | undefined, wanted: string): string | null {
   for (const part of cookieHeader?.split(';') ?? []) {
     const [name, value] = part.trim().split('=', 2);
-    if (name === SESSION_COOKIE && value) return value;
+    if (name === wanted && value) return value;
   }
   return null;
 }
