@@ -471,8 +471,9 @@ export class HttpAPIClient implements ElectronAPI {
 
   getDashboardRecentProjects = (): Promise<DashboardRecentProjectsPayload> =>
     this.get<DashboardRecentProjectsPayload>('/api/dashboard/recent-projects');
-
   getApprovalHistory = (): Promise<never> => Promise.reject(new Error('Desktop app only'));
+  getLeftoverRuns = this.getApprovalHistory;
+  stopLeftoverRun = this.getApprovalHistory;
   webUiSettings = { get: this.getApprovalHistory, save: this.getApprovalHistory };
   teamSandbox = { get: this.getApprovalHistory, set: this.getApprovalHistory };
   devPipeline = {
@@ -482,7 +483,6 @@ export class HttpAPIClient implements ElectronAPI {
     saveGrant: this.getApprovalHistory,
     removeGrant: this.getApprovalHistory,
   };
-
   getUserAttentionSnapshot = (teamName?: string): Promise<AttentionSnapshot> =>
     this.get(
       USER_ATTENTION_HTTP_ROUTE + (teamName ? '?teamName=' + encodeURIComponent(teamName) : ''),
