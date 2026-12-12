@@ -162,6 +162,7 @@ import type {
   TeamReadRecoveryApi,
 } from '@features/team-read-recovery/contracts';
 import type { TeamSandboxApi } from '@features/team-sandbox/contracts';
+import type { TeamSetupApi } from '@features/team-setup/contracts';
 import type { TerminalWorkspaceElectronApi } from '@features/terminal-workspace/contracts';
 import type { TokenUsageElectronApi } from '@features/token-usage/contracts';
 import type { UserAttentionApi } from '@features/user-attention/contracts';
@@ -844,6 +845,7 @@ export interface ElectronAPI
     UserAttentionApi,
     ApprovalHistoryApi,
     LeftoverRunsApi,
+    TeamSetupApi,
     CodexAccountElectronApi,
     TokenUsageElectronApi,
     ProjectFolderElectronApi {

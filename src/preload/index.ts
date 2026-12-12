@@ -27,6 +27,7 @@ import {
 import { createTeamMemberSettingsBridge } from '@features/team-provisioning/preload';
 import { createTeamReadRecoveryBridge } from '@features/team-read-recovery/preload';
 import { createTeamSandboxBridge } from '@features/team-sandbox/preload';
+import { createTeamSetupBridge } from '@features/team-setup/preload';
 import { createTerminalWorkspaceBridge } from '@features/terminal-workspace/preload';
 import { createTmuxInstallerBridge } from '@features/tmux-installer/preload';
 import { createTokenUsageBridge } from '@features/token-usage/preload';
@@ -537,6 +538,7 @@ const electronAPI: ElectronAPI = {
   ...createUserAttentionBridge(),
   ...createApprovalHistoryBridge(),
   ...createLeftoverRunsBridge(),
+  ...createTeamSetupBridge(),
   webUiSettings: createWebUiSettingsBridge(),
   devPipeline: createDevPipelineBridge(),
   teamSandbox: createTeamSandboxBridge(),

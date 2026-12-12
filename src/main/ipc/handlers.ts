@@ -18,6 +18,7 @@ import { join } from 'node:path';
 
 import { registerApprovalHistoryIpc } from '@features/approval-history/main';
 import { registerLeftoverRunsIpc } from '@features/leftover-runs/main';
+import { registerTeamSetupIpc } from '@features/team-setup/main';
 import { isProcessAliveBySignalZero } from '@main/services/team/LeftoverRuntimeScan';
 import { readPersistedLaunchRuntimePidsSync } from '@main/services/team/TeamLaunchStateStore';
 import { getAppDataPath } from '@main/utils/pathDecoder';
@@ -224,6 +225,7 @@ export function initializeIpcHandlers(
   );
   initializeContextHandlers(registry, contextCallbacks.rewire, contextCallbacks.changeContext);
   registerApprovalHistoryIpc(ipcMain, toolApprovalLedger);
+  registerTeamSetupIpc(ipcMain);
   registerLeftoverRunsIpc(ipcMain, {
     listTeamNames: async () =>
       (await teamDataService.listTeams()).filter((team) => !team.deletedAt).map((t) => t.teamName),
