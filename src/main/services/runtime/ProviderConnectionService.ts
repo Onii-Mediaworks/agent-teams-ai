@@ -707,6 +707,10 @@ export class ProviderConnectionService {
       }
 
       if (authMode !== 'api_key') {
+        // A key inherited from the shell must not turn a subscription launch into paid
+        // usage (REL-4). Only API key mode, or an explicit compatible endpoint above,
+        // may use one.
+        delete env.ANTHROPIC_API_KEY;
         return env;
       }
 

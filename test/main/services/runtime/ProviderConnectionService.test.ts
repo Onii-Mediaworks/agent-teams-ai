@@ -341,6 +341,33 @@ describe('ProviderConnectionService', () => {
     }
   );
 
+  it('drops an Anthropic API key inherited from the shell unless API key mode is chosen (REL-4)', async () => {
+    const { ProviderConnectionService } =
+      await import('@main/services/runtime/ProviderConnectionService');
+
+    for (const mode of ['auto', 'oauth'] as const) {
+      const service = new ProviderConnectionService(
+        { lookupPreferred: vi.fn().mockResolvedValue(null) } as never,
+        { getConfig: () => createConfig(mode) } as never
+      );
+      const result = await service.applyConfiguredConnectionEnv(
+        { ANTHROPIC_API_KEY: 'sk-ant-from-shell' },
+        'anthropic'
+      );
+      expect(result.ANTHROPIC_API_KEY).toBeUndefined();
+    }
+
+    const apiKeyService = new ProviderConnectionService(
+      { lookupPreferred: vi.fn().mockResolvedValue(null) } as never,
+      { getConfig: () => createConfig('api_key') } as never
+    );
+    const chosen = await apiKeyService.applyConfiguredConnectionEnv(
+      { ANTHROPIC_API_KEY: 'sk-ant-from-shell' },
+      'anthropic'
+    );
+    expect(chosen.ANTHROPIC_API_KEY).toBe('sk-ant-from-shell');
+  });
+
   it('does not replace Anthropic-compatible bearer token env with stored API key mode credentials', async () => {
     const lookupPreferred = vi.fn().mockResolvedValue({
       envVarName: 'ANTHROPIC_API_KEY',
