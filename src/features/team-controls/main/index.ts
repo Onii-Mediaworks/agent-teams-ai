@@ -8,7 +8,7 @@ import {
   TEAM_CONTROLS_STOP_CHANNEL,
 } from '../contracts';
 
-import { type TeamControlsPorts,TeamControlsService } from './TeamControlsService';
+import { type TeamControlsPorts, TeamControlsService } from './TeamControlsService';
 import { TeamControlsStore } from './TeamControlsStore';
 
 import type { IpcMain } from 'electron';

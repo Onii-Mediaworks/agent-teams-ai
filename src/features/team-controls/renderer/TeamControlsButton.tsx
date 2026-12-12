@@ -27,7 +27,11 @@ export function TeamControlsButton({
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<TeamControlsStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const available = typeof api.getTeamControls === 'function';
+  // Looked up after mount: the browser client has no controls and resolving the api during render is not safe.
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    setAvailable(typeof api.getTeamControls === 'function');
+  }, []);
 
   const refresh = useCallback(async () => {
     if (!api.getTeamControls) return;
