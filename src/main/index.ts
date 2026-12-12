@@ -13,6 +13,7 @@ import './sentryBootstrap';
 import { composeGatewayProviderRuntime } from '@main/services/gateway/composeGatewayProviderRuntime';
 import type { createGatewayLaunchRuntime } from '@main/services/gateway/createGatewayLaunchRuntime';
 import { cleanupOrphanedDeterministicBootstrapSpecs } from '@main/services/team/provisioning/TeamProvisioningBootstrapSpec';
+import { scanTeamAtStartup } from '@main/services/team/LeftoverRuntimeScan';
 
 import {
   createDesktopTeamGroupChats,
@@ -3294,8 +3295,7 @@ function runPostRendererStartupTasks(): void {
           STARTUP_RECOVERY_CONCURRENCY,
           async (teamName) => {
             // ~/.claude/teams is shared with other app profiles and native sessions.
-            if (!(await teamProvisioningService.isTeamManagedByThisProfile(teamName))) return;
-            await teamProvisioningService.scanOpenCodePromptDeliveryWatchdog(teamName);
+            await scanTeamAtStartup(teamProvisioningService, teamName, (m) => logger.warn(m));
           }
         );
       })
