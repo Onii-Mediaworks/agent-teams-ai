@@ -221,6 +221,7 @@ describe('HTTP team route parsers', () => {
       teamName: 'new-team',
       projectContextMode: 'per_project',
       members: [],
+      skipPermissions: false,
     });
 
     expectBadRequest(
