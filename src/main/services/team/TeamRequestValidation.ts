@@ -3,10 +3,7 @@ import {
   validateTeammateName,
   validateTeamName,
 } from '@main/services/team/TeamIdentifierValidation';
-import {
-  findOptionMissingValue,
-  findProtectedUserFlags,
-} from '@shared/utils/cliArgsParser';
+import { findOptionMissingValue, findProtectedUserFlags } from '@shared/utils/cliArgsParser';
 import {
   formatEffortLevelListForProvider,
   isTeamEffortLevelForProvider,
@@ -361,9 +358,8 @@ export function parseLaunchRequest(
     ...(clearContext !== undefined && {
       clearContext,
     }),
-    ...(skipPermissions !== undefined && {
-      skipPermissions,
-    }),
+    // An omitted value means manual approval, never "skip permissions" (SEC-5).
+    skipPermissions: skipPermissions ?? false,
     ...(worktree && {
       worktree,
     }),
@@ -427,7 +423,7 @@ export function parseCreateTeamRequest(body: unknown): TeamCreateConfigRequest {
       ? { syncModelsWithLead: payload.syncModelsWithLead as boolean }
       : {}),
     ...(limitContext !== undefined ? { limitContext } : {}),
-    ...(skipPermissions !== undefined ? { skipPermissions } : {}),
+    skipPermissions: skipPermissions ?? false,
     ...(worktree ? { worktree } : {}),
     ...(extraCliArgs ? { extraCliArgs } : {}),
   };
@@ -557,12 +553,13 @@ export function parseDraftLaunchCreateRequest(
       providerChangedFromSaved ? undefined : savedRequest.limitContext,
       'limitContext'
     ),
-    skipPermissions: pickOptionalBoolean(
-      payload,
-      'skipPermissions',
-      savedRequest.skipPermissions,
-      'skipPermissions'
-    ),
+    skipPermissions:
+      pickOptionalBoolean(
+        payload,
+        'skipPermissions',
+        savedRequest.skipPermissions,
+        'skipPermissions'
+      ) ?? false,
     worktree: pickOptionalString(payload, 'worktree', savedRequest.worktree, 'worktree'),
     allowExperimentalLocalModels: pickOptionalBoolean(
       payload,

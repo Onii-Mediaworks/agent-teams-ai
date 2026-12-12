@@ -237,7 +237,8 @@ export class ScheduledTaskExecutor {
     args.push(...providerArgs);
     args.push(...buildProviderFastModeArgs(config));
 
-    if (config.skipPermissions !== false) {
+    // Only an explicit opt-in skips permission prompts (SEC-5).
+    if (config.skipPermissions === true) {
       args.push('--dangerously-skip-permissions');
     }
 

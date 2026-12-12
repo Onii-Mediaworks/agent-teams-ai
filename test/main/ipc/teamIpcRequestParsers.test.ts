@@ -21,13 +21,13 @@ describe('parseTeamProvisioningBooleanOptions', () => {
     });
   });
 
-  it('keeps omitted options undefined', () => {
+  it('keeps omitted options undefined, except permissions which default to manual', () => {
     expect(parseTeamProvisioningBooleanOptions({})).toEqual({
       valid: true,
       value: {
         allowExperimentalLocalModels: undefined,
         limitContext: undefined,
-        skipPermissions: undefined,
+        skipPermissions: false,
         syncModelsWithLead: undefined,
       },
     });

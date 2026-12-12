@@ -319,6 +319,28 @@ describe('ProviderConnectionService', () => {
     expect(result.ANTHROPIC_AUTH_TOKEN).toBeUndefined();
   });
 
+  it.each(['auto', 'oauth'] as const)(
+    'never injects a stored Anthropic API key in %s mode (REL-4: no silent switch to a paid key)',
+    async (mode) => {
+      const lookupPreferred = vi.fn().mockResolvedValue({
+        envVarName: 'ANTHROPIC_API_KEY',
+        value: 'stored-key',
+      });
+      const { ProviderConnectionService } =
+        await import('@main/services/runtime/ProviderConnectionService');
+
+      const service = new ProviderConnectionService(
+        { lookupPreferred } as never,
+        { getConfig: () => createConfig(mode) } as never
+      );
+
+      const result = await service.applyConfiguredConnectionEnv({}, 'anthropic');
+
+      expect(result.ANTHROPIC_API_KEY).toBeUndefined();
+      expect(result.ANTHROPIC_AUTH_TOKEN).toBeUndefined();
+    }
+  );
+
   it('does not replace Anthropic-compatible bearer token env with stored API key mode credentials', async () => {
     const lookupPreferred = vi.fn().mockResolvedValue({
       envVarName: 'ANTHROPIC_API_KEY',

@@ -377,8 +377,8 @@ describe('ScheduledTaskExecutor', () => {
     expect(args).toContain('--max-turns');
     expect(args).toContain('50');
     expect(args).toContain('--no-session-persistence');
-    // skipPermissions defaults to true (undefined !== false)
-    expect(args).toContain('--dangerously-skip-permissions');
+    // An omitted skipPermissions means manual approval (SEC-5)
+    expect(args).not.toContain('--dangerously-skip-permissions');
 
     proc.emit('close', 0);
   });
@@ -611,6 +611,24 @@ describe('ScheduledTaskExecutor', () => {
       'service_tier="fast"',
       'features.fast_mode=true',
     ]);
+
+    proc.emit('close', 0);
+  });
+
+  it('includes --dangerously-skip-permissions only when skipPermissions is true', async () => {
+    const proc = createMockProcess();
+    mockSpawnCli.mockReturnValue(proc);
+
+    const executor = new ScheduledTaskExecutor();
+    void executor.execute(
+      makeRequest({
+        config: { cwd: '/tmp/project', prompt: 'do it', skipPermissions: true },
+      })
+    );
+    await flushAsync();
+
+    const args = mockSpawnCli.mock.calls[0][1] as string[];
+    expect(args).toContain('--dangerously-skip-permissions');
 
     proc.emit('close', 0);
   });

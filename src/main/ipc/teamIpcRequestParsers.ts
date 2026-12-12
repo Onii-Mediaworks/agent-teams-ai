@@ -151,5 +151,7 @@ export function parseTeamProvisioningBooleanOptions(
     if (!parsed.valid) return parsed;
     options[fieldName] = parsed.value;
   }
+  // An omitted value means manual approval, never "skip permissions" (SEC-5).
+  options.skipPermissions ??= false;
   return { valid: true, value: options };
 }

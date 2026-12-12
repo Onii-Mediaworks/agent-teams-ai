@@ -12,7 +12,7 @@ makes sense without any organization-specific design.
 | SEC-2 | HTTP/MCP launches and creates cannot disable approvals or widen permissions unless the operator opts in | S | — | partly | done |
 | SEC-3 | Authenticate the HTTP API; give the app, each runtime, and each human a distinct credential | L | ADR 0002 | partly | in progress: team and operator credentials while the sandbox is on; per-human not started |
 | SEC-4 | Standalone server: default to loopback, require auth before binding elsewhere | S | SEC-3 for the auth half | yes | done |
-| SEC-5 | Default launches to manual approval (today an omitted flag means "skip permissions"), including scheduled tasks | S | PERM-2 so teams do not stall invisibly | no | todo |
+| SEC-5 | Default launches to manual approval (today an omitted flag means "skip permissions"), including scheduled tasks | S | PERM-2 so teams do not stall invisibly | no | done: an omitted flag now means manual approval on the IPC, HTTP and scheduled paths; only an explicit true skips prompts |
 | SEC-6 | Run each team in an OS sandbox: scoped filesystem, no application data, scoped credentials, egress limits | L | — | partly | in progress: opt-in, needs a real agent trial ([sandbox](SANDBOX.md)) |
 | SEC-7 | Protect permission state from agents: `team.meta.json`, `.claude/settings*.json`, inbox-borne `permission_response` | M | SEC-6 | partly | in progress: settings and hooks are read-only in the sandbox; team metadata and inboxes are not yet |
 | SEC-8 | Authorization model: organization, department, team, agent, task, resource; deny by default; higher scopes cannot be widened from below | L | SEC-3 | no | todo |
@@ -41,10 +41,10 @@ makes sense without any organization-specific design.
 | --- | --- | --- | --- | --- | --- |
 | REL-1 | Make the hardcoded 8 s timeouts configurable and raise the cold-start default | S | — | yes | done: provider startup checks |
 | REL-2 | Surface preflight and bridge failures in the UI with a failure class (network, auth, quota, config, defect) | M | — | yes | done: launch and create dialogs show the class, what to do and whether retrying helps, above the specific hint (`FailureClass`, `ProvisioningFailureNote.tsx`) |
-| REL-3 | Review and enable existing runtime recovery (retry, backoff) by default where safe | S | — | no | todo |
-| REL-4 | Verify no path falls back to a different or paid provider; add a regression test | M | — | yes | todo |
+| REL-3 | Review and enable existing runtime recovery (retry, backoff) by default where safe | S | — | no | done: on by default for new installs; existing configs deliberately keep their saved choice (changing that is the owner's call) |
+| REL-4 | Verify no path falls back to a different or paid provider; add a regression test | M | — | yes | in progress: Codex fix and a test that a stored Anthropic key is never used outside API key mode; an API key already in the shell environment is still passed through on purpose |
 | REL-5 | "Blocked" is a visible member state distinct from "active" for every runtime | M | PERM-2 | yes | done: member cards show blocked (needs your approval, sign-in needed, usage limit reached, needs setup); connection problems and retries in progress are not blocks. OpenCode requests still arrive late until PERM-6 |
-| REL-6 | Orphaned session and process reconciliation after crash | M | — | yes | todo |
+| REL-6 | Orphaned session and process reconciliation after crash | M | — | yes | in progress: stale OpenCode hosts are reaped at startup; native Claude runs after a crash still need a check |
 | REL-7 | Investigate context exhaustion and session renewal | M | — | — | todo |
 | REL-8 | Enforce `blockedBy` on task start and completion (upstream issue 618) | S | — | yes | done upstream (`assertDependenciesResolved`) |
 
