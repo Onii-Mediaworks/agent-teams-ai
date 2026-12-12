@@ -122,6 +122,7 @@ describe('HTTP team route parsers', () => {
       teamName: 'demo-team',
       cwd: '/Users/test/project',
       providerId: 'anthropic',
+      skipPermissions: false,
     });
 
     expectBadRequest(
@@ -195,6 +196,7 @@ describe('HTTP team route parsers', () => {
       model: 'gpt-5.2',
       fastMode: 'on',
       limitContext: false,
+      skipPermissions: false,
     });
 
     expect(parseCreateTeamRequest({ teamName: 'new-team', projectContextMode: 'shared' })).toMatchObject({
