@@ -11,6 +11,7 @@ import type { IpcMain } from 'electron';
 
 export type { LeftoverRunsPorts } from './LeftoverRunsService';
 export { LeftoverRunsService } from './LeftoverRunsService';
+export { readProcessCommand } from './readProcessCommand';
 
 export function registerLeftoverRunsIpc(
   ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>,

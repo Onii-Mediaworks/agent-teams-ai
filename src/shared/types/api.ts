@@ -153,6 +153,7 @@ import type { ProjectFolderElectronApi } from '@features/project-folder/contract
 import type { RecentProjectsElectronApi } from '@features/recent-projects/contracts';
 import type { ReviewFlowElectronApi } from '@features/review-flow/contracts';
 import type { RuntimeProviderManagementApi } from '@features/runtime-provider-management/contracts';
+import type { TeamControlsApi } from '@features/team-controls/contracts';
 import type { TeamGroupChatsAPI } from '@features/team-group-chats/contracts';
 import type { TeamImportApi } from '@features/team-import/contracts';
 import type { TeamProjectContextViewApi } from '@features/team-project-context/contracts';
@@ -846,6 +847,7 @@ export interface ElectronAPI
     ApprovalHistoryApi,
     LeftoverRunsApi,
     TeamSetupApi,
+    TeamControlsApi,
     CodexAccountElectronApi,
     TokenUsageElectronApi,
     ProjectFolderElectronApi {

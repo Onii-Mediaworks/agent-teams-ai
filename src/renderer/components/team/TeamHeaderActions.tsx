@@ -1,5 +1,6 @@
 import { ApprovalModeControl } from '@features/approval-modes/renderer';
 import { useAppTranslation } from '@features/localization/renderer';
+import { TeamControlsButton } from '@features/team-controls/renderer';
 import { SandboxModeButton } from '@features/team-sandbox/renderer';
 import { Button } from '@renderer/components/ui/button';
 import {
@@ -140,6 +141,7 @@ export const TeamHeaderMenu = ({
 
   return (
     <>
+      <TeamControlsButton teamName={teamName} />
       <ApprovalModeControl teamName={teamName} />
       <SandboxModeButton teamName={teamName} />
       <DropdownMenu modal={false}>

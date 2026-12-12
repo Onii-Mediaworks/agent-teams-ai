@@ -18,6 +18,7 @@ import { createProjectFolderBridge } from '@features/project-folder/preload';
 import { createRecentProjectsBridge } from '@features/recent-projects/preload';
 import { createReviewFlowBridge } from '@features/review-flow/preload';
 import { createRuntimeProviderManagementBridge } from '@features/runtime-provider-management/preload';
+import { createTeamControlsBridge } from '@features/team-controls/preload';
 import { createTeamGroupChatsBridge } from '@features/team-group-chats/preload';
 import { createTeamImportBridge } from '@features/team-import/preload';
 import {
@@ -539,6 +540,7 @@ const electronAPI: ElectronAPI = {
   ...createApprovalHistoryBridge(),
   ...createLeftoverRunsBridge(),
   ...createTeamSetupBridge(),
+  ...createTeamControlsBridge(),
   webUiSettings: createWebUiSettingsBridge(),
   devPipeline: createDevPipelineBridge(),
   teamSandbox: createTeamSandboxBridge(),
