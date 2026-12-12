@@ -44,7 +44,7 @@ makes sense without any organization-specific design.
 | REL-3 | Review and enable existing runtime recovery (retry, backoff) by default where safe | S | — | no | done: on by default for new installs; existing configs deliberately keep their saved choice (changing that is the owner's call) |
 | REL-4 | Verify no path falls back to a different or paid provider; add a regression test | M | — | yes | in progress: Codex fix and a test that a stored Anthropic key is never used outside API key mode; a key from the shell environment is no longer passed through unless API key mode is chosen |
 | REL-5 | "Blocked" is a visible member state distinct from "active" for every runtime | M | PERM-2 | yes | done: member cards show blocked (needs your approval, sign-in needed, usage limit reached, needs setup); connection problems and retries in progress are not blocks. OpenCode requests still arrive late until PERM-6 |
-| REL-6 | Orphaned session and process reconciliation after crash | M | — | yes | in progress: stale OpenCode hosts are reaped at startup; teams with recorded runtime pids still alive after a restart are now logged (nothing is stopped); no UI notice or adoption yet |
+| REL-6 | Orphaned session and process reconciliation after crash | M | — | yes | in progress: stale OpenCode hosts are reaped at startup; teams with recorded runtime pids still alive after a restart are now logged (nothing is stopped); a notice with a Stop button (only for processes whose command line names the team) is shown in the app; no automatic stop |
 | REL-7 | Investigate context exhaustion and session renewal | M | — | — | todo |
 | REL-8 | Enforce `blockedBy` on task start and completion (upstream issue 618) | S | — | yes | done upstream (`assertDependenciesResolved`) |
 

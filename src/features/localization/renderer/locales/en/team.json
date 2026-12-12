@@ -3841,5 +3841,12 @@
       "network-limit": "Not available while a network limit is set."
     },
     "failed": "The sandbox setting was not changed: {{reason}}"
+  },
+  "leftoverRuns": {
+    "title": "Teams from an earlier run may still be running",
+    "description": "The app closed without stopping these teams. Stopping ends only the processes that belong to the team; nothing else is touched.",
+    "stop": "Stop",
+    "dismiss": "Dismiss",
+    "failed": "Could not stop the team. Try again."
   }
 }

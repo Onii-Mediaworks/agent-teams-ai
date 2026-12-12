@@ -17,6 +17,9 @@
 import { join } from 'node:path';
 
 import { registerApprovalHistoryIpc } from '@features/approval-history/main';
+import { registerLeftoverRunsIpc } from '@features/leftover-runs/main';
+import { isProcessAliveBySignalZero } from '@main/services/team/LeftoverRuntimeScan';
+import { readPersistedLaunchRuntimePidsSync } from '@main/services/team/TeamLaunchStateStore';
 import { getAppDataPath } from '@main/utils/pathDecoder';
 import { createLogger } from '@shared/utils/logger';
 import { ipcMain } from 'electron';
@@ -221,6 +224,14 @@ export function initializeIpcHandlers(
   );
   initializeContextHandlers(registry, contextCallbacks.rewire, contextCallbacks.changeContext);
   registerApprovalHistoryIpc(ipcMain, toolApprovalLedger);
+  registerLeftoverRunsIpc(ipcMain, {
+    listTeamNames: async () =>
+      (await teamDataService.listTeams()).filter((team) => !team.deletedAt).map((t) => t.teamName),
+    isManagedByThisProfile: (teamName) => teamDataService.isTeamManagedByThisProfile(teamName),
+    hasActiveRun: (teamName) => teamHandlerApis.runtime.isTeamAlive(teamName),
+    readRecordedPids: readPersistedLaunchRuntimePidsSync,
+    isProcessAlive: isProcessAliveBySignalZero,
+  });
   savedApprovalSettings.persistTo(join(getAppDataPath(), 'approvals', 'settings.json'));
   setUpDevPipeline();
   setUpTeamSandbox((teamName) => teamHandlerApis.runtime.isTeamAlive(teamName));

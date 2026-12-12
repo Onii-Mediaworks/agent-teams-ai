@@ -5225,6 +5225,13 @@ export default interface Resources {
     "layout": {
       "maxPanesReached": "Maximum of {{count}} panes reached"
     },
+    "leftoverRuns": {
+      "description": "The app closed without stopping these teams. Stopping ends only the processes that belong to the team; nothing else is touched.",
+      "dismiss": "Dismiss",
+      "failed": "Could not stop the team. Try again.",
+      "stop": "Stop",
+      "title": "Teams from an earlier run may still be running"
+    },
     "list": {
       "actions": {
         "copyTeam": "Copy team",

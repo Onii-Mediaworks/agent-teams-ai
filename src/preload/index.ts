@@ -8,6 +8,7 @@ import { createDevPipelineBridge } from '@features/dev-pipeline/preload';
 import { createDocumentPreviewBridge } from '@features/document-preview/preload';
 import { createExternalAgentConnectionBridge } from '@features/external-agent-connection/preload';
 import { createGatewayProviderBridge } from '@features/gateway-provider/preload';
+import { createLeftoverRunsBridge } from '@features/leftover-runs/preload';
 import { createMemberLogStreamBridge } from '@features/member-log-stream/preload';
 import { createMemberWorkSyncBridge } from '@features/member-work-sync/preload';
 import { createNotificationChannelsBridge } from '@features/notification-channels/preload';
@@ -535,6 +536,7 @@ const electronAPI: ElectronAPI = {
   prMonitor: createPrMonitorBridge(),
   ...createUserAttentionBridge(),
   ...createApprovalHistoryBridge(),
+  ...createLeftoverRunsBridge(),
   webUiSettings: createWebUiSettingsBridge(),
   devPipeline: createDevPipelineBridge(),
   teamSandbox: createTeamSandboxBridge(),

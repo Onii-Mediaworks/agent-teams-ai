@@ -6,6 +6,7 @@ import {
   useAppearanceZoomController,
 } from '@features/appearance/renderer';
 import { ExternalAgentConfirmationDialog } from '@features/external-agent-connection/renderer';
+import { LeftoverRunsNotice } from '@features/leftover-runs/renderer';
 import { LocalizationProvider } from '@features/localization/renderer';
 import { TooltipProvider } from '@renderer/components/ui/tooltip';
 
@@ -131,6 +132,7 @@ export const App = (): React.JSX.Element => {
           <ConfirmDialog />
           <ExternalAgentConfirmationDialog api={api.externalAgentConnection} />
           <ToolApprovalSheet />
+          <LeftoverRunsNotice />
           <AnnouncementHost ready={newsReady} />
         </TooltipProvider>
       </ErrorBoundary>

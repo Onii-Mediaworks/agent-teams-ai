@@ -136,6 +136,7 @@ import type { CustomTeamTemplatesApi } from '@features/custom-team-templates/con
 import type { DevPipelineApi } from '@features/dev-pipeline/contracts';
 import type { ExternalAgentConnectionApi } from '@features/external-agent-connection/contracts';
 import type { GatewayProviderApi } from '@features/gateway-provider/contracts';
+import type { LeftoverRunsApi } from '@features/leftover-runs/contracts';
 import type { MemberLogStreamApi } from '@features/member-log-stream/contracts';
 import type {
   MemberWorkSyncMetricsRequest,
@@ -842,6 +843,7 @@ export interface ElectronAPI
     RecentProjectsElectronApi,
     UserAttentionApi,
     ApprovalHistoryApi,
+    LeftoverRunsApi,
     CodexAccountElectronApi,
     TokenUsageElectronApi,
     ProjectFolderElectronApi {
