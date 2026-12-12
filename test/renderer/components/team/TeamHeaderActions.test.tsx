@@ -9,6 +9,9 @@ vi.mock('@features/localization/renderer', () => ({
   useAppTranslation: () => ({ t: (key: string) => key }),
 }));
 
+// The header's controls look the desktop api up after mount; there is none here.
+vi.mock('@renderer/api', () => ({ api: {} }));
+
 let root: ReturnType<typeof createRoot>;
 let host: HTMLDivElement;
 
