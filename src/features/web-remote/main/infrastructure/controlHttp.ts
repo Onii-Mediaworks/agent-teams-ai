@@ -31,7 +31,11 @@ interface Dependencies {
 function scope(actor: Principal): string {
   if (actor.viaToken && !actor.tokenId) throw new RefusedCall();
   return createHash('sha256')
-    .update(actor.viaToken ? 'token:' + actor.tokenId : 'person:' + actor.name)
+    .update(
+      actor.viaToken
+        ? 'token:' + actor.tokenId
+        : 'person:' + (actor.source ?? 'session') + ':' + actor.name
+    )
     .digest('hex');
 }
 
@@ -105,7 +109,10 @@ function authorized(
 ): boolean {
   if (
     channel === 'schedule:delete' &&
-    (actor.viaToken || noSignIn || !actor.permissions.has('approve'))
+    (actor.viaToken ||
+      noSignIn ||
+      actor.source === 'bootstrap' ||
+      !actor.permissions.has('approve'))
   )
     return false;
   const bridged = channel.startsWith('team:') || channel.startsWith('schedule:');
@@ -176,6 +183,11 @@ export function registerControlCalls(app: FastifyInstance, deps: Dependencies): 
           return reply.code(403).send({ code: 'permission_denied' });
         try {
           const params = object(request.params ?? {});
+          if (
+            actor.teamName &&
+            (!call.path.startsWith('/api/teams/:teamName/') || params.teamName !== actor.teamName)
+          )
+            return reply.code(403).send({ code: 'team_out_of_scope' });
           const query = object(request.query ?? {});
           const body = request.body === undefined ? {} : object(request.body);
           if (Object.keys(body).some((key) => !call.fields?.includes(key))) throw new InvalidCall();

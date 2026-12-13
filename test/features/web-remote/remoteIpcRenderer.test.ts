@@ -52,3 +52,38 @@ describe('browser ipcRenderer', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 });
+
+it('manages browser tokens through same-origin REST without exposing desktop settings', async () => {
+  const { browserTokens } = await import('../../../src/features/web-remote/preload/browserTokens');
+  const send = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json({ secret: 'shown-once' }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(Response.json({ error: 'Sign in required' }, { status: 403 }));
+  const api = browserTokens(send);
+  const request = {
+    kind: 'machine' as const,
+    name: 'reader',
+    scopes: ['read' as const],
+    teamName: 'alpha',
+    expiresInDays: 1,
+  };
+  expect(await api.listApiTokens?.()).toEqual([]);
+  expect(await api.createApiToken?.(request)).toMatchObject({ secret: 'shown-once' });
+  expect(send).toHaveBeenCalledWith(
+    '/web-remote/tokens',
+    expect.objectContaining({
+      method: 'POST',
+      credentials: 'same-origin',
+      body: JSON.stringify(request),
+    })
+  );
+  await api.revokeApiToken?.('id');
+  expect(send).toHaveBeenCalledWith(
+    '/web-remote/tokens/id',
+    expect.objectContaining({ method: 'DELETE' })
+  );
+  await expect(api.listApiTokens?.()).rejects.toThrow('Sign in required');
+  expect(api.setApiOrigins).toBeUndefined();
+});

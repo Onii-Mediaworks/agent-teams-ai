@@ -1,6 +1,6 @@
 import type { ApiScope, ApiTokenKind, ApiTokenView, UserTokenRole } from '../core/domain/apiTokens';
 
-/** Outside the remote channel list: tokens are made and revoked at the desktop only. */
+/** Desktop IPC only. Browser sessions have separate authenticated token routes. */
 export const API_TOKEN_CHANNELS = {
   list: 'webUiApiTokens:list',
   create: 'webUiApiTokens:create',
@@ -14,6 +14,7 @@ export type { ApiScope, ApiTokenKind, ApiTokenView, UserTokenRole };
 export type CreateApiTokenRequest =
   | {
       kind: 'machine';
+      teamName?: string;
       name: string;
       scopes: ApiScope[];
       /** Null: the token does not expire until it is revoked. */
@@ -35,7 +36,7 @@ export interface CreatedApiToken {
 }
 
 export interface ApiTokensApi {
-  /** Desktop only; absent in the browser client. */
+  /** The browser uses authenticated HTTP for these three operations. */
   listApiTokens?: () => Promise<ApiTokenView[]>;
   createApiToken?: (request: CreateApiTokenRequest) => Promise<CreatedApiToken>;
   revokeApiToken?: (id: string) => Promise<void>;

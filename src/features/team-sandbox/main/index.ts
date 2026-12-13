@@ -1,4 +1,4 @@
-export { teamOfToken } from './apiCredentials';
+export { teamOfToken, issueTeamToken, issueProxyTicket } from './apiCredentials';
 export { registerTeamApiGuard } from './apiGuard';
 export type { ConfinedCommand, TeamSandboxHost } from './confineTeamRuntime';
 export { confineTeamRuntime } from './confineTeamRuntime';

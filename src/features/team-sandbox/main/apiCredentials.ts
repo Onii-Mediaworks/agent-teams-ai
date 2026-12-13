@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { setTimeout } from 'node:timers';
 
 /** New on every start of the app, so a team's token dies with the run. */
 const key = randomBytes(32);
@@ -26,4 +27,21 @@ export function teamOfToken(token: string): string | null {
   return sameSecret(signed, signature(encoded))
     ? Buffer.from(encoded, 'base64url').toString()
     : null;
+}
+
+// The web server and control server run in the same process. Bind a single-use
+// ticket to the authorized HTTP call instead of forwarding a browser secret.
+const pending = new Map<string, { method: string; url: string; until: number }>();
+export function issueProxyTicket(method: string, url: string): string {
+  const token = randomBytes(32).toString('base64url');
+  pending.set(token, { method, url, until: Date.now() + 10000 });
+  setTimeout(() => pending.delete(token), 10000).unref();
+  return token;
+}
+
+export function consumeProxyTicket(token: string, method: string, url: string): boolean {
+  const ticket = pending.get(token);
+  if (!ticket) return false;
+  pending.delete(token);
+  return ticket.until > Date.now() && ticket.method === method && ticket.url === url;
 }

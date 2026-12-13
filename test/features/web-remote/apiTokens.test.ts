@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { DEFAULT_WEB_UI_SETTINGS } from '@features/web-remote/core/domain/authSettings';
 import { API_TOKEN_CHANNELS } from '@features/web-remote/contracts';
 import { apiScopeFor } from '@features/web-remote/core/domain/apiPermissions';
 import {
@@ -14,6 +15,7 @@ import {
 } from '@features/web-remote/core/domain/apiTokens';
 import { scopeForChannel } from '@features/web-remote/core/domain/channelPermissions';
 import { isRemoteChannelAllowed } from '@features/web-remote/core/domain/channelPolicy';
+import { permitsToken } from '@features/web-remote/core/domain/tokenPolicy';
 import { OWNER, type Principal } from '@features/web-remote/core/domain/roles';
 import {
   ApiOriginsStore,
@@ -46,6 +48,37 @@ describe('a token can never exceed the person who makes it', () => {
   const user = (role: string) =>
     validateNewToken({ kind: 'user', name: 'x', user: 'u', role, expiresInDays: null });
 
+  it('requires a current named external assignment and a known issuer', async () => {
+    const { store: tokens } = store();
+    const settings = {
+      ...DEFAULT_WEB_UI_SETTINGS,
+      enabled: true,
+      ldap: {
+        url: 'ldaps://directory.invalid',
+        userDnTemplate: 'uid={user}',
+        groupSearchBase: '',
+        groupFilter: '',
+      },
+      assignments: {
+        users: {} as Record<string, string>,
+        groups: { staff: 'owner' },
+        fallback: 'owner',
+      },
+    };
+    const creator = { ...OWNER('operator'), source: 'external' as const };
+    const request = { name: 'worker', scopes: ['work'], expiresInDays: null };
+    const policy = (record: Parameters<typeof permitsToken>[0]) => permitsToken(record, settings);
+    await expect(tokens.create(request, creator, policy)).rejects.toThrow(/role/);
+    expect(await tokens.list()).toHaveLength(0);
+    settings.assignments.users.operator = 'member';
+    const { token, secret } = await tokens.create(request, creator, policy);
+    expect(permitsToken({ ...token, issuer: undefined, hash: 'unused' }, settings)).toBe(false);
+    const header = 'Bearer ' + secret;
+    expect(await tokens.authenticate(header, policy)).not.toBeNull();
+    settings.assignments.users.operator = 'viewer';
+    expect(tokens.isActive(header, policy)).toBe(false);
+    expect(await tokens.authenticate(header, policy)).toBeNull();
+  });
   it('refuses scopes the creator lacks', () => {
     const viewer = person('v', 'view');
     expect(() => assertWithinCreator(viewer, machine(['read']))).not.toThrow();
@@ -99,7 +132,7 @@ describe('a token can never exceed the person who makes it', () => {
 });
 
 describe('user account tokens', () => {
-  it('act as one person with a role, and can approve only if the role can', () => {
+  it('retain the named role but reserve approvals for signed-in people', () => {
     const record = (role: 'viewer' | 'operator' | 'owner') =>
       principalForToken({
         id: 'x',
@@ -115,9 +148,9 @@ describe('user account tokens', () => {
         lastUsedAt: null,
       });
     expect(record('owner').name).toBe('user:alex');
-    expect(record('owner').permissions.has('approve')).toBe(true);
+    expect(record('owner').permissions.has('approve')).toBe(false);
     expect(record('owner').permissions.has('admin')).toBe(true);
-    expect(record('operator').permissions.has('approve')).toBe(true);
+    expect(record('operator').permissions.has('approve')).toBe(false);
     expect(record('operator').permissions.has('admin')).toBe(false);
     expect(record('viewer').permissions.has('approve')).toBe(false);
     expect(record('owner').scopes).toBeUndefined();
@@ -447,7 +480,7 @@ describe('server with tokens', () => {
         payload: { channel, args: [] },
       });
     expect((await bridge('team:toolApprovalRespond', admin)).statusCode).toBe(403);
-    expect((await bridge('team:toolApprovalRespond', owner)).statusCode).not.toBe(403);
+    expect((await bridge('team:toolApprovalRespond', owner)).statusCode).toBe(403);
     expect((await bridge('team:toolApprovalRespond', viewerUser)).statusCode).toBe(403);
     expect((await bridge('team:list', viewer)).statusCode).not.toBe(403);
     expect((await bridge('team:launch', viewer)).statusCode).toBe(403);
@@ -485,10 +518,20 @@ describe('token management by signed-in people', () => {
     const fakeSignIn = {
       sessions: { logout: () => undefined },
       offers: { token: true, password: false, oidc: false },
-      principalFor: (headers: { cookie?: string }) => people[headers.cookie ?? ''] ?? null,
+      principalFor: (headers: { cookie?: string }) =>
+        headers.cookie && people[headers.cookie]
+          ? { ...people[headers.cookie], source: 'local' }
+          : null,
+    };
+    const settings = {
+      ...DEFAULT_WEB_UI_SETTINGS,
+      enabled: true,
+      localUsers: { 'viewer-sam': 'hash', boss: 'hash' },
+      assignments: { users: { 'viewer-sam': 'viewer', boss: 'owner' }, groups: {}, fallback: null },
     };
     const server = await createWebRemoteServer({
       config: {
+        settings,
         tokenHash: createHash('sha256').update('x').digest(),
         host: '127.0.0.1',
         port: 0,
@@ -542,6 +585,21 @@ describe('token management by signed-in people', () => {
       expect(r.statusCode).toBe(403);
     }
 
+    const actor = (value: string) =>
+      server.app.inject({
+        method: 'GET',
+        url: '/api/app/actor',
+        headers: { authorization: 'Bearer ' + value },
+      });
+    expect((await actor(bossToken)).json()).toMatchObject({
+      kind: 'user-token',
+      humanOnlyOperations: false,
+    });
+    settings.assignments.users.boss = 'viewer';
+    expect((await actor(bossToken)).statusCode).toBe(401);
+    expect((await actor(secret)).statusCode).toBe(200);
+    Reflect.deleteProperty(settings.localUsers, 'viewer-sam');
+    expect((await actor(secret)).statusCode).toBe(401);
     expect((await call('DELETE', `/web-remote/tokens/${token.id}`, 'viewer')).statusCode).toBe(204);
     await server.app.close();
   });

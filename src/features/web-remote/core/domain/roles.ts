@@ -27,6 +27,8 @@ export interface Principal {
   /** True when the caller authenticated with an API token rather than by signing in. */
   viaToken?: boolean;
   tokenId?: string;
+  teamName?: string;
+  source?: 'local' | 'external' | 'bootstrap' | 'loopback' | 'desktop';
 }
 
 export const OWNER = (name: string): Principal => ({ name, permissions: new Set(PERMISSIONS) });

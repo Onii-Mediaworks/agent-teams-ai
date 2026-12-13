@@ -52,6 +52,7 @@ function createWebControls({ baseUrl, token, fetch: send = globalThis.fetch, tim
   const task = (id, t) => team(id) + '/tasks/' + segment(t);
   const schedule = (id) => 'schedules/' + segment(id);
   return {
+    getActor: () => get('app/actor'),
     getOperation: (key) => get('app/operations/' + segment(key)),
     listTasks: () => get('tasks'),
     getTask: (id, t) => get(task(id, t)),

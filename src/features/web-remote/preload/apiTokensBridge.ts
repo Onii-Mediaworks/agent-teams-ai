@@ -3,6 +3,7 @@ import { ipcRenderer } from 'electron';
 import { API_TOKEN_CHANNELS, type ApiTokensApi } from '../contracts/apiTokens';
 
 export function createApiTokensBridge(): ApiTokensApi {
+  if ('browserTokens' in ipcRenderer) return ipcRenderer.browserTokens as ApiTokensApi;
   return {
     listApiTokens: () => ipcRenderer.invoke(API_TOKEN_CHANNELS.list),
     createApiToken: (request) => ipcRenderer.invoke(API_TOKEN_CHANNELS.create, request),

@@ -16,6 +16,7 @@ export const WebUiSection = (): React.JSX.Element | null => {
   const [settingUp, setSettingUp] = useState(false);
   const [error, setError] = useState('');
 
+  const browser = !!api.listApiTokens && !api.getApiOrigins;
   const load = useCallback(async () => {
     try {
       setView(await api.webUiSettings.get());
@@ -26,8 +27,10 @@ export const WebUiSection = (): React.JSX.Element | null => {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!browser) void load();
+  }, [browser, load]);
+
+  if (browser) return <ApiTokensSection />;
 
   if (!view) return null;
 

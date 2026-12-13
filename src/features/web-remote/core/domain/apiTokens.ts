@@ -2,9 +2,7 @@
  * API tokens, in two kinds.
  *  - machine: for tools and scripts. Exactly the scopes it was given, and never approve: a
  *    machine is not a person who can decide.
- *  - user: acts as one named person with one role (viewer, member, operator or owner). It is an
- *    authenticated human surface, so it can approve and administer as far as that role can. It
- *    is made by a person at the desktop, and acts under that person's name.
+ *  - user: acts as one named person with one role (viewer, member, operator or owner). Approvals require a signed-in human session.
  */
 import { API_SCOPES, type ApiScope, permissionsForScopes } from './apiPermissions';
 import { BUILT_IN_ROLES, type Permission, type Principal } from './roles';
@@ -34,6 +32,8 @@ export interface ApiTokenRecord {
   scopes: ApiScope[];
   /** Who made the token. Nobody can give a token more than their own account has. */
   createdBy: string;
+  issuer?: 'desktop' | 'local' | 'external';
+  teamName?: string;
   /** User tokens: the person the token acts as, and the role it has. Null for machine tokens. */
   user: string | null;
   role: UserTokenRole | null;
@@ -60,7 +60,9 @@ export function principalForToken(record: ApiTokenRecord): Principal {
   if (record.kind === 'user' && record.role && record.user) {
     return {
       name: `user:${record.user}`,
-      permissions: new Set<Permission>(BUILT_IN_ROLES[record.role] ?? []),
+      permissions: new Set<Permission>(
+        (BUILT_IN_ROLES[record.role] ?? []).filter((permission) => permission !== 'approve')
+      ),
       viaToken: true,
       tokenId: record.id,
     };
@@ -69,6 +71,7 @@ export function principalForToken(record: ApiTokenRecord): Principal {
     name: `machine:${record.name}`,
     permissions: tokenPermissions(record.scopes),
     scopes: new Set(record.scopes),
+    ...(record.teamName ? { teamName: record.teamName } : {}),
     viaToken: true,
     tokenId: record.id,
   };
@@ -79,11 +82,18 @@ export function isApiScope(value: unknown): value is ApiScope {
 }
 
 export type ValidNewToken =
-  | { kind: 'machine'; name: string; scopes: ApiScope[]; expiresInDays: number | null }
+  | {
+      kind: 'machine';
+      teamName?: string;
+      name: string;
+      scopes: ApiScope[];
+      expiresInDays: number | null;
+    }
   | { kind: 'user'; name: string; user: string; role: UserTokenRole; expiresInDays: number | null };
 
 export function validateNewToken(input: {
   kind?: unknown;
+  teamName?: unknown;
   name: unknown;
   scopes?: unknown;
   user?: unknown;
@@ -99,7 +109,11 @@ export function validateNewToken(input: {
     }
   }
   const expiresInDays = days ?? null;
+  if (input.kind !== undefined && input.kind !== 'machine' && input.kind !== 'user')
+    throw new Error('Choose a token type.');
   if (input.kind === 'user') {
+    if (input.teamName !== undefined)
+      throw new Error('Only machine tokens can be limited to a team.');
     const user = typeof input.user === 'string' ? input.user.trim() : '';
     if (!user || user.length > 60) throw new Error('Say which user this token acts as.');
     if (!isUserTokenRole(input.role)) throw new Error('Choose a role for the user.');
@@ -108,6 +122,11 @@ export function validateNewToken(input: {
   const scopes = Array.isArray(input.scopes) ? [...new Set(input.scopes)] : [];
   if (scopes.length === 0 || !scopes.every(isApiScope)) {
     throw new Error('Choose what the token may do.');
+  }
+  if (input.teamName !== undefined) {
+    if (!validTeamBinding(input.teamName) || scopes.some((scope) => scope.startsWith('admin:')))
+      throw new Error('Use one valid team name and non-administrative scopes.');
+    return { kind: 'machine', name, scopes, expiresInDays, teamName: input.teamName };
   }
   return { kind: 'machine', name, scopes, expiresInDays };
 }
@@ -125,8 +144,12 @@ export function parseBearer(header: string | undefined): { id: string; secret: s
   return token ? { id: token[1], secret: token[2] } : null;
 }
 
+export function validTeamBinding(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,127}$/.test(value);
+}
+
 export function isExpired(record: Pick<ApiTokenRecord, 'expiresAt'>, now: number): boolean {
-  return record.expiresAt !== null && Date.parse(record.expiresAt) <= now;
+  return record.expiresAt !== null && !(Date.parse(record.expiresAt) > now);
 }
 
 /** The permission a scope needs its creator to have. */
@@ -140,7 +163,9 @@ const PERMISSION_FOR_SCOPE: Readonly<Record<ApiScope, Permission>> = {
 };
 
 /** What a new token would be able to do, as permissions of the person who makes it. */
-export function permissionsRequestedBy(valid: ValidNewToken): ReadonlySet<Permission> {
+export function permissionsRequestedBy(
+  valid: { kind: 'user'; role: UserTokenRole } | { kind: 'machine'; scopes: ApiScope[] }
+): ReadonlySet<Permission> {
   if (valid.kind === 'user') return new Set<Permission>(BUILT_IN_ROLES[valid.role] ?? []);
   return new Set(valid.scopes.map((scope) => PERMISSION_FOR_SCOPE[scope]));
 }
@@ -163,7 +188,10 @@ export function assertWithinCreator(creator: Principal, valid: ValidNewToken): v
 /** Who may see or revoke a token: its maker, or anyone with admin. */
 export function mayManageToken(
   creator: Principal,
-  record: Pick<ApiTokenRecord, 'createdBy'>
+  record: Pick<ApiTokenRecord, 'createdBy' | 'issuer'>
 ): boolean {
-  return creator.permissions.has('admin') || record.createdBy === creator.name;
+  return (
+    creator.permissions.has('admin') ||
+    (record.createdBy === creator.name && (creator.source ?? 'desktop') === record.issuer)
+  );
 }

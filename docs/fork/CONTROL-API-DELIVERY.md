@@ -9,6 +9,7 @@ Use the web server origin. The desktop registers the handlers once. The web serv
 ```js
 const { createWebControls } = require('agent-teams-controller')
 const api = createWebControls({ baseUrl: process.env.CONTROL_ORIGIN, token: process.env.CONTROL_TOKEN })
+const actor = await api.getActor()
 const key = crypto.randomUUID()
 // In a client, persist the key with the intent before submitting.
 const created = await api.createTask('alpha', { subject: 'Check fixture', owner: 'member-a' }, key)
@@ -17,12 +18,29 @@ const outcome = await api.getOperation(key)
 
 Supply one stable Idempotency-Key per write, using up to 128 letters, numbers, underscores or hyphens starting with a letter or number. Controller methods take it last. Reuse it only with identical arguments and the same credential. A successful write returns ok, receipt.commandId, receipt.operation and receipt.completedAt, plus an ID or count when applicable. After a timeout, look up the original key before retrying. A completed record with ok=false records a refusal. An unknown outcome requires reconciliation. Never retry it with a new key automatically.
 
+## Credentials and upgrades
+
+Before upgrading, reconcile outstanding writes. Token IDs and session identity determine which receipts a caller can see. Tokens created before issuer tracking must be replaced. An administrator can revoke them in settings. A replacement has a new ID and cannot recover or replay its predecessor's receipts.
+
+The desktop and named browser sessions can manage tokens in Remote access. Browser clients use GET and POST /web-remote/tokens and DELETE /web-remote/tokens/:id. Store the secret returned on creation immediately. Each named account can issue within its current permissions and represent only itself. Administrators can revoke any token. Anonymous loopback sessions, shared login tokens and bearer credentials cannot issue tokens or answer approvals.
+
+For a single-team integration, submit a request like this one.
+
+```json
+{"kind":"machine","name":"board-reader","teamName":"alpha","scopes":["read"],"expiresInDays":30}
+```
+
+A team binding permits only the typed team routes below for that exact name, actor introspection and the credential's own eligible receipts. Global lists, schedules, event streams, raw IPC, proxy routes and administrative scopes are unavailable. Revoke a binding before reusing a team name.
+
+Web-issued tokens must still fit the issuer's configured account on each request. External accounts require an explicit named role and an enabled provider. Directory groups are not refreshed by bearer requests. Remove the assignment or revoke the token when disabling an account upstream. Desktop-issued machine credentials are independent of the login directory. Settings changes restart the server. The web proxy uses a one-use internal ticket valid for ten seconds for the approved method and URL.
+
 ## Calls and verification
 
-Paths below are relative to /api. A GET reads state. POST changes state and requires durable storage. The web server checks permissions again before executing a write. A session needs view, work or operate respectively for read, work or teams:operate. Scope is currently application-wide. Do not distribute these credentials as team-limited grants. The lookup uses the original token ID or signed-in identity. It returns neither the stored payload nor a raw exception.
+Paths below are relative to /api. A GET reads state. POST changes state and requires durable storage. The web server checks permissions again before executing a write. A session needs view, work or operate respectively for read, work or teams:operate. Machine tokens may specify one exact team name. Without that field, scopes apply across teams. The lookup uses the original token ID or signed-in identity. It returns neither the stored payload nor a raw exception.
 
 | Method and path | Arguments and response | Required scope | Owner and effect |
 | --- | --- | --- | --- |
+| GET app/actor | Kind, name, teamName, permissions, scopes and humanOnlyOperations | Authenticated caller | Web server, read only |
 | GET app/operations/:key | Stored status, receipt and safe result fields | Original write authority | ApplicationCommandRunner.lookup, read only |
 | GET teams/:team/controls | Run state, pause support, elapsed time and limit | read | TeamControlsService |
 | POST teams/:team/{pause,resume,controls/stop} | Empty object, receipt | teams:operate | TeamControlsService changes the current run |
@@ -63,7 +81,7 @@ The baseline audit maps individual desktop, service, HTTP and MCP surfaces. This
 | 3. Teams — partial | Team tools cover drafts. Desktop and authenticated HTTP support archives and limits. See teamLifecycle.test.ts | Extend configuration edits with effective time, revision, role history and restore preview. Reject stale versions and preserve attribution |
 | 4. Provisioning — partial | TeamProjectContextDraftMaterializer reserves a draft. See TeamProjectContextDraftMaterializer.test.ts | Build offline board provisioning and checkpoint storage. Approved binding plus team ID yields a stable board. Refuse unapproved paths and verify zero launches |
 | 5. Routing — partial | Token usage HTTP and desktop budget services. See BudgetService.test.ts and teamBudgetEnforcement.test.ts | Add read-only route resolution and bounded human-authorized probes. Simulate quota, model, authentication and outage failures with no paid fallback |
-| 6. Authorization — partial | Web scopes and sandbox policies exist. See apiTokens.test.ts and sandboxPolicy.test.ts | Add resource-scoped grants and role-change invalidation. A changed payload, budget, destination or expiry must invalidate authorization. Humans decide grants |
+| 6. Authorization — partial | Web scopes and sandbox policies exist. See apiTokens.test.ts and sandboxPolicy.test.ts | Team binding and account role checks are implemented. Add finer resource-scoped grants. A changed payload, budget, destination or expiry must invalidate authorization. Humans decide grants |
 | 7. Execution — partial | Team launch and stop on local HTTP. Authenticated HTTP adds controls above. See teamControls.test.ts | Build pure preflight, drain and session-renewal preview. Operators must preserve tasks, reviews, grants and checkpoints across renewal |
 | 8. Coordination — partial | Native tasks and reviews on desktop and MCP. Authenticated HTTP adds task calls. See TaskBoardCommands.e2e.test.ts | Extend task schema, separate cross-team acknowledgement from notification and preserve dissent. Replay must return one destination ID |
 | 9. Automation — partial | Desktop scheduler and authenticated HTTP calls above. Event streams tested by eventAccess.test.ts | Build cursor replay, rule simulation, independent run stop and automation holds. Verify one wake per runnable transition and manual recovery while held |

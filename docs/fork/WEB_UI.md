@@ -42,7 +42,7 @@ Permissions are `view`, `work`, `approve`, `operate` and `admin`.
 ## Turn it on by environment
 
 Environment variables take priority over the app's settings, and sign in with a
-single access token that has full control.
+shared login token. Approval decisions and API token management require a named sign-in or the desktop. See [API credentials](CONTROL-API-DELIVERY.md#credentials-and-upgrades).
 
 Create an access token:
 

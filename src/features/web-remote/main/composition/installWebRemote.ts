@@ -30,7 +30,7 @@ export function setControlWriter(writer: ControlWriter): void {
 }
 
 /** Whoever is at the desktop owns the app, so they may make any token. */
-const DESKTOP_OWNER = OWNER('desktop');
+const DESKTOP_OWNER = { ...OWNER('desktop'), source: 'desktop' as const };
 
 /**
  * The browser UI, off until the owner turns it on in settings or by environment.

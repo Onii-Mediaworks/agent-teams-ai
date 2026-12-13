@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 
 import { getDesktopMcpChildEnvironment } from '@features/external-agent-connection/main';
+import { issueTeamToken } from '@features/team-sandbox/main';
 import { prepareAgentChildProcessWritableEnv } from '@main/services/runtime/agentChildProcessPreflight';
 import { applyAgentTeamsMcpAppContext } from '@main/services/runtime/agentTeamsMcpLaunchEnv';
 import { buildProviderAwareCliEnv } from '@main/services/runtime/providerAwareCliEnv';
@@ -399,9 +400,13 @@ export async function buildProvisioningEnv({
   }
   Object.assign(providerEnv, await ports.buildRuntimeTurnSettledEnvironment(resolvedProviderId));
 
+  delete providerEnv.AGENT_TEAMS_API_TOKEN;
+  delete providerEnv.CLAUDE_TEAM_CONTROL_TOKEN;
   const controlApiBaseUrl = await ports.resolveControlApiBaseUrl();
   if (controlApiBaseUrl) {
     providerEnv.CLAUDE_TEAM_CONTROL_URL = controlApiBaseUrl;
+    const name = options?.teamRuntimeAuth?.teamName?.trim();
+    if (name) providerEnv.CLAUDE_TEAM_CONTROL_TOKEN = issueTeamToken(name);
   }
   if (resolvedProviderId === 'opencode') {
     applyAgentTeamsMcpAppContext(providerEnv, resolvedClaudeBasePath, controlApiBaseUrl);

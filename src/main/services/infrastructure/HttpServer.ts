@@ -123,7 +123,7 @@ export class HttpServer {
     }
 
     registerServerAccessGuard(this.app);
-    registerTeamApiGuard(this.app);
+    registerTeamApiGuard(this.app, process.env, Boolean(process.versions.electron));
     registerPipelineRoutes(this.app);
     // Teams are started through this server's API, so the proxy is up before any of them.
     await startTeamEgressProxy();

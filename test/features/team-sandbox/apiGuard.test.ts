@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { registerTeamApiGuard } from '@features/team-sandbox/main';
-import { issueTeamToken } from '@features/team-sandbox/main/apiCredentials';
+import { issueProxyTicket, issueTeamToken } from '@features/team-sandbox/main/apiCredentials';
 import Fastify from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -36,11 +36,24 @@ describe('local API while teams are sandboxed', () => {
   const sandboxed = () => ({ AGENT_TEAMS_SANDBOX: '1', AGENT_TEAMS_API_TOKEN: OPERATOR });
   const alpha = issueTeamToken('alpha');
 
-  it('changes nothing while the sandbox is off', async () => {
+  it('requires credentials on desktop even when the sandbox is off', async () => {
     const call = await server({});
-    expect(await call('POST', '/api/config/update')).toBe(200);
+    expect(await call('POST', '/api/config/update')).toBe(401);
   });
 
+  it('accepts only a fresh proxy ticket for the matching request', async () => {
+    await server({});
+    const app = apps[apps.length - 1];
+    const url = '/api/config/update';
+    const use = (ticket: string) =>
+      app.inject({ method: 'POST', url, headers: { 'x-agent-teams-ticket': ticket } });
+    for (const ticket of [issueProxyTicket('GET', url), issueProxyTicket('POST', url + '?other')]) {
+      expect((await use(ticket)).statusCode).toBe(401);
+    }
+    const valid = issueProxyTicket('POST', url);
+    expect((await use(valid)).statusCode).toBe(200);
+    expect((await use(valid)).statusCode).toBe(401);
+  });
   it('refuses callers without a credential, even local ones', async () => {
     const call = await server(sandboxed());
     expect(await call('POST', '/api/config/update')).toBe(401);

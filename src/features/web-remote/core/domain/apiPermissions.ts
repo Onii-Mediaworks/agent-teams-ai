@@ -36,7 +36,14 @@ const TEAM_OPERATIONS = [
 ];
 
 export function apiAccessFor(method: string, rawPath: string): ApiAccess {
-  const path = rawPath.split('?', 1)[0].replace(/\/+$/, '') || '/';
+  const raw = rawPath.split('?', 1)[0];
+  if (raw.includes('\\') || /%(?:2f|5c|25|3f|23)/i.test(raw)) return 'deny';
+  let path: string;
+  try {
+    path = decodeURIComponent(raw).replace(/\/+$/, '') || '/';
+  } catch {
+    return 'deny';
+  }
   if (!path.startsWith('/api/') || path.includes('..') || path.includes('//')) return 'deny';
   if (DENIED.some((pattern) => pattern.test(path))) return 'deny';
   const verb = method.toUpperCase();
@@ -63,7 +70,7 @@ export function apiScopeFor(method: string, rawPath: string): ApiScope | 'deny' 
   if (access === 'deny') return 'deny';
   if (access === 'view') return 'read';
   if (access === 'operate') return 'teams:operate';
-  const path = rawPath.split('?', 1)[0].replace(/\/+$/, '');
+  const path = decodeURIComponent(rawPath.split('?', 1)[0]).replace(/\/+$/, '');
   if (path === '/api/config' || path.startsWith('/api/config/')) return 'admin:config';
   if (path === '/api/notifications' || path.startsWith('/api/notifications/')) {
     return 'admin:notifications';

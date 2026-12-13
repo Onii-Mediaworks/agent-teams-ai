@@ -54,6 +54,7 @@ describe('controller through authenticated HTTP to desktop handlers', () => {
     }).runner;
   }
   let durable = true;
+  const checkStorage = vi.fn(async () => durable);
   let dir: string;
   let server: Awaited<ReturnType<typeof createWebRemoteServer>>;
   let tokens: ApiTokenStore;
@@ -88,7 +89,7 @@ describe('controller through authenticated HTTP to desktop handlers', () => {
       rendererDir: dir,
       log: vi.fn(),
       apiTokens: tokens,
-      writer: () => ({ runner, isDurable: () => Promise.resolve(durable) }),
+      writer: () => ({ runner, isDurable: checkStorage }),
     });
   });
   afterAll(async () => {
@@ -326,6 +327,72 @@ describe('controller through authenticated HTTP to desktop handlers', () => {
     expect(await actor.createTask(teamName, payload, 'intent-1')).toEqual(first);
     expect(dispatch).toHaveBeenCalledTimes(1);
     expect(taskBoard.listTasks()).toHaveLength(1);
+  });
+  it('binds reads and writes to one team and denies global and unstructured access', async () => {
+    const pause = vi.fn(() => ({ ok: true }));
+    ipc.handle('teamControls:pause', pause);
+    ipc.handle('teamControls:status', () => ({ running: true }));
+    const { secret } = await tokens.create(
+      {
+        kind: 'machine',
+        name: 'worker',
+        teamName: 'alpha',
+        scopes: ['read', 'teams:operate'],
+        expiresInDays: null,
+      },
+      OWNER('test')
+    );
+    const actor = client(secret);
+    await expect(actor.getActor()).resolves.toMatchObject({
+      kind: 'machine',
+      teamName: 'alpha',
+      scopes: ['read', 'teams:operate'],
+      humanOnlyOperations: false,
+    });
+    await expect(actor.getControls('alpha')).resolves.toEqual({ running: true });
+    await expect(actor.getControls('beta')).rejects.toMatchObject({ status: 403 });
+    await expect(actor.pauseTeam('beta', 'outside')).rejects.toMatchObject({ status: 403 });
+    await expect(actor.pauseTeam('alpha', 'inside')).resolves.toMatchObject({ ok: true });
+    expect(pause).toHaveBeenCalledOnce();
+    const headers = { authorization: 'Bearer ' + secret };
+    for (const url of [
+      '/api/teams',
+      '/api/tasks',
+      '/api/schedules',
+      '/api/config',
+      '/web-remote/events?client=abcdefgh',
+    ]) {
+      expect((await server.app.inject({ url, headers })).statusCode, url).toBe(403);
+    }
+    await expect(
+      tokens.create(
+        {
+          kind: 'machine',
+          name: 'invalid',
+          teamName: 'alpha',
+          scopes: ['admin:other'],
+          expiresInDays: null,
+        },
+        OWNER('test')
+      )
+    ).rejects.toThrow();
+  });
+  it('rechecks a revoked credential between admission and write dispatch', async () => {
+    const pause = vi.fn(() => ({ ok: true }));
+    ipc.handle('teamControls:pause', pause);
+    const owner = OWNER('operator');
+    const { token, secret } = await tokens.create(
+      { name: 'temporary', scopes: ['teams:operate'], expiresInDays: null },
+      owner
+    );
+    checkStorage.mockImplementationOnce(async () => {
+      await tokens.revoke(token.id, owner);
+      return true;
+    });
+    await expect(client(secret).pauseTeam('alpha', 'revoked')).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(pause).not.toHaveBeenCalled();
   });
   it('requires a human session and exact confirmation for schedule removal', async () => {
     const handler = vi.fn(() => ({ success: true }));

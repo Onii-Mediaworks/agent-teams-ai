@@ -5,6 +5,8 @@
  */
 import { request as httpRequest } from 'node:http';
 
+import { issueProxyTicket } from '@features/team-sandbox/main';
+
 import { apiAccessFor, apiScopeFor } from '../../core/domain/apiPermissions';
 
 import type { Principal } from '../../core/domain/roles';
@@ -32,13 +34,14 @@ export function registerApiProxy(app: FastifyInstance, deps: ApiProxyDeps): void
     const allowed = principal?.scopes
       ? principal.scopes.has(apiScopeFor(request.method, request.url))
       : principal?.permissions.has(access);
-    if (!allowed) {
+    if (!allowed || principal?.teamName) {
       return reply.code(403).send({ error: 'Your role does not allow this.' });
     }
     const port = deps.controlPort();
     if (!port) return reply.code(503).send({ error: 'The local control API is not running.' });
 
     const headers: Record<string, string> = { host: `127.0.0.1:${port}` };
+    headers['x-agent-teams-ticket'] = issueProxyTicket(request.method, request.url);
     for (const name of FORWARDED_REQUEST_HEADERS) {
       const value = request.headers[name];
       if (typeof value === 'string') headers[name] = value;
@@ -75,7 +78,7 @@ export function registerApiProxy(app: FastifyInstance, deps: ApiProxyDeps): void
         reply.raw.end();
       }
     });
-    request.raw.on('close', () => upstream.destroy());
+    reply.raw.on('close', () => upstream.destroy());
     upstream.end(body);
   });
 }

@@ -35,8 +35,8 @@ const SCOPE_ORDER = Object.keys(SCOPE_LABEL) as ApiScope[];
 const ROLE_LABEL: Record<UserTokenRole, string> = {
   viewer: 'Viewer (read only)',
   member: 'Member (read and work)',
-  operator: 'Operator (also run teams and approve requests)',
-  owner: 'Owner (everything, including settings and approvals)',
+  operator: 'Operator (also run teams)',
+  owner: 'Owner (includes settings)',
 };
 const EXPIRY_CHOICES: { label: string; days: number | null }[] = [
   { label: '30 days', days: 30 },
@@ -49,6 +49,7 @@ const EXPIRY_CHOICES: { label: string; days: number | null }[] = [
 export const ApiTokensSection = (): React.JSX.Element | null => {
   const { t } = useAppTranslation('settings');
   const [tokens, setTokens] = useState<ApiTokenView[] | null>(null);
+  const [teamName, setTeamName] = useState('');
   const [name, setName] = useState('');
   const [kind, setKind] = useState<ApiTokenKind>('machine');
   const [scopes, setScopes] = useState<ApiScope[]>(['read']);
@@ -80,9 +81,7 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
       kind === 'machine'
         ? scopes.filter((scope) => POWERFUL_SCOPES.includes(scope)).map((s) => SCOPE_LABEL[s].label)
         : role === 'operator' || role === 'owner'
-          ? [
-              `act as ${user.trim() || 'this user'} with the ${role} role, including approving requests`,
-            ]
+          ? [`act as ${user.trim() || 'this user'} with the ${role} role`]
           : [];
     if (powerful.length > 0) {
       const accepted = await confirm({
@@ -100,7 +99,13 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
     try {
       const request =
         kind === 'machine'
-          ? { kind, name, scopes, expiresInDays: days }
+          ? {
+              kind,
+              name,
+              scopes,
+              expiresInDays: days,
+              ...(teamName.trim() ? { teamName: teamName.trim() } : {}),
+            }
           : { kind, name, user: user.trim(), role, expiresInDays: days };
       setCreated((await api.createApiToken?.(request)) ?? null);
       setName('');
@@ -110,9 +115,14 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
     }
   };
   const revoke = async (id: string): Promise<void> => {
-    await api.revokeApiToken?.(id);
-    setCreated(null);
-    await load();
+    setError('');
+    try {
+      await api.revokeApiToken?.(id);
+      setCreated(null);
+      await load();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    }
   };
 
   return (
@@ -143,12 +153,14 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
           <li key={token.id} className="flex items-center justify-between gap-3 text-sm">
             <span className="min-w-0">
               <span className="font-medium text-text">{token.name}</span>
+              {!token.issuer && <span> · Inactive, reissue this token</span>}
               <span className="text-text-muted">
                 {' '}
-                · {token.scopes
-                  .map((scope) => SCOPE_LABEL[scope]?.label ?? scope)
-                  .join(', ')} ·{' '}
-                {token.expiresAt ? `expires ${token.expiresAt.slice(0, 10)}` : 'does not expire'}
+                · {token.teamName ? 'Team ' + token.teamName : 'All teams'} ·{' '}
+                {token.kind === 'user'
+                  ? token.user + ' (' + token.role + ')'
+                  : token.scopes.map((scope) => SCOPE_LABEL[scope]?.label ?? scope).join(', ')}{' '}
+                · {token.expiresAt ? `expires ${token.expiresAt.slice(0, 10)}` : 'does not expire'}
                 {token.lastUsedAt
                   ? ` · last used ${token.lastUsedAt.slice(0, 10)}`
                   : ' · never used'}
@@ -197,12 +209,26 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
             <span className="text-text">User account</span>
             <span className="text-text-muted">
               {' '}
-              · Acts as one named person with a role, so it can approve and administer as far as
-              that role can.
+              · Acts as one named person within their role. Approvals require a signed-in human.
             </span>
           </span>
         </label>
       </fieldset>
+      {kind === 'machine' && (
+        <label className="mt-3 block text-sm">
+          Limit to one team (leave empty for all teams)
+          <Input
+            value={teamName}
+            onChange={(event) => setTeamName(event.target.value)}
+            maxLength={128}
+            placeholder="Team name"
+          />
+          <span className="text-text-muted">
+            Team tokens use team-specific HTTP calls only. Global lists, schedules, event streams
+            and administration are unavailable.
+          </span>
+        </label>
+      )}
       {kind === 'user' && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Input
@@ -281,50 +307,52 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
           {t('webUi.tokens.create', { defaultValue: 'Create token' })}
         </Button>
       </div>
-      <div className="mt-4">
-        <label className="text-sm text-text-secondary" htmlFor="api-origins">
-          {t('webUi.tokens.origins', {
-            defaultValue: 'Web pages that may use a token from another address (one per line)',
-          })}
-        </label>
-        <textarea
-          id="api-origins"
-          className="mt-1 w-full rounded-md border border-border bg-transparent p-2 text-sm"
-          rows={3}
-          value={origins}
-          placeholder="https://panel.example.com"
-          onChange={(event) => {
-            setOrigins(event.target.value);
-            setOriginsSaved(false);
-          }}
-        />
-        <Button
-          className="mt-1"
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setError('');
-            api
-              .setApiOrigins?.(
-                origins
-                  .split('\n')
-                  .map((line) => line.trim())
-                  .filter(Boolean)
-              )
-              .then((list) => {
-                setOrigins(list.join('\n'));
-                setOriginsSaved(true);
-              })
-              .catch((failure: unknown) =>
-                setError(failure instanceof Error ? failure.message : String(failure))
-              );
-          }}
-        >
-          {originsSaved
-            ? t('webUi.tokens.originsSaved', { defaultValue: 'Saved' })
-            : t('webUi.tokens.saveOrigins', { defaultValue: 'Save addresses' })}
-        </Button>
-      </div>
+      {api.setApiOrigins && (
+        <div className="mt-4">
+          <label className="text-sm text-text-secondary" htmlFor="api-origins">
+            {t('webUi.tokens.origins', {
+              defaultValue: 'Web pages that may use a token from another address (one per line)',
+            })}
+          </label>
+          <textarea
+            id="api-origins"
+            className="mt-1 w-full rounded-md border border-border bg-transparent p-2 text-sm"
+            rows={3}
+            value={origins}
+            placeholder="https://panel.example.com"
+            onChange={(event) => {
+              setOrigins(event.target.value);
+              setOriginsSaved(false);
+            }}
+          />
+          <Button
+            className="mt-1"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setError('');
+              api
+                .setApiOrigins?.(
+                  origins
+                    .split('\n')
+                    .map((line) => line.trim())
+                    .filter(Boolean)
+                )
+                .then((list) => {
+                  setOrigins(list.join('\n'));
+                  setOriginsSaved(true);
+                })
+                .catch((failure: unknown) =>
+                  setError(failure instanceof Error ? failure.message : String(failure))
+                );
+            }}
+          >
+            {originsSaved
+              ? t('webUi.tokens.originsSaved', { defaultValue: 'Saved' })
+              : t('webUi.tokens.saveOrigins', { defaultValue: 'Save addresses' })}
+          </Button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-400">
           {error}

@@ -1,3 +1,5 @@
+import { issueProxyTicket } from '@features/team-sandbox/main';
+
 import {
   CONTROL_API_ACTOR_ROUTE,
   CONTROL_API_CAPABILITIES_ROUTE,
@@ -26,7 +28,11 @@ export interface ControlApiHttpDeps {
 
 async function readAppVersion(app: FastifyInstance): Promise<string | null> {
   try {
-    const response = await app.inject({ method: 'GET', url: '/api/version' });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/version',
+      headers: { 'x-agent-teams-ticket': issueProxyTicket('GET', '/api/version') },
+    });
     const text = response.body.trim();
     if (response.statusCode !== 200 || !text) return null;
     // /api/version sends the version as plain text; accept a JSON string too

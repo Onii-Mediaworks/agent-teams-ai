@@ -18,6 +18,8 @@ import {
   type WebRemoteCall,
   type WebRemoteReply,
 } from '../../contracts';
+import type { ApiTokenRecord } from '../../core/domain/apiTokens';
+import { permitsToken } from '../../core/domain/tokenPolicy';
 import { permissionFor, scopeForChannel } from '../../core/domain/channelPermissions';
 import { isRemoteChannelAllowed } from '../../core/domain/channelPolicy';
 
@@ -55,10 +57,17 @@ export interface WebRemoteServerDeps {
   controlPort?: () => number | null;
   /** Bearer tokens for tools; valid on the API only. */
   apiTokens?: {
-    authenticate(header: string | undefined): Promise<Principal | null>;
-    isActive(header: string | undefined): boolean;
+    authenticate(
+      header: string | undefined,
+      policy: (record: ApiTokenRecord) => boolean
+    ): Promise<Principal | null>;
+    isActive(header: string | undefined, policy: (record: ApiTokenRecord) => boolean): boolean;
     list(creator?: Principal): Promise<unknown>;
-    create(input: Record<string, unknown>, creator: Principal): Promise<unknown>;
+    create(
+      input: Record<string, unknown>,
+      creator: Principal,
+      policy: (record: ApiTokenRecord) => boolean
+    ): Promise<unknown>;
     revoke(id: string, creator: Principal): Promise<void>;
   };
   /** Pages on other origins that may call the API with a token. */
@@ -90,9 +99,22 @@ function sameOrigin(origin: string, hostHeader: string): boolean {
 
 /** A token has exactly the scopes it was given; a signed-in person has a role. */
 function mayCall(principal: Principal | undefined, channel: string): boolean {
-  if (!principal) return false;
+  if (!principal || principal.teamName) return false;
+  const permission = permissionFor(channel);
+  const humanOnly =
+    permission === 'approve' ||
+    channel === 'schedule:delete' ||
+    channel === 'team:permanentlyDeleteTeam';
+  if (
+    humanOnly &&
+    (principal.viaToken ||
+      principal.source === 'loopback' ||
+      principal.source === 'bootstrap' ||
+      !principal.permissions.has('approve'))
+  )
+    return false;
   if (principal.scopes) return principal.scopes.has(scopeForChannel(channel));
-  return principal.permissions.has(permissionFor(channel));
+  return principal.permissions.has(permission);
 }
 
 function sessionCookie(request: FastifyRequest, value: string, maxAge?: number): string {
@@ -112,6 +134,7 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
   const { config, registry, rendererDir, log } = deps;
   const signIn = deps.signIn ?? new SignIn(config);
   const auth = signIn.sessions;
+  const policy = (record: ApiTokenRecord): boolean => permitsToken(record, config.settings);
   const principals = new WeakMap<FastifyRequest, Principal>();
   const sendLoginPage = (reply: FastifyReply, status: number, message?: string): FastifyReply =>
     sendHtml(reply, status, loginPage(signIn.offers, message));
@@ -182,9 +205,9 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     const authorization = request.headers.authorization;
     if (
       (path.startsWith('/api/') || path.startsWith('/web-remote/')) &&
-      /^Bearer\s/i.test(authorization ?? '')
+      authorization !== undefined
     ) {
-      const tokenPrincipal = await deps.apiTokens?.authenticate(authorization);
+      const tokenPrincipal = await deps.apiTokens?.authenticate(authorization, policy);
       if (tokenPrincipal) {
         principals.set(request, tokenPrincipal);
         return;
@@ -332,7 +355,10 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     const clientId = request.query.client ?? '';
     if (!CLIENT_ID.test(clientId)) return reply.code(400).send({ error: 'Missing client id' });
     const viewer = principals.get(request);
-    if (!(viewer?.scopes ? viewer.scopes.has('read') : viewer?.permissions.has('view'))) {
+    if (
+      viewer?.teamName ||
+      !(viewer?.scopes ? viewer.scopes.has('read') : viewer?.permissions.has('view'))
+    ) {
       return reply.code(403).send({ error: 'Your role does not allow this.' });
     }
     reply.hijack();
@@ -340,7 +366,7 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     // Pin the authentication method. A cookie must never rescue a revoked bearer stream.
     streamChecks.set(response, () =>
       viewer?.viaToken
-        ? deps.apiTokens?.isActive(request.headers.authorization) === true
+        ? deps.apiTokens?.isActive(request.headers.authorization, policy) === true
         : signIn.principalFor(request.headers)?.permissions.has('view') === true
     );
     // Hijacking bypasses Fastify's normal CORS and security header flush.
@@ -371,8 +397,15 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
   // A signed-in person makes and revokes their own tokens, never beyond their own permissions.
   // A token cannot make tokens.
   const tokenOwner = (request: FastifyRequest, reply: FastifyReply): Principal | null => {
+    reply.header('Cache-Control', 'no-store');
     const principal = principals.get(request);
-    if (!principal || principal.viaToken || !deps.apiTokens) {
+    if (
+      !principal ||
+      principal.viaToken ||
+      principal.source === 'bootstrap' ||
+      principal.source === 'loopback' ||
+      !deps.apiTokens
+    ) {
       void reply.code(403).send({ error: 'Sign in to manage tokens.' });
       return null;
     }
@@ -386,7 +419,11 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     const owner = tokenOwner(request, reply);
     if (!owner) return reply;
     try {
-      return await deps.apiTokens!.create((request.body ?? {}) as Record<string, unknown>, owner);
+      return await deps.apiTokens!.create(
+        (request.body ?? {}) as Record<string, unknown>,
+        { ...owner, source: owner.source ?? 'external' },
+        policy
+      );
     } catch (error) {
       return reply
         .code(403)
@@ -409,6 +446,20 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     }
   );
 
+  app.get('/api/app/actor', async (request, reply) => {
+    const actor = principals.get(request);
+    if (!actor) return reply.code(401).send({ code: 'authentication_required' });
+    reply.header('Cache-Control', 'no-store');
+    const human = !actor.viaToken && actor.source !== 'loopback' && actor.source !== 'bootstrap';
+    return {
+      kind: actor.viaToken ? (actor.scopes ? 'machine' : 'user-token') : 'session',
+      name: actor.name,
+      teamName: actor.teamName ?? null,
+      permissions: [...actor.permissions].filter((p) => p !== 'approve' || human),
+      scopes: actor.scopes ? [...actor.scopes] : null,
+      humanOnlyOperations: human && actor.permissions.has('approve'),
+    };
+  });
   registerControlCalls(app, {
     registry,
     principalOf: (request) => principals.get(request),
@@ -417,7 +468,9 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     current: (request) => {
       const original = principals.get(request);
       if (original?.viaToken)
-        return deps.apiTokens?.isActive(request.headers.authorization) ? original : undefined;
+        return deps.apiTokens?.isActive(request.headers.authorization, policy)
+          ? original
+          : undefined;
       return signIn.principalFor(request.headers) ?? undefined;
     },
   });

@@ -116,15 +116,14 @@ AGENT_TEAMS_SANDBOX_KEEP_ENV=GH_TOKEN,NPM_TOKEN
 
 ## The local API
 
-A confined team can still reach the app's HTTP API on this machine, so while the
-sandbox is on that API requires a credential. Each team runtime gets one that
-opens only its own team's task, messaging and status routes.
+The desktop HTTP API requires credentials even with sandboxing disabled.
+Provisioned runtimes receive a team credential for the permitted runtime routes.
+The signed-in web server passes a short-lived, single-use ticket for authorized proxy calls.
 
 To use the whole API yourself, start the app with `AGENT_TEAMS_API_TOKEN` set to
 at least 32 random characters and send it as `Authorization: Bearer <token>`.
-Without it, nothing outside a team can use the API, including the browser
-interface on that port. The desktop app and the [web UI](WEB_UI.md) are not
-affected.
+Keep this operator credential out of team environments. For scoped access,
+use the [web API](CONTROL-API-DELIVERY.md) on the web server port.
 
 ## Limiting the network
 

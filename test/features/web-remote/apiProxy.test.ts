@@ -24,6 +24,9 @@ describe('apiAccessFor', () => {
     ['GET', '/not-api', 'deny'],
     ['GET', '/api/../secret', 'deny'],
     ['GET', '/api//teams', 'deny'],
+    ['POST', '/api/%73sh/connect', 'deny'],
+    ['GET', '/api/teams%2Falpha', 'deny'],
+    ['GET', '/api/%E0', 'deny'],
   ])('%s %s needs %s', (method, path, expected) => {
     expect(apiAccessFor(method, path)).toBe(expected);
   });

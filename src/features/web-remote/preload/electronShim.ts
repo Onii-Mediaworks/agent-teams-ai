@@ -3,6 +3,7 @@
  * The web bridge build aliases `electron` to this file, so the browser runs the
  * same preload, and therefore the same UI, as the desktop app.
  */
+import { browserTokens } from './browserTokens';
 import { createRemoteIpcRenderer } from './remoteIpcRenderer';
 
 function randomClientId(): string {
@@ -12,15 +13,18 @@ function randomClientId(): string {
   ).join('');
 }
 
-export const ipcRenderer = createRemoteIpcRenderer({
-  clientId: randomClientId(),
-  openEvents: (url) =>
-    new EventSource(url) as unknown as ReturnType<
-      Parameters<typeof createRemoteIpcRenderer>[0]['openEvents']
-    >,
-  fetch: (url, init) => window.fetch(url, init),
-  reload: () => window.location.reload(),
-});
+export const ipcRenderer = Object.assign(
+  createRemoteIpcRenderer({
+    clientId: randomClientId(),
+    openEvents: (url) =>
+      new EventSource(url) as unknown as ReturnType<
+        Parameters<typeof createRemoteIpcRenderer>[0]['openEvents']
+      >,
+    fetch: (url, init) => window.fetch(url, init),
+    reload: () => window.location.reload(),
+  }),
+  { browserTokens: browserTokens(window.fetch.bind(window)) }
+);
 
 export const contextBridge = {
   exposeInMainWorld(key: string, value: unknown): void {

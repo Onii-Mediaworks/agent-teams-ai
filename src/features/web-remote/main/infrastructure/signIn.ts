@@ -39,12 +39,22 @@ export class SignIn {
 
   principalFor(headers: IncomingHttpHeaders): Principal | null {
     const { settings } = this.deps;
-    if (settings?.noSignIn) return OWNER('this computer');
+    if (settings?.noSignIn) return { ...OWNER('this computer'), source: 'loopback' };
     if (settings?.proxy) {
       const user = userFromProxy(settings.proxy, headers);
       if (user) return this.withRole(user);
     }
-    return this.sessions.principalOf(headers.cookie);
+    const session = this.sessions.principalOf(headers.cookie);
+    if (session?.source === 'local') {
+      if (!settings || !Object.hasOwn(settings.localUsers, session.name)) return null;
+      const current = resolvePrincipal(
+        { name: session.name },
+        settings.assignments,
+        settings.roles
+      );
+      return current ? { ...current, source: 'local' } : null;
+    }
+    return session;
   }
 
   /** A local account is checked here only; other names go to the directory. */
@@ -63,7 +73,10 @@ export class SignIn {
     const principal = user && this.withRole(user);
     if (!principal) return { status: 'denied' };
     this.sessions.forgive();
-    return this.sessions.start(principal);
+    return this.sessions.start({
+      ...principal,
+      source: Object.hasOwn(local, name) ? 'local' : 'external',
+    });
   }
 
   /** For a user an external provider has already authenticated. */
@@ -74,6 +87,9 @@ export class SignIn {
 
   private withRole(user: { name: string; groups: string[] }): Principal | null {
     const { settings } = this.deps;
-    return settings ? resolvePrincipal(user, settings.assignments, settings.roles) : null;
+    const principal = settings
+      ? resolvePrincipal(user, settings.assignments, settings.roles)
+      : null;
+    return principal ? { ...principal, source: 'external' } : null;
   }
 }

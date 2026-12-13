@@ -15,6 +15,7 @@ import {
   parseBearer,
   principalForToken,
   validateNewToken,
+  validTeamBinding,
 } from '../../core/domain/apiTokens';
 
 import { hashSecret, secretMatches } from './apiTokenCrypto';
@@ -50,12 +51,17 @@ export class ApiTokenStore {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
     const list = Array.isArray(parsed) ? parsed : [];
+    if (this.records) return this.records;
     this.records = list.filter(
       (entry): entry is ApiTokenRecord =>
         typeof entry?.id === 'string' &&
         typeof entry.name === 'string' &&
         typeof entry.hash === 'string' &&
         typeof entry.createdBy === 'string' &&
+        (entry.teamName === undefined ||
+          (entry.kind === 'machine' && validTeamBinding(entry.teamName))) &&
+        (entry.expiresAt === null ||
+          (typeof entry.expiresAt === 'string' && Number.isFinite(Date.parse(entry.expiresAt)))) &&
         (entry.kind === 'user'
           ? typeof entry.user === 'string' && isUserTokenRole(entry.role)
           : entry.kind === 'machine' &&
@@ -87,10 +93,20 @@ export class ApiTokenStore {
 
   create(
     input: Parameters<typeof validateNewToken>[0],
-    creator: Principal
+    creator: Principal,
+    policy?: (record: ApiTokenRecord) => boolean
   ): Promise<CreatedApiToken> {
     return this.inTurn(async () => {
+      if (creator.viaToken || creator.source === 'loopback' || creator.source === 'bootstrap')
+        throw new Error('Use a named account or the desktop to issue tokens.');
       const valid = validateNewToken(input);
+      if (
+        valid.kind === 'user' &&
+        creator.source &&
+        creator.source !== 'desktop' &&
+        valid.user !== creator.name
+      )
+        throw new Error('A token can only represent your own account.');
       assertWithinCreator(creator, valid);
       const records = await this.load();
       if (records.length >= MAX_TOKENS) throw new Error(`At most ${MAX_TOKENS} tokens.`);
@@ -102,6 +118,8 @@ export class ApiTokenStore {
         name: valid.name,
         kind: valid.kind,
         createdBy: creator.name,
+        issuer: creator.source ?? 'desktop',
+        ...(valid.kind === 'machine' && valid.teamName ? { teamName: valid.teamName } : {}),
         scopes: valid.kind === 'machine' ? valid.scopes : [],
         user: valid.kind === 'user' ? valid.user : null,
         role: valid.kind === 'user' ? valid.role : null,
@@ -113,6 +131,10 @@ export class ApiTokenStore {
             : new Date(created + valid.expiresInDays * 86_400_000).toISOString(),
         lastUsedAt: null,
       };
+      if (policy && !policy(record))
+        throw new Error(
+          'Assign this account a role that covers the requested permissions before issuing a token.'
+        );
       const next = [...records, record];
       await this.persist(next);
       this.records = next;
@@ -133,8 +155,9 @@ export class ApiTokenStore {
   }
 
   /** Check an already authenticated stream against the live cache without recording activity. */
-  isActive(header: string | undefined): boolean {
-    return this.validRecord(parseBearer(header)) !== null;
+  isActive(header: string | undefined, policy?: (record: ApiTokenRecord) => boolean): boolean {
+    const record = this.validRecord(parseBearer(header));
+    return record !== null && (!policy || policy(record));
   }
 
   private validRecord(parsed: ReturnType<typeof parseBearer>): ApiTokenRecord | null {
@@ -146,12 +169,15 @@ export class ApiTokenStore {
     return record;
   }
 
-  async authenticate(header: string | undefined): Promise<Principal | null> {
+  async authenticate(
+    header: string | undefined,
+    policy?: (record: ApiTokenRecord) => boolean
+  ): Promise<Principal | null> {
     const parsed = parseBearer(header);
     if (!parsed) return null;
     await this.load();
     const record = this.validRecord(parsed);
-    if (!record) return null;
+    if (!record || (policy && !policy(record))) return null;
     const now = this.now();
     if (now - this.lastWrite > LAST_USED_WRITE_INTERVAL_MS) {
       void this.inTurn(async () => {

@@ -32,7 +32,7 @@ export class SessionAuth {
     if (!this.tokenHash || typeof token !== 'string' || !timingSafeEqual(given, this.tokenHash)) {
       return this.fail();
     }
-    return this.start(OWNER('access token'));
+    return this.start({ ...OWNER('access token'), source: 'bootstrap' });
   }
 
   isThrottled(): boolean {
