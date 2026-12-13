@@ -12,6 +12,7 @@ import type { ApiScope, ApiTokenView, CreatedApiToken } from '../contracts';
 
 const SCOPE_LABEL: Record<ApiScope, { label: string; hint: string }> = {
   read: { label: 'Read', hint: 'See teams, tasks, status and search.' },
+  work: { label: 'Work on tasks', hint: 'Create and update tasks, comments and messages.' },
   'teams:operate': { label: 'Run teams', hint: 'Create, update, start and stop teams.' },
   'admin:config': { label: 'Change settings', hint: 'Change app configuration.' },
   'admin:notifications': {
@@ -40,6 +41,8 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
   const [days, setDays] = useState<number | null>(90);
   const [created, setCreated] = useState<CreatedApiToken | null>(null);
   const [error, setError] = useState('');
+  const [origins, setOrigins] = useState('');
+  const [originsSaved, setOriginsSaved] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -50,6 +53,7 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
   }, []);
   useEffect(() => {
     void load();
+    void api.getApiOrigins?.().then((list) => setOrigins(list.join('\n')));
   }, [load]);
 
   if (tokens === null) return null;
@@ -187,6 +191,50 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
           onClick={() => void create()}
         >
           {t('webUi.tokens.create', { defaultValue: 'Create token' })}
+        </Button>
+      </div>
+      <div className="mt-4">
+        <label className="text-sm text-text-secondary" htmlFor="api-origins">
+          {t('webUi.tokens.origins', {
+            defaultValue: 'Web pages that may use a token from another address (one per line)',
+          })}
+        </label>
+        <textarea
+          id="api-origins"
+          className="mt-1 w-full rounded-md border border-border bg-transparent p-2 text-sm"
+          rows={3}
+          value={origins}
+          placeholder="https://panel.example.com"
+          onChange={(event) => {
+            setOrigins(event.target.value);
+            setOriginsSaved(false);
+          }}
+        />
+        <Button
+          className="mt-1"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setError('');
+            api
+              .setApiOrigins?.(
+                origins
+                  .split('\n')
+                  .map((line) => line.trim())
+                  .filter(Boolean)
+              )
+              .then((list) => {
+                setOrigins(list.join('\n'));
+                setOriginsSaved(true);
+              })
+              .catch((failure: unknown) =>
+                setError(failure instanceof Error ? failure.message : String(failure))
+              );
+          }}
+        >
+          {originsSaved
+            ? t('webUi.tokens.originsSaved', { defaultValue: 'Saved' })
+            : t('webUi.tokens.saveOrigins', { defaultValue: 'Save addresses' })}
         </Button>
       </div>
       {error && (

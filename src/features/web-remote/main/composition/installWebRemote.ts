@@ -8,6 +8,7 @@ import { app, ipcMain } from 'electron';
 
 import { API_TOKEN_CHANNELS, type CreateApiTokenRequest } from '../../contracts/apiTokens';
 import { WEB_UI_SETTINGS_CHANNELS, type WebUiSettingsUpdate } from '../../contracts/settings';
+import { ApiOriginsStore } from '../infrastructure/apiOriginsStore';
 import { ApiTokenStore } from '../infrastructure/apiTokenStore';
 import {
   createWebRemoteServer,
@@ -34,6 +35,7 @@ export function installWebRemote(env: NodeJS.ProcessEnv = process.env): void {
   }
 
   const apiTokens = new ApiTokenStore(join(getAppDataPath(), 'web-ui', 'api-tokens.json'));
+  const apiOrigins = new ApiOriginsStore(join(getAppDataPath(), 'web-ui', 'api-origins.json'));
   const registry = new IpcRegistry();
   registry.capture(ipcMain as unknown as CapturableIpcMain);
 
@@ -56,6 +58,7 @@ export function installWebRemote(env: NodeJS.ProcessEnv = process.env): void {
       log: (message) => logger.warn(message),
       controlPort: getControlEndpointPort,
       apiTokens,
+      apiOrigins,
     });
     const address = await created.app.listen({ host: config.host, port: config.port });
     server = created;
@@ -83,6 +86,10 @@ export function installWebRemote(env: NodeJS.ProcessEnv = process.env): void {
   ipcMain.handle(API_TOKEN_CHANNELS.list, () => apiTokens.list());
   ipcMain.handle(API_TOKEN_CHANNELS.create, (_event, request: CreateApiTokenRequest) =>
     apiTokens.create(request ?? { name: '', scopes: [], expiresInDays: null })
+  );
+  ipcMain.handle(API_TOKEN_CHANNELS.getOrigins, () => apiOrigins.list());
+  ipcMain.handle(API_TOKEN_CHANNELS.setOrigins, (_event, origins: unknown) =>
+    apiOrigins.set(origins)
   );
   ipcMain.handle(API_TOKEN_CHANNELS.revoke, (_event, id: unknown) =>
     typeof id === 'string' ? apiTokens.revoke(id) : undefined

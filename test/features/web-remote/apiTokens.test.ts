@@ -59,6 +59,44 @@ describe('token scopes', () => {
   });
 });
 
+describe('bridge scopes', () => {
+  it('maps channels to scopes and never lets a token approve', () => {
+    expect(scopeForChannel('team:list')).toBe('read');
+    expect(scopeForChannel('team:toolApprovalRespond')).toBe('deny');
+    expect(scopeForChannel('team:toolApprovalReadFile')).toBe('deny');
+    expect(scopeForChannel('config:update')).toBe('admin:config');
+    expect(scopeForChannel('team:launch')).toBe('teams:operate');
+  });
+});
+
+describe('api origins', () => {
+  it('accepts only bare origins', () => {
+    expect(normalizeOrigin('https://panel.example.com')).toBe('https://panel.example.com');
+    expect(normalizeOrigin('http://localhost:5173/')).toBe('http://localhost:5173');
+    for (const bad of [
+      'panel.example.com',
+      'https://a.example.com/path',
+      'ftp://a.example.com',
+      'javascript:alert(1)',
+      5,
+    ]) {
+      expect(() => normalizeOrigin(bad)).toThrow();
+    }
+  });
+  it('keeps the list across a restart and starts empty', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'origins-'));
+    dirs.push(dir);
+    const file = join(dir, 'o.json');
+    const a = new ApiOriginsStore(file);
+    expect(await a.list()).toEqual([]);
+    expect(await a.allows('https://x.example.com')).toBe(false);
+    await a.set(['https://x.example.com', 'https://x.example.com']);
+    const b = new ApiOriginsStore(file);
+    expect(await b.list()).toEqual(['https://x.example.com']);
+    expect(await b.allows('https://x.example.com')).toBe(true);
+  });
+});
+
 describe('parseBearer', () => {
   it('reads only a well-formed token', () => {
     expect(parseBearer('Bearer atk_0123456789ab.' + 'a'.repeat(43))).toEqual({
@@ -161,6 +199,7 @@ describe('server with tokens', () => {
       log: () => undefined,
       controlPort: () => port,
       apiTokens: tokens,
+      apiOrigins: { allows: async (origin: string) => origin === 'https://panel.example.com' },
     });
     const call = (method: 'GET' | 'POST', url: string, token?: string) =>
       server.app.inject({
@@ -184,6 +223,37 @@ describe('server with tokens', () => {
     expect((await call('GET', '/api/teams')).statusCode).toBe(401);
     // a token is not a session: the web bridge and the page refuse it
     expect((await call('GET', '/', viewer)).statusCode).toBe(401);
+    // cross-origin: refused unless the operator listed the page, and then only with a token
+    const cross = (
+      method: 'GET' | 'OPTIONS',
+      token?: string,
+      origin = 'https://panel.example.com'
+    ) =>
+      server.app.inject({
+        method,
+        url: '/api/teams',
+        headers: { origin, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      });
+    expect((await cross('GET', viewer)).statusCode).toBe(200);
+    expect((await cross('GET', viewer)).headers['access-control-allow-origin']).toBe(
+      'https://panel.example.com'
+    );
+    expect((await cross('GET', undefined)).statusCode).toBe(403);
+    expect((await cross('GET', viewer, 'https://evil.example.com')).statusCode).toBe(403);
+    const preflight = await cross('OPTIONS');
+    expect(preflight.statusCode).toBe(204);
+    expect(String(preflight.headers['access-control-allow-headers'])).toContain('authorization');
+    // the bridge takes a token too, by the same scopes
+    const bridge = (channel: string, token: string) =>
+      server.app.inject({
+        method: 'POST',
+        url: '/web-remote/invoke',
+        headers: { authorization: `Bearer ${token}`, 'x-web-remote-client': 'client-12345' },
+        payload: { channel, args: [] },
+      });
+    expect((await bridge('team:toolApprovalRespond', admin)).statusCode).toBe(403);
+    expect((await bridge('team:list', viewer)).statusCode).not.toBe(403);
+    expect((await bridge('team:launch', viewer)).statusCode).toBe(403);
     expect(seen).toEqual(['GET /api/teams', 'POST /api/teams/a/launch', 'POST /api/config/update']);
 
     await server.app.close();

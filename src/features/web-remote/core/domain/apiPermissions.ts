@@ -49,6 +49,7 @@ export function apiAccessFor(method: string, rawPath: string): ApiAccess {
 /** What an API token can be allowed to do. A token has exactly the scopes it was given. */
 export const API_SCOPES = [
   'read',
+  'work',
   'teams:operate',
   'admin:config',
   'admin:notifications',
@@ -74,6 +75,7 @@ export function apiScopeFor(method: string, rawPath: string): ApiScope | 'deny' 
 export function permissionsForScopes(scopes: ReadonlySet<string>): ReadonlySet<Permission> {
   const permissions = new Set<Permission>();
   if (scopes.has('read')) permissions.add('view');
+  if (scopes.has('work')) permissions.add('work');
   if (scopes.has('teams:operate')) permissions.add('operate');
   if ([...scopes].some((scope) => scope.startsWith('admin:'))) permissions.add('admin');
   return permissions;

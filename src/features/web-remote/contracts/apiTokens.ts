@@ -5,6 +5,8 @@ export const API_TOKEN_CHANNELS = {
   list: 'webUiApiTokens:list',
   create: 'webUiApiTokens:create',
   revoke: 'webUiApiTokens:revoke',
+  getOrigins: 'webUiApiTokens:getOrigins',
+  setOrigins: 'webUiApiTokens:setOrigins',
 } as const;
 
 export type { ApiScope, ApiTokenView };
@@ -27,4 +29,7 @@ export interface ApiTokensApi {
   listApiTokens?: () => Promise<ApiTokenView[]>;
   createApiToken?: (request: CreateApiTokenRequest) => Promise<CreatedApiToken>;
   revokeApiToken?: (id: string) => Promise<void>;
+  /** Web pages on other origins that may call the API with a token. */
+  getApiOrigins?: () => Promise<string[]>;
+  setApiOrigins?: (origins: string[]) => Promise<string[]>;
 }

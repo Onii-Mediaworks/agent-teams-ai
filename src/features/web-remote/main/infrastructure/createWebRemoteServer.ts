@@ -18,7 +18,7 @@ import {
   type WebRemoteCall,
   type WebRemoteReply,
 } from '../../contracts';
-import { permissionFor } from '../../core/domain/channelPermissions';
+import { permissionFor, scopeForChannel } from '../../core/domain/channelPermissions';
 import { isRemoteChannelAllowed } from '../../core/domain/channelPolicy';
 
 import { registerApiProxy } from './apiProxy';
@@ -53,6 +53,8 @@ export interface WebRemoteServerDeps {
   controlPort?: () => number | null;
   /** Bearer tokens for tools; valid on the API only. */
   apiTokens?: { authenticate(header: string | undefined): Promise<Principal | null> };
+  /** Pages on other origins that may call the API with a token. */
+  apiOrigins?: { allows(origin: string): Promise<boolean> };
 }
 
 const SIGN_IN_PATHS = new Set<string>([
@@ -76,6 +78,13 @@ function sameOrigin(origin: string, hostHeader: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** A token has exactly the scopes it was given; a signed-in person has a role. */
+function mayCall(principal: Principal | undefined, channel: string): boolean {
+  if (!principal) return false;
+  if (principal.scopes) return principal.scopes.has(scopeForChannel(channel));
+  return principal.permissions.has(permissionFor(channel));
 }
 
 function sessionCookie(request: FastifyRequest, value: string, maxAge?: number): string {
@@ -126,15 +135,39 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
       return reply.code(403).send({ error: 'Unrecognized host' });
     }
     const origin = request.headers.origin;
+    const path = request.url.split('?', 1)[0];
     if (origin !== undefined && !sameOrigin(origin, request.headers.host!)) {
-      return reply.code(403).send({ error: 'Cross-origin request refused' });
+      // A page on another origin is allowed only on the API and the bridge, only if the operator
+      // listed it, and only with a token: a browser's cookies are never accepted across origins.
+      const onApi = path.startsWith('/api/') || path.startsWith('/web-remote/');
+      if (!onApi || !(await deps.apiOrigins?.allows(origin))) {
+        return reply.code(403).send({ error: 'Cross-origin request refused' });
+      }
+      reply.header('Access-Control-Allow-Origin', origin);
+      reply.header('Vary', 'Origin');
+      if (request.method === 'OPTIONS') {
+        return reply
+          .header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+          .header(
+            'Access-Control-Allow-Headers',
+            `authorization, content-type, ${WEB_REMOTE_CLIENT_HEADER}`
+          )
+          .header('Access-Control-Max-Age', '600')
+          .code(204)
+          .send();
+      }
+      if (!/^Bearer\s/i.test(request.headers.authorization ?? '')) {
+        return reply.code(403).send({ error: 'Cross-origin requests need an API token' });
+      }
     }
 
-    const path = request.url.split('?', 1)[0];
     if (SIGN_IN_PATHS.has(path)) return;
     // A bearer token works on the API only, and one that is wrong is refused, not retried as a session.
     const authorization = request.headers.authorization;
-    if (path.startsWith('/api/') && /^Bearer\s/i.test(authorization ?? '')) {
+    if (
+      (path.startsWith('/api/') || path.startsWith('/web-remote/')) &&
+      /^Bearer\s/i.test(authorization ?? '')
+    ) {
       const tokenPrincipal = await deps.apiTokens?.authenticate(authorization);
       if (tokenPrincipal) {
         principals.set(request, tokenPrincipal);
@@ -248,7 +281,7 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
         error: 'This action is only available in the desktop app.',
       };
       void reply.code(403).send(refusal);
-    } else if (!principals.get(request)?.permissions.has(permissionFor(body.channel))) {
+    } else if (!mayCall(principals.get(request), body.channel)) {
       const refusal: WebRemoteReply = { ok: false, error: 'Your role does not allow this.' };
       void reply.code(403).send(refusal);
     } else {
@@ -282,7 +315,8 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
   app.get<{ Querystring: { client?: string } }>(WEB_REMOTE_ROUTES.events, (request, reply) => {
     const clientId = request.query.client ?? '';
     if (!CLIENT_ID.test(clientId)) return reply.code(400).send({ error: 'Missing client id' });
-    if (!principals.get(request)?.permissions.has('view')) {
+    const viewer = principals.get(request);
+    if (!(viewer?.scopes ? viewer.scopes.has('read') : viewer?.permissions.has('view'))) {
       return reply.code(403).send({ error: 'Your role does not allow this.' });
     }
     reply.hijack();

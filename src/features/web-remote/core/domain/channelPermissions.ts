@@ -2,6 +2,7 @@
  * The permission each allowed channel needs. A channel not listed here needs
  * `admin`, so one added upstream is not open to lesser roles by accident.
  */
+import type { ApiScope } from './apiPermissions';
 import type { Permission } from './roles';
 
 /** Reading, and the subscriptions that keep a screen up to date. */
@@ -112,4 +113,25 @@ export function permissionFor(channel: string): Permission {
   if (WORK.has(channel)) return 'work';
   if (APPROVE.has(channel)) return 'approve';
   return OPERATOR_NAMESPACES.includes(namespace) ? 'operate' : 'admin';
+}
+
+/**
+ * The token scope a bridge call needs, or `deny` when no token may make it. Approving is for a
+ * signed-in person only, so a token never can.
+ */
+export function scopeForChannel(channel: string): ApiScope | 'deny' {
+  switch (permissionFor(channel)) {
+    case 'view':
+      return 'read';
+    case 'work':
+      return 'work';
+    case 'operate':
+      return 'teams:operate';
+    case 'approve':
+      return 'deny';
+    default:
+      if (channel.startsWith('config:')) return 'admin:config';
+      if (channel.startsWith('notifications:')) return 'admin:notifications';
+      return 'admin:other';
+  }
 }
