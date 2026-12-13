@@ -51,6 +51,8 @@ export interface WebRemoteServerDeps {
   signIn?: SignIn;
   /** The local control API's port, so it can be hosted behind the sign-in. */
   controlPort?: () => number | null;
+  /** Bearer tokens for tools; valid on the API only. */
+  apiTokens?: { authenticate(header: string | undefined): Promise<Principal | null> };
 }
 
 const SIGN_IN_PATHS = new Set<string>([
@@ -130,6 +132,16 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
 
     const path = request.url.split('?', 1)[0];
     if (SIGN_IN_PATHS.has(path)) return;
+    // A bearer token works on the API only, and one that is wrong is refused, not retried as a session.
+    const authorization = request.headers.authorization;
+    if (path.startsWith('/api/') && /^Bearer\s/i.test(authorization ?? '')) {
+      const tokenPrincipal = await deps.apiTokens?.authenticate(authorization);
+      if (tokenPrincipal) {
+        principals.set(request, tokenPrincipal);
+        return;
+      }
+      return reply.code(401).send({ error: 'Invalid or expired token' });
+    }
     const principal = signIn.principalFor(request.headers);
     if (principal) {
       principals.set(request, principal);

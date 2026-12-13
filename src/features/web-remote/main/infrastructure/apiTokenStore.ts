@@ -1,0 +1,144 @@
+import { randomBytes } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+
+import {
+  type ApiTokenRecord,
+  type ApiTokenView,
+  formatToken,
+  hashSecret,
+  isExpired,
+  isTokenRole,
+  MAX_TOKENS,
+  parseBearer,
+  secretMatches,
+  tokenPermissions,
+  validateNewToken,
+} from '../../core/domain/apiTokens';
+
+import type { CreatedApiToken } from '../../contracts/apiTokens';
+import type { Principal } from '../../core/domain/roles';
+
+const LAST_USED_WRITE_INTERVAL_MS = 5 * 60_000;
+
+function view(record: ApiTokenRecord): ApiTokenView {
+  const { hash: _hash, ...rest } = record;
+  void _hash;
+  return rest;
+}
+
+export class ApiTokenStore {
+  private records: ApiTokenRecord[] | null = null;
+  private lastWrite = 0;
+  /** One change at a time, so two saves cannot overwrite each other. */
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(
+    private readonly file: string,
+    private readonly now: () => number = Date.now
+  ) {}
+
+  private async load(): Promise<ApiTokenRecord[]> {
+    if (this.records) return this.records;
+    let parsed: unknown = [];
+    try {
+      parsed = JSON.parse(await readFile(this.file, 'utf8'));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    const list = Array.isArray(parsed) ? parsed : [];
+    this.records = list.filter(
+      (entry): entry is ApiTokenRecord =>
+        typeof entry?.id === 'string' &&
+        typeof entry.name === 'string' &&
+        typeof entry.hash === 'string' &&
+        isTokenRole(entry.role)
+    );
+    return this.records;
+  }
+
+  private async persist(records: ApiTokenRecord[]): Promise<void> {
+    await mkdir(dirname(this.file), { recursive: true, mode: 0o700 });
+    const temporary = `${this.file}.tmp`;
+    await writeFile(temporary, JSON.stringify(records, null, 2), { mode: 0o600 });
+    await rename(temporary, this.file);
+    this.lastWrite = this.now();
+  }
+
+  private inTurn<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(task);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  async list(): Promise<ApiTokenView[]> {
+    return (await this.load()).map(view);
+  }
+
+  create(input: {
+    name: unknown;
+    role: unknown;
+    expiresInDays: unknown;
+  }): Promise<CreatedApiToken> {
+    return this.inTurn(async () => {
+      const valid = validateNewToken(input);
+      const records = await this.load();
+      if (records.length >= MAX_TOKENS) throw new Error(`At most ${MAX_TOKENS} tokens.`);
+      const id = randomBytes(6).toString('hex');
+      const secret = randomBytes(32).toString('base64url');
+      const created = this.now();
+      const record: ApiTokenRecord = {
+        id,
+        name: valid.name,
+        role: valid.role,
+        hash: hashSecret(secret),
+        createdAt: new Date(created).toISOString(),
+        expiresAt:
+          valid.expiresInDays === null
+            ? null
+            : new Date(created + valid.expiresInDays * 86_400_000).toISOString(),
+        lastUsedAt: null,
+      };
+      const next = [...records, record];
+      await this.persist(next);
+      this.records = next;
+      return { token: view(record), secret: formatToken(id, secret) };
+    });
+  }
+
+  revoke(id: string): Promise<void> {
+    return this.inTurn(async () => {
+      const records = await this.load();
+      const next = records.filter((record) => record.id !== id);
+      if (next.length === records.length) return;
+      await this.persist(next);
+      this.records = next;
+    });
+  }
+
+  /**
+   * The principal for a `Bearer` header, or null when the token is not valid. A revoked or expired
+   * token is refused immediately: records are read from memory that revoke updates.
+   */
+  async authenticate(header: string | undefined): Promise<Principal | null> {
+    const parsed = parseBearer(header);
+    if (!parsed) return null;
+    const records = await this.load();
+    const record = records.find((entry) => entry.id === parsed.id);
+    if (!record || !secretMatches(record, parsed.secret) || isExpired(record, this.now())) {
+      return null;
+    }
+    const now = this.now();
+    if (now - this.lastWrite > LAST_USED_WRITE_INTERVAL_MS) {
+      void this.inTurn(async () => {
+        const current = await this.load();
+        const next = current.map((entry) =>
+          entry.id === record.id ? { ...entry, lastUsedAt: new Date(now).toISOString() } : entry
+        );
+        await this.persist(next);
+        this.records = next;
+      }).catch(() => undefined);
+    }
+    return { name: `token:${record.name}`, permissions: tokenPermissions(record.role) };
+  }
+}

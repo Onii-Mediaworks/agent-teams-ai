@@ -5,6 +5,7 @@ import { api } from '@renderer/api';
 import { Button } from '@renderer/components/ui/button';
 import { Switch } from '@renderer/components/ui/switch';
 
+import { ApiTokensSection } from './ApiTokensSection';
 import { SignInDialog } from './SignInDialog';
 
 import type { WebUiSettingsUpdate, WebUiSettingsView } from '../contracts';
@@ -76,6 +77,7 @@ export const WebUiSection = (): React.JSX.Element | null => {
           {t('webUi.change')}
         </Button>
       )}
+      {(view.settings.enabled || view.managedByEnvironment) && <ApiTokensSection />}
       {settingUp && (
         <SignInDialog saved={view.settings} onClose={() => setSettingUp(false)} onSave={save} />
       )}

@@ -1,0 +1,11 @@
+import { ipcRenderer } from 'electron';
+
+import { API_TOKEN_CHANNELS, type ApiTokensApi } from '../contracts/apiTokens';
+
+export function createApiTokensBridge(): ApiTokensApi {
+  return {
+    listApiTokens: () => ipcRenderer.invoke(API_TOKEN_CHANNELS.list),
+    createApiToken: (request) => ipcRenderer.invoke(API_TOKEN_CHANNELS.create, request),
+    revokeApiToken: (id) => ipcRenderer.invoke(API_TOKEN_CHANNELS.revoke, id),
+  };
+}

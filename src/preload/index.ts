@@ -34,7 +34,7 @@ import { createTerminalWorkspaceBridge } from '@features/terminal-workspace/prel
 import { createTmuxInstallerBridge } from '@features/tmux-installer/preload';
 import { createTokenUsageBridge } from '@features/token-usage/preload';
 import { createUserAttentionBridge } from '@features/user-attention/preload';
-import { createWebUiSettingsBridge } from '@features/web-remote/preload';
+import { createApiTokensBridge, createWebUiSettingsBridge } from '@features/web-remote/preload';
 import { createWorkspaceTrustBridge } from '@features/workspace-trust/preload';
 import {
   WINDOW_SET_ZOOM_FACTOR_CHANNEL,
@@ -543,6 +543,7 @@ const electronAPI: ElectronAPI = {
   ...createTeamSetupBridge(),
   ...createTeamControlsBridge(),
   ...createTeamLifecycleBridge(),
+  ...createApiTokensBridge(),
   webUiSettings: createWebUiSettingsBridge(),
   devPipeline: createDevPipelineBridge(),
   teamSandbox: createTeamSandboxBridge(),
