@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAppTranslation } from '@features/localization/renderer';
 import { applyTeamTemplate, TEAM_TEMPLATES } from '@features/team-templates';
@@ -41,7 +41,10 @@ interface Draft {
   members: TeamDraftMember[];
 }
 
-export function TeamSetupAction({ disabled }: Readonly<{ disabled?: boolean }>): React.JSX.Element {
+export function TeamSetupAction({
+  disabled,
+  variant = 'button',
+}: Readonly<{ disabled?: boolean; variant?: 'button' | 'tile' }>): React.JSX.Element {
   const { t } = useAppTranslation('team');
   const openTeamsCreationPage = useStore((s) => s.openTeamsCreationPage);
   const [open, setOpen] = useState(false);
@@ -50,7 +53,11 @@ export function TeamSetupAction({ disabled }: Readonly<{ disabled?: boolean }>):
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const canDraftWithModel = typeof api.draftTeamWithModel === 'function';
+  // Looked up after mount: the browser client has no model drafting.
+  const [canDraftWithModel, setCanDraftWithModel] = useState(false);
+  useEffect(() => {
+    setCanDraftWithModel(typeof api.draftTeamWithModel === 'function');
+  }, []);
 
   const reset = (): void => {
     setGoal('');
@@ -96,16 +103,36 @@ export function TeamSetupAction({ disabled }: Readonly<{ disabled?: boolean }>):
 
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        className="gap-2"
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-      >
-        <Wand2 size={15} aria-hidden="true" />
-        {t('setup.open', { defaultValue: 'Set up a team' })}
-      </Button>
+      {variant === 'tile' ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center justify-center gap-3 rounded-lg border border-border bg-[var(--color-surface-raised)] px-4 py-3 text-left text-sm font-medium text-text-secondary transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-500 disabled:opacity-50"
+          data-testid="dashboard-set-up-team"
+        >
+          <Wand2 className="size-4 shrink-0" aria-hidden="true" />
+          <span className="flex flex-col">
+            <span className="whitespace-nowrap">
+              {t('setup.open', { defaultValue: 'Set up a team' })}
+            </span>
+            <span className="text-xs font-normal text-text-muted">
+              {t('setup.tileHint', { defaultValue: 'Structure, organization, analysis and more' })}
+            </span>
+          </span>
+        </button>
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-2"
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+        >
+          <Wand2 size={15} aria-hidden="true" />
+          {t('setup.open', { defaultValue: 'Set up a team' })}
+        </Button>
+      )}
       <Dialog
         open={open}
         onOpenChange={(next) => {

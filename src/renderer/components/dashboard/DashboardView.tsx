@@ -9,6 +9,7 @@ import { GetTokSubscriptionCard } from '@features/gateway-provider/renderer';
 import { useAppTranslation } from '@features/localization/renderer';
 import { RecentProjectsSection } from '@features/recent-projects/renderer';
 import { RunningTeamsSection } from '@features/running-teams/renderer';
+import { TeamSetupAction } from '@features/team-setup/renderer';
 import { AttentionInboxView } from '@features/user-attention/renderer';
 import { isElectronMode } from '@renderer/api';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip';
@@ -145,6 +146,7 @@ export const DashboardView = ({ isActive = true }: DashboardViewProps): React.JS
               </span>
             </button>
           )}
+          <TeamSetupAction variant="tile" />
           <DashboardProviderSummary isActive={isActive} />
           <GetTokSubscriptionCard />
         </div>

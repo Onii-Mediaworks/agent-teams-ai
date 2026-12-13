@@ -23,6 +23,9 @@ vi.mock('@features/running-teams/renderer', () => ({ RunningTeamsSection: () => 
 vi.mock('@features/user-attention/renderer', () => ({
   AttentionInboxView: () => <div data-testid="attention-inbox" />,
 }));
+vi.mock('@features/team-setup/renderer', () => ({
+  TeamSetupAction: () => <div data-testid="team-setup" />,
+}));
 vi.mock('./DashboardProviderSummary', () => ({
   DashboardProviderSummary: () => <div data-testid="providers" />,
 }));
