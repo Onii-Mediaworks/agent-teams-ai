@@ -334,6 +334,28 @@ async function getConnectionInfo(context) {
   return requestJsonWithFallback(resolveControlBaseUrls(context), '/api/app/connection');
 }
 
+async function getCapabilities(context) {
+  return requestJsonWithFallback(resolveControlBaseUrls(context), '/api/app/capabilities');
+}
+
+async function getOperationSchema(context, flags = {}) {
+  if (typeof flags.operation !== 'string' || !flags.operation.trim()) {
+    throw new Error('operation is required');
+  }
+  return requestJsonWithFallback(
+    resolveControlBaseUrls(context),
+    `/api/app/schema/${encodeURIComponent(flags.operation.trim())}`
+  );
+}
+
+async function getHealth(context) {
+  return requestJsonWithFallback(resolveControlBaseUrls(context), '/api/app/health');
+}
+
+async function getActor(context) {
+  return requestJsonWithFallback(resolveControlBaseUrls(context), '/api/app/actor');
+}
+
 async function showConnectionConfirmation(context, flags = {}) {
   desktopBinding.assertConnectionExpectation(flags);
   if (
@@ -564,6 +586,10 @@ module.exports = {
   getMemberRosterContext,
   listTeams,
   getConnectionInfo,
+  getCapabilities,
+  getOperationSchema,
+  getHealth,
+  getActor,
   showConnectionConfirmation,
   getTeam,
   createTeam,

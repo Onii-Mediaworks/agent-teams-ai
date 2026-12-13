@@ -4,6 +4,10 @@
  * Registers all domain-specific route handlers on a Fastify instance.
  * Each route file mirrors the corresponding IPC handler.
  */
+import { constants } from 'node:fs';
+import { access } from 'node:fs/promises';
+
+import { readRegisteredMcpToolNames, registerControlApiHttp } from '@features/control-api/main';
 import {
   type CustomTeamTemplatesFeature,
   registerCustomTeamTemplatesHttp,
@@ -34,6 +38,7 @@ import {
   registerWorkspaceTrustHttp,
   type WorkspaceTrustStatusFeatureFacade,
 } from '@features/workspace-trust/main';
+import { getAppDataPath } from '@main/utils/pathDecoder';
 import { createLogger } from '@shared/utils/logger';
 
 import { registerConfigRoutes } from './config';
@@ -151,6 +156,15 @@ export function registerHttpRoutes(
     registerTokenUsageHttp(app, services.tokenUsageFeature);
   }
   registerEventRoutes(app);
+  registerControlApiHttp(app, {
+    mcpToolIds: readRegisteredMcpToolNames(),
+    probes: {
+      persistence: async () => {
+        await access(getAppDataPath(), constants.W_OK);
+        return { ok: true };
+      },
+    },
+  });
   if (services.workspaceTrust) {
     registerWorkspaceTrustHttp(app, services.workspaceTrust);
   }

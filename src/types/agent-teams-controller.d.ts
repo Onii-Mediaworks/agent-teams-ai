@@ -228,6 +228,10 @@ declare module 'agent-teams-controller' {
   export interface ControllerRuntimeApi {
     /** Keep the shared runtime surface in sync with mcp-server's ambient declaration. */
     getConnectionInfo(): Promise<unknown>;
+    getCapabilities(): Promise<unknown>;
+    getOperationSchema(flags: Record<string, unknown>): Promise<unknown>;
+    getHealth(): Promise<unknown>;
+    getActor(): Promise<unknown>;
     showConnectionConfirmation(flags: Record<string, unknown>): Promise<unknown>;
     getMemberRosterContext(
       memberName: string,

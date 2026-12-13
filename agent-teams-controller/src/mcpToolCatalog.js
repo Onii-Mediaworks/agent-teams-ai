@@ -36,6 +36,14 @@ const AGENT_TEAMS_TASK_TOOL_NAMES = [
 
 const AGENT_TEAMS_LEAD_TOOL_NAMES = ['lead_briefing'];
 
+// Read-only discovery of the control API itself.
+const AGENT_TEAMS_CONTROL_API_TOOL_NAMES = [
+  'app_capabilities',
+  'app_schema_get',
+  'app_health_get',
+  'app_actor_get',
+];
+
 const AGENT_TEAMS_REVIEW_TOOL_NAMES = [
   'review_approve',
   'review_complete',
@@ -159,6 +167,12 @@ const AGENT_TEAMS_MCP_TOOL_GROUPS = [
     projectBoard: false,
     toolNames: AGENT_TEAMS_PIPELINE_TOOL_NAMES,
   },
+  {
+    id: 'controlApi',
+    teammateOperational: false,
+    projectBoard: false,
+    toolNames: AGENT_TEAMS_CONTROL_API_TOOL_NAMES,
+  },
 ];
 
 const AGENT_TEAMS_REGISTERED_TOOL_NAMES = AGENT_TEAMS_MCP_TOOL_GROUPS.flatMap((group) => [
@@ -198,6 +212,7 @@ module.exports = {
   AGENT_TEAMS_RUNTIME_TOOL_NAMES,
   AGENT_TEAMS_WORK_SYNC_TOOL_NAMES,
   AGENT_TEAMS_PIPELINE_TOOL_NAMES,
+  AGENT_TEAMS_CONTROL_API_TOOL_NAMES,
   AGENT_TEAMS_MCP_TOOL_GROUPS,
   AGENT_TEAMS_REGISTERED_TOOL_NAMES,
   AGENT_TEAMS_PROJECT_BOARD_TOOL_NAMES,

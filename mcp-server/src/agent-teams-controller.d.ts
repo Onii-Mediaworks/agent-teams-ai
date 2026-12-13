@@ -222,6 +222,10 @@ declare module 'agent-teams-controller' {
 
   export interface ControllerRuntimeApi {
     getConnectionInfo(): Promise<unknown>;
+    getCapabilities(): Promise<unknown>;
+    getOperationSchema(flags: Record<string, unknown>): Promise<unknown>;
+    getHealth(): Promise<unknown>;
+    getActor(): Promise<unknown>;
     showConnectionConfirmation(flags: Record<string, unknown>): Promise<unknown>;
     listTeams(flags?: Record<string, unknown>): Promise<unknown>;
     getTeam(flags?: Record<string, unknown>): Promise<unknown>;
