@@ -3,6 +3,15 @@
 Based on an outside review of `testing-ui` (2026-12-11), checked against the code.
 The Phase 1 quick wins are built on `testing-ui`.
 
+## Design workflow
+
+Use the locally installed Penpot for Agent Teams UI design. Start with the
+[control API goal](BACKLOG.md) workflows for monitoring an operation,
+requesting cancellation and checking the audit receipt. Use synthetic data.
+Show pending, denied, failed, cancelled and already-completed states, including
+the case where work finishes while cancellation is pending. Link each design
+to the corresponding API behavior and accessibility checks before UI handoff.
+
 ## The idea
 
 1. One **Needs me** view for everything waiting on a person: permission requests,

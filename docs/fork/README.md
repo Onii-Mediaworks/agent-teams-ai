@@ -9,6 +9,9 @@ upstream; upstream history, copyright and notices are preserved.
 | --- | --- |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Isolated dev environment, build, test, release, install |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the system works and where it is weak |
+| [Active control API goal](BACKLOG.md) | Implementation milestones and completion criteria |
+| [Control API audit](CONTROL-API-AUDIT.md) | Capability gaps, contract and synthetic acceptance scenario |
+| [UI plan](UI_PLAN.md) | Local Penpot design workflow and operator screens |
 | [BACKLOG.md](BACKLOG.md) | Engineering backlog with stable IDs |
 | [ROADMAP.md](ROADMAP.md) | Dependency-ordered remediation plan |
 | [decisions/](decisions/) | Architecture decision records |

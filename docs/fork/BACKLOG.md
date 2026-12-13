@@ -4,6 +4,53 @@ IDs are stable; do not renumber. Status: `todo`, `doing`, `done`, `blocked`.
 Size: S (under a day), M (days), L (weeks). "Upstreamable" means the change
 makes sense without any organization-specific design.
 
+## Active goal · API-1 · Implement the full Agent Teams control API
+
+**Status** — doing. An authorized operator must be able to configure, run,
+supervise and recover teams through the API. Use the [control API audit](CONTROL-API-AUDIT.md)
+as the scope. Track all eleven areas in its gap matrix, including operations
+that already exist on only one surface. Record tests and implementation
+references as each milestone closes.
+
+### Milestones
+
+- [ ] **0. Control contract** — Discovery, schema, health and actor reads exist.
+      Next implement actor-scoped operation status and cancellation over the
+      command ledger, structured errors and durable, redacted audit receipts.
+      Verify cancellation races, repeat requests, restart and cross-team denial.
+- [ ] **1. Team setup** — Provision offline, bind workspaces, edit configuration,
+      resolve runtime, preview access and launch readiness, checkpoint and renew.
+- [ ] **2. Existing controls** — Expose run controls, leftover runs, archive,
+      duplicate, schedules, organization, provider and usage reads consistently.
+- [ ] **3. Grants** — Request, check and withdraw grants. Bind approvals to the
+      exact payload and keep approval decisions on authenticated human surfaces.
+- [ ] **4. Organization** — Manage roles and relationships, reject cycles and
+      orphans, preview impact and imports, and export configuration.
+- [ ] **5. Routing and spend** — Validate routes, enforce budgets, distinguish
+      estimates from measurements and refuse unknown costs or paid fallback.
+- [ ] **6. Work coordination** — Handle readiness, blockers, bounded delegation,
+      idempotent dispatch, decisions and reviews.
+- [ ] **7. Automation** — Support resumable events, retries, deduplication,
+      simulation and holds that preserve manual control.
+- [ ] **8. Knowledge and policy** — Expose skills, knowledge, integration and
+      policy registries with validation and previews.
+- [ ] **9. Recovery** — Export audit history, detect drift, inventory backups,
+      preview restore and retention, redact support bundles and support maintenance holds.
+
+### Completion criteria
+
+- Map every audit row to a tested operation or a documented human-only restriction.
+  Verify HTTP, MCP and UTCP discovery against the shared catalog and desktop
+  behavior. Enforce actor and team permissions at execution, including after
+  access changes. Never allow agents to grant themselves authority.
+- Test reads and previews with writes, launches, messages and inference disabled.
+  Require idempotency keys, revision checks where applicable, receipts and
+  readback for writes. Confirm retries cannot duplicate work.
+- Pass all nine steps of the audit's synthetic acceptance scenario and the
+  per-phase tests in CI. Record evidence here before marking the goal done.
+  Keep production rollout and live workforce changes separate from acceptance.
+- Use [local Penpot](UI_PLAN.md) for the operator workflows that accompany the API.
+
 ## P0: Security and enforceable governance
 
 | ID | Item | Size | Depends on | Upstreamable | Status |
