@@ -26,6 +26,8 @@ export interface OperationDescriptor {
   /** `none` means a read or preview: no model call, no runtime start, no write, no message. */
   effects: OperationEffects;
   sideEffects: string;
+  /** The HTTP call that performs it, when one exists. MCP and UTCP clients both use this catalog. */
+  http?: { method: 'GET' | 'POST'; path: string };
   /** JSON Schema of the input; null when the operation has not been described yet. */
   input: Record<string, unknown> | null;
   output: string;

@@ -52,6 +52,6 @@ export function registerControlApiHttp(app: FastifyInstance, deps: ControlApiHtt
   app.get(CONTROL_API_ACTOR_ROUTE, () => localControlActor());
   app.get(CONTROL_API_UTCP_ROUTE, (request) =>
     // The host was already checked to be a loopback address by the control hook
-    buildUtcpManual(`http://${request.headers.host ?? 'localhost'}`)
+    buildUtcpManual(`http://${request.headers.host ?? 'localhost'}`, all())
   );
 }

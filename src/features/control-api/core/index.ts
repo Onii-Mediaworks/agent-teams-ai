@@ -15,6 +15,7 @@ const noArgs = { type: 'object', properties: {}, additionalProperties: false };
 export const CONTROL_API_OPERATIONS: readonly OperationDescriptor[] = [
   {
     id: 'app_capabilities',
+    http: { method: 'GET', path: '/api/app/capabilities' },
     family: 'connection',
     summary: 'List the operations this build serves and the surfaces each is on.',
     surfaces: ['http', 'mcp', 'utcp'],
@@ -26,6 +27,7 @@ export const CONTROL_API_OPERATIONS: readonly OperationDescriptor[] = [
   },
   {
     id: 'app_schema_get',
+    http: { method: 'GET', path: '/api/app/schema/{operation}' },
     family: 'connection',
     summary: 'Return one operation’s input schema, required authority and side effects.',
     surfaces: ['http', 'mcp', 'utcp'],
@@ -42,6 +44,7 @@ export const CONTROL_API_OPERATIONS: readonly OperationDescriptor[] = [
   },
   {
     id: 'app_health_get',
+    http: { method: 'GET', path: '/api/app/health' },
     family: 'connection',
     summary: 'Report the health of the control API, MCP, persistence, event delivery and runtime.',
     surfaces: ['http', 'mcp', 'utcp'],
@@ -53,6 +56,7 @@ export const CONTROL_API_OPERATIONS: readonly OperationDescriptor[] = [
   },
   {
     id: 'app_actor_get',
+    http: { method: 'GET', path: '/api/app/actor' },
     family: 'connection',
     summary: 'Identify the caller and the permissions it has on this surface.',
     surfaces: ['http', 'mcp', 'utcp'],
@@ -63,6 +67,36 @@ export const CONTROL_API_OPERATIONS: readonly OperationDescriptor[] = [
     output: 'ActorReport',
   },
 ];
+
+/**
+ * Existing MCP tools that are plain reads with an HTTP route. They are described fully and are
+ * on the UTCP manual as well. Every other existing tool stays MCP-only until it is reviewed.
+ */
+const KNOWN_HTTP_READS: Readonly<Record<string, Partial<OperationDescriptor>>> = {
+  app_get_connection_info: {
+    http: { method: 'GET', path: '/api/app/connection' },
+    summary: 'Discover the running app connection and its immutable context.',
+    input: noArgs,
+    output: 'ConnectionInfoV1',
+  },
+  team_list: {
+    http: { method: 'GET', path: '/api/teams' },
+    summary: 'List teams.',
+    input: noArgs,
+    output: 'TeamSummary[]',
+  },
+  team_get: {
+    http: { method: 'GET', path: '/api/teams/{teamName}' },
+    summary: 'Get one team’s data.',
+    input: {
+      type: 'object',
+      properties: { teamName: { type: 'string', minLength: 1 } },
+      required: ['teamName'],
+      additionalProperties: false,
+    },
+    output: 'TeamViewSnapshot',
+  },
+};
 
 function familyOf(toolId: string): string {
   const prefix = toolId.split('_')[0] ?? 'other';
@@ -78,17 +112,31 @@ export function describeExistingMcpTools(toolIds: readonly string[]): OperationD
   return [...new Set(toolIds)]
     .filter((id) => !own.has(id))
     .sort()
-    .map((id) => ({
-      id,
-      family: familyOf(id),
-      summary: 'Existing MCP tool; not yet described in the control API registry.',
-      surfaces: ['mcp'] as const,
-      authority: 'unspecified' as const,
-      effects: 'writes' as const,
-      sideEffects: 'Not reviewed yet; assumed to change state.',
-      input: null,
-      output: 'unspecified',
-    }));
+    .map((id): OperationDescriptor => {
+      const known = KNOWN_HTTP_READS[id];
+      if (known) {
+        return {
+          id,
+          family: familyOf(id),
+          surfaces: ['mcp', 'http', 'utcp'],
+          authority: 'view',
+          effects: 'none',
+          sideEffects: 'None. A read.',
+          ...known,
+        } as OperationDescriptor;
+      }
+      return {
+        id,
+        family: familyOf(id),
+        summary: 'Existing MCP tool; not yet described in the control API registry.',
+        surfaces: ['mcp'],
+        authority: 'unspecified',
+        effects: 'writes',
+        sideEffects: 'Not reviewed yet; assumed to change state.',
+        input: null,
+        output: 'unspecified',
+      };
+    });
 }
 
 export function buildCapabilities(
@@ -164,24 +212,21 @@ export function localControlActor(): ActorReport {
   };
 }
 
-export const CONTROL_API_ROUTES_BY_OPERATION: Readonly<Record<string, string>> = {
-  app_capabilities: '/api/app/capabilities',
-  app_health_get: '/api/app/health',
-  app_actor_get: '/api/app/actor',
-};
-
 /**
  * A UTCP manual for the read-only operations. UTCP clients call the HTTP routes directly, so they
  * get exactly the local-control permissions: reads only, never approvals or credentials.
  * `baseUrl` is the loopback address the request arrived on.
  */
-export function buildUtcpManual(baseUrl: string): Record<string, unknown> {
-  const tools = CONTROL_API_OPERATIONS.filter(
-    (operation) => operation.surfaces.includes('utcp') && operation.effects === 'none'
-  ).map((operation) => {
-    const route = CONTROL_API_ROUTES_BY_OPERATION[operation.id];
-    const isSchema = operation.id === 'app_schema_get';
-    return {
+export function buildUtcpManual(
+  baseUrl: string,
+  operations: readonly OperationDescriptor[] = CONTROL_API_OPERATIONS
+): Record<string, unknown> {
+  const tools = operations
+    .filter(
+      (operation) =>
+        operation.surfaces.includes('utcp') && operation.effects === 'none' && operation.http
+    )
+    .map((operation) => ({
       name: operation.id,
       description: operation.summary,
       inputs: operation.input ?? noArgs,
@@ -190,11 +235,10 @@ export function buildUtcpManual(baseUrl: string): Record<string, unknown> {
       tool_call_template: {
         call_template_type: 'http',
         name: 'agent_teams_control',
-        http_method: 'GET',
-        url: isSchema ? `${baseUrl}/api/app/schema/{operation}` : `${baseUrl}${route}`,
+        http_method: operation.http!.method,
+        url: `${baseUrl}${operation.http!.path}`,
         content_type: 'application/json',
       },
-    };
-  });
+    }));
   return { utcp_version: '1.0.1', manual_version: CONTROL_API_VERSION, tools };
 }

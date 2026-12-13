@@ -91,6 +91,39 @@ describe('utcp manual', () => {
   });
 });
 
+describe('one catalog for MCP and UTCP', () => {
+  const mcpIds = ['app_get_connection_info', 'team_list', 'team_get', 'team_create', 'task_create'];
+  const caps = buildCapabilities(null, mcpIds);
+  const manual = buildUtcpManual('http://localhost:1', caps.operations) as {
+    tools: { name: string }[];
+  };
+
+  it('puts every UTCP tool in the capability list', () => {
+    const ids = new Set(caps.operations.map((o) => o.id));
+    for (const tool of manual.tools) expect(ids.has(tool.name)).toBe(true);
+  });
+
+  it('serves every read that has an HTTP route on UTCP, and nothing that writes', () => {
+    const reads = caps.operations
+      .filter((o) => o.effects === 'none' && o.http)
+      .map((o) => o.id)
+      .sort();
+    expect(manual.tools.map((t) => t.name).sort()).toEqual(reads);
+    expect(manual.tools.map((t) => t.name)).toEqual(
+      expect.arrayContaining(['team_list', 'team_get'])
+    );
+    expect(manual.tools.map((t) => t.name)).not.toContain('team_create');
+    expect(manual.tools.map((t) => t.name)).not.toContain('task_create');
+  });
+
+  it('lists the same reads on MCP and UTCP', () => {
+    for (const id of ['team_list', 'team_get', 'app_get_connection_info']) {
+      const op = caps.operations.find((o) => o.id === id)!;
+      expect(op.surfaces).toEqual(expect.arrayContaining(['mcp', 'utcp', 'http']));
+    }
+  });
+});
+
 describe('http routes', () => {
   it('serves capabilities, schema, health, actor and the UTCP manual without side effects', async () => {
     const app = Fastify();
