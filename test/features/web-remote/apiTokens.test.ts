@@ -3,13 +3,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { API_TOKEN_CHANNELS } from '@features/web-remote/contracts';
+import { apiScopeFor } from '@features/web-remote/core/domain/apiPermissions';
 import {
+  API_SCOPES,
   parseBearer,
-  TOKEN_ROLES,
+  principalForToken,
   tokenPermissions,
   validateNewToken,
 } from '@features/web-remote/core/domain/apiTokens';
+import { scopeForChannel } from '@features/web-remote/core/domain/channelPermissions';
 import { isRemoteChannelAllowed } from '@features/web-remote/core/domain/channelPolicy';
+import {
+  ApiOriginsStore,
+  normalizeOrigin,
+} from '@features/web-remote/main/infrastructure/apiOriginsStore';
 import { ApiTokenStore } from '@features/web-remote/main/infrastructure/apiTokenStore';
 import Fastify from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -96,6 +103,7 @@ describe('token scopes', () => {
     expect(() => validateNewToken({ name: 'x', scopes: ['read'], expiresInDays: 0 })).toThrow();
     expect(() => validateNewToken({ name: 'x', scopes: ['read'], expiresInDays: 400 })).toThrow();
     expect(validateNewToken({ name: ' b ', scopes: ['read', 'read'], expiresInDays: 30 })).toEqual({
+      kind: 'machine',
       name: 'b',
       scopes: ['read'],
       expiresInDays: 30,
@@ -349,7 +357,14 @@ describe('server with tokens', () => {
     expect((await bridge('team:toolApprovalRespond', viewerUser)).statusCode).toBe(403);
     expect((await bridge('team:list', viewer)).statusCode).not.toBe(403);
     expect((await bridge('team:launch', viewer)).statusCode).toBe(403);
-    expect(seen).toEqual(['GET /api/teams', 'POST /api/teams/a/launch', 'POST /api/config/update']);
+    // the two cross-origin reads that were allowed; every refused call never reached the control API
+    expect(seen).toEqual([
+      'GET /api/teams',
+      'POST /api/teams/a/launch',
+      'POST /api/config/update',
+      'GET /api/teams',
+      'GET /api/teams',
+    ]);
 
     await server.app.close();
     control.close();

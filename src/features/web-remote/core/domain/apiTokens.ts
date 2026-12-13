@@ -103,7 +103,7 @@ export function validateNewToken(input: {
   if (scopes.length === 0 || !scopes.every(isApiScope)) {
     throw new Error('Choose what the token may do.');
   }
-  return { kind: 'machine', name, scopes: scopes as ApiScope[], expiresInDays };
+  return { kind: 'machine', name, scopes, expiresInDays };
 }
 
 /** `atk_<id>.<secret>`: the id finds the record, the secret proves it. */

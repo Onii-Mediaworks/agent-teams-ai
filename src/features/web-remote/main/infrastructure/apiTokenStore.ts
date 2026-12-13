@@ -80,7 +80,7 @@ export class ApiTokenStore {
     return (await this.load()).map(view);
   }
 
-  create(input: Record<string, unknown>): Promise<CreatedApiToken> {
+  create(input: Parameters<typeof validateNewToken>[0]): Promise<CreatedApiToken> {
     return this.inTurn(async () => {
       const valid = validateNewToken(input);
       const records = await this.load();

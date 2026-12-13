@@ -54,7 +54,10 @@ export function registerApiProxy(app: FastifyInstance, deps: ApiProxyDeps): void
     const upstream = httpRequest(
       { host: '127.0.0.1', port, method: request.method, path: request.url, headers },
       (response) => {
-        const out: Record<string, string> = {};
+        // Headers already set on the reply (security headers, CORS) must survive the hijack.
+        const out: Record<string, string | number | string[]> = {
+          ...(reply.getHeaders() as Record<string, string | number | string[]>),
+        };
         for (const name of FORWARDED_RESPONSE_HEADERS) {
           const value = response.headers[name];
           if (typeof value === 'string') out[name] = value;
