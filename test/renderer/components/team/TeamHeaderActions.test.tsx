@@ -57,9 +57,11 @@ describe('team header actions', () => {
     const items = await openMenu();
     expect(items.map((item) => item.textContent)).toEqual([
       'detail.tooltips.editTeam',
+      'list.actions.copyTeam',
+      'archive.archive',
       'list.moveToTrash.title',
     ]);
-    await act(async () => items[1].click());
+    await act(async () => items[3].click());
     expect(onDelete).toHaveBeenCalledOnce();
   });
 
