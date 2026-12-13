@@ -3,6 +3,11 @@ import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState
 import { SaveAsTemplateAction } from '@features/custom-team-templates/renderer';
 import { useAppTranslation } from '@features/localization/renderer';
 import { recordRecentProjectOpenPaths } from '@features/recent-projects/renderer';
+import {
+  useArchivedTeams,
+  useDuplicateTeam,
+  withoutArchived,
+} from '@features/team-lifecycle/renderer';
 import { TeamBudgetProgress, useTeamBudgetStatus } from '@features/token-usage/renderer';
 import { classifyAnalyticsError, recordTeamStop } from '@renderer/analytics/productAnalytics';
 import { api, isElectronMode } from '@renderer/api';
@@ -62,7 +67,6 @@ import { assignCreatedTeamToOrganization } from './dialogs/assignCreatedTeamToOr
 import { CreateTeamPageLoadingFallback } from './dialogs/CreateTeamPageLoadingFallback';
 import { LaunchTeamDialogLoadingFallback } from './dialogs/LaunchTeamDialogLoadingFallback';
 import { executeTeamRelaunch } from './dialogs/teamRelaunchFlow';
-import { buildCopiedTeamMembers, generateUniqueName } from './teamCopyData';
 import { TeamDeleteButton } from './TeamDeleteButton';
 import { showTeamDeleteError } from './teamDeleteErrorDialog';
 import { runTeamDeleteOnce } from './teamDeleteProgress';
@@ -634,8 +638,9 @@ export const TeamListView = memo(function TeamListView({
     priorityProjectPath: teamPriorityProjectPath,
   });
 
+  const archivedState = useArchivedTeams();
   const filteredTeams = useMemo<TeamSummary[]>(() => {
-    let result = teamsWithProvisioning;
+    let result = withoutArchived(teamsWithProvisioning, archivedState);
     const q = searchQuery.trim().toLowerCase();
     if (q) {
       result = result.filter(
@@ -694,6 +699,7 @@ export const TeamListView = memo(function TeamListView({
     return result;
   }, [
     teamsWithProvisioning,
+    archivedState,
     searchQuery,
     currentProjectPath,
     aliveTeams,
@@ -803,83 +809,13 @@ export const TeamListView = memo(function TeamListView({
     [permanentlyDeleteTeam, t]
   );
 
-  const openCopiedTeam = useCallback(
-    async (copy: TeamCopyData) => {
-      const hasSavedDraft = await hasUnfinishedCreateTeamDraft();
-      const hasOpenEditor = useStore
-        .getState()
-        .getAllPaneTabs()
-        .some((tab) => tab.type === 'teams' && tab.teamsCreationPage);
-      if (hasOpenEditor || hasSavedDraft) {
-        const accepted = await confirm({
-          title: t('create.title.copy'),
-          message: t('create.draft.replaceConfirmation', {
-            defaultValue: 'Copying this team will replace your unfinished draft. Continue?',
-          }),
-          confirmLabel: t('create.draft.replace', { defaultValue: 'Replace draft' }),
-          variant: 'danger',
-        });
-        if (!accepted) return;
-      }
-      await resetCreateTeamDraft();
-      openTeamsCreationPage({ copyData: copy }, true);
-    },
-    [openTeamsCreationPage, t]
-  );
-
+  const duplicateTeam = useDuplicateTeam();
   const handleCopyTeam = useCallback(
     (teamName: string, e: React.MouseEvent) => {
       e.stopPropagation();
-      void (async () => {
-        try {
-          const existingNames = teams.map((t) => t.teamName);
-          const uniqueName = generateUniqueName(teamName, existingNames);
-          const savedRequest = await api.teams.getSavedRequest(teamName);
-          if (savedRequest) {
-            // Older teams can retain their description in config.json without
-            // having copied it into team.meta.json. Preserve it when duplicating.
-            const legacyDescription =
-              savedRequest.description == null
-                ? (
-                    await api.teams
-                      .getData(teamName, { includeMemberBranches: false })
-                      .catch(() => null)
-                  )?.config.description
-                : undefined;
-            void openCopiedTeam({
-              teamName: uniqueName,
-              runtimeSelectionVersion: savedRequest.runtimeSelectionVersion,
-              description: savedRequest.description ?? legacyDescription,
-              color: savedRequest.color,
-              cwd: savedRequest.cwd,
-              prompt: savedRequest.prompt,
-              providerId: savedRequest.providerId,
-              model: savedRequest.model,
-              effort: savedRequest.effort,
-              fastMode: savedRequest.fastMode,
-              syncModelsWithLead: savedRequest.syncModelsWithLead,
-              limitContext: savedRequest.limitContext,
-              skipPermissions: savedRequest.skipPermissions,
-              members: buildCopiedTeamMembers(savedRequest.members),
-            });
-            return;
-          }
-          const data = await api.teams.getData(teamName, {
-            includeMemberBranches: false,
-          });
-          void openCopiedTeam({
-            teamName: uniqueName,
-            description: data.config.description,
-            color: data.config.color,
-            cwd: data.config.projectPath,
-            members: buildCopiedTeamMembers(data.config.members, data.members),
-          });
-        } catch {
-          // silently ignore — team data may be unavailable
-        }
-      })();
+      void duplicateTeam(teamName);
     },
-    [teams, openCopiedTeam]
+    [duplicateTeam]
   );
 
   const handleStopTeam = useCallback(

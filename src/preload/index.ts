@@ -21,6 +21,7 @@ import { createRuntimeProviderManagementBridge } from '@features/runtime-provide
 import { createTeamControlsBridge } from '@features/team-controls/preload';
 import { createTeamGroupChatsBridge } from '@features/team-group-chats/preload';
 import { createTeamImportBridge } from '@features/team-import/preload';
+import { createTeamLifecycleBridge } from '@features/team-lifecycle/preload';
 import {
   TEAM_PROJECT_CONTEXT_VIEW_CHANNEL,
   type TeamProjectContextView,
@@ -541,6 +542,7 @@ const electronAPI: ElectronAPI = {
   ...createLeftoverRunsBridge(),
   ...createTeamSetupBridge(),
   ...createTeamControlsBridge(),
+  ...createTeamLifecycleBridge(),
   webUiSettings: createWebUiSettingsBridge(),
   devPipeline: createDevPipelineBridge(),
   teamSandbox: createTeamSandboxBridge(),

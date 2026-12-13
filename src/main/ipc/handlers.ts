@@ -19,6 +19,7 @@ import { join } from 'node:path';
 import { registerApprovalHistoryIpc } from '@features/approval-history/main';
 import { registerLeftoverRunsIpc } from '@features/leftover-runs/main';
 import { registerTeamControlsIpc, TeamControlsStore } from '@features/team-controls/main';
+import { ArchivedTeamsStore, registerTeamLifecycleIpc } from '@features/team-lifecycle/main';
 import { registerTeamSetupIpc } from '@features/team-setup/main';
 import { isProcessAliveBySignalZero } from '@main/services/team/LeftoverRuntimeScan';
 import { readPersistedLaunchRuntimePidsSync } from '@main/services/team/TeamLaunchStateStore';
@@ -247,6 +248,14 @@ export function initializeIpcHandlers(
     isProcessAlive: isProcessAliveBySignalZero,
     stopTeam: (teamName) => teamHandlerApis.runtime.stopTeam(teamName),
     log: (message) => logger.warn(message),
+  });
+  const archivedTeamsStore = new ArchivedTeamsStore();
+  archivedTeamsStore.persistTo(join(getAppDataPath(), 'team-lifecycle', 'archived.json'));
+  registerTeamLifecycleIpc(ipcMain, {
+    store: archivedTeamsStore,
+    isTeamAlive: (teamName) => teamHandlerApis.runtime.isTeamAlive(teamName),
+    teamExists: async (teamName) =>
+      (await teamDataService.listTeams()).some((t) => t.teamName === teamName && !t.deletedAt),
   });
   savedApprovalSettings.persistTo(join(getAppDataPath(), 'approvals', 'settings.json'));
   setUpDevPipeline();

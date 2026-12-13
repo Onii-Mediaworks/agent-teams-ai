@@ -1,6 +1,7 @@
 import { MyTemplatesAction } from '@features/custom-team-templates/renderer';
 import { ExternalAgentPromptAction } from '@features/external-agent-connection/renderer';
 import { useAppTranslation } from '@features/localization/renderer';
+import { ArchivedToggle } from '@features/team-lifecycle/renderer';
 import { TeamSetupAction } from '@features/team-setup/renderer';
 import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
@@ -128,6 +129,7 @@ export const TeamListHeader = ({
             <TooltipContent className="max-w-72">{t('teamImport.title')}</TooltipContent>
           </Tooltip>
           <MyTemplatesAction />
+          <ArchivedToggle />
           <TeamSetupAction disabled={!canCreate} />
           <Button className="gap-2" disabled={!canCreate} onClick={onCreate}>
             <Plus size={15} />

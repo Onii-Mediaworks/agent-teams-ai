@@ -13,6 +13,7 @@ import type {
   WslClaudeRootCandidate,
 } from './claudeRoot';
 import type { CliInstallerAPI, OpenCodeRuntimeAPI } from './cliInstaller';
+import type { DesktopControlApis } from './desktopControlApis';
 import type { TelemetryAPI, WindowsElevationStatus } from './desktopShell';
 import type { EditorAPI, EditorFileChangeEvent, ProjectAPI } from './editor';
 import type { ApiKeysAPI, McpCatalogAPI, PluginCatalogAPI, SkillsCatalogAPI } from './extensions';
@@ -153,7 +154,6 @@ import type { ProjectFolderElectronApi } from '@features/project-folder/contract
 import type { RecentProjectsElectronApi } from '@features/recent-projects/contracts';
 import type { ReviewFlowElectronApi } from '@features/review-flow/contracts';
 import type { RuntimeProviderManagementApi } from '@features/runtime-provider-management/contracts';
-import type { TeamControlsApi } from '@features/team-controls/contracts';
 import type { TeamGroupChatsAPI } from '@features/team-group-chats/contracts';
 import type { TeamImportApi } from '@features/team-import/contracts';
 import type { TeamProjectContextViewApi } from '@features/team-project-context/contracts';
@@ -163,7 +163,6 @@ import type {
   TeamReadRecoveryApi,
 } from '@features/team-read-recovery/contracts';
 import type { TeamSandboxApi } from '@features/team-sandbox/contracts';
-import type { TeamSetupApi } from '@features/team-setup/contracts';
 import type { TerminalWorkspaceElectronApi } from '@features/terminal-workspace/contracts';
 import type { TokenUsageElectronApi } from '@features/token-usage/contracts';
 import type { UserAttentionApi } from '@features/user-attention/contracts';
@@ -846,8 +845,7 @@ export interface ElectronAPI
     UserAttentionApi,
     ApprovalHistoryApi,
     LeftoverRunsApi,
-    TeamSetupApi,
-    TeamControlsApi,
+    DesktopControlApis,
     CodexAccountElectronApi,
     TokenUsageElectronApi,
     ProjectFolderElectronApi {

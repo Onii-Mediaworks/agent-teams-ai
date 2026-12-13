@@ -1,6 +1,7 @@
 import { ApprovalModeControl } from '@features/approval-modes/renderer';
 import { useAppTranslation } from '@features/localization/renderer';
 import { TeamControlsButton } from '@features/team-controls/renderer';
+import { TeamLifecycleMenuItems } from '@features/team-lifecycle/renderer';
 import { SandboxModeButton } from '@features/team-sandbox/renderer';
 import { Button } from '@renderer/components/ui/button';
 import {
@@ -173,6 +174,8 @@ export const TeamHeaderMenu = ({
               <DropdownMenuSeparator />
             </>
           )}
+          <TeamLifecycleMenuItems teamName={teamName} />
+          <DropdownMenuSeparator />
           <DropdownMenuItem className="text-red-400 focus:text-red-300" onSelect={onDelete}>
             <Trash2 size={12} />
             {t('list.moveToTrash.title')}
