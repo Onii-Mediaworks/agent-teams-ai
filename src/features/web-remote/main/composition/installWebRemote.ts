@@ -85,7 +85,7 @@ export function installWebRemote(env: NodeJS.ProcessEnv = process.env): void {
 
   ipcMain.handle(API_TOKEN_CHANNELS.list, () => apiTokens.list());
   ipcMain.handle(API_TOKEN_CHANNELS.create, (_event, request: CreateApiTokenRequest) =>
-    apiTokens.create(request ?? { name: '', scopes: [], expiresInDays: null })
+    apiTokens.create({ ...(request ?? {}) })
   );
   ipcMain.handle(API_TOKEN_CHANNELS.getOrigins, () => apiOrigins.list());
   ipcMain.handle(API_TOKEN_CHANNELS.setOrigins, (_event, origins: unknown) =>

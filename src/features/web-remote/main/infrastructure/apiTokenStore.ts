@@ -8,9 +8,10 @@ import {
   formatToken,
   isApiScope,
   isExpired,
+  isUserTokenRole,
   MAX_TOKENS,
   parseBearer,
-  tokenPermissions,
+  principalForToken,
   validateNewToken,
 } from '../../core/domain/apiTokens';
 
@@ -52,8 +53,11 @@ export class ApiTokenStore {
         typeof entry?.id === 'string' &&
         typeof entry.name === 'string' &&
         typeof entry.hash === 'string' &&
-        Array.isArray(entry.scopes) &&
-        entry.scopes.every(isApiScope)
+        (entry.kind === 'user'
+          ? typeof entry.user === 'string' && isUserTokenRole(entry.role)
+          : entry.kind === 'machine' &&
+            Array.isArray(entry.scopes) &&
+            entry.scopes.every(isApiScope))
     );
     return this.records;
   }
@@ -76,11 +80,7 @@ export class ApiTokenStore {
     return (await this.load()).map(view);
   }
 
-  create(input: {
-    name: unknown;
-    scopes: unknown;
-    expiresInDays: unknown;
-  }): Promise<CreatedApiToken> {
+  create(input: Record<string, unknown>): Promise<CreatedApiToken> {
     return this.inTurn(async () => {
       const valid = validateNewToken(input);
       const records = await this.load();
@@ -91,7 +91,10 @@ export class ApiTokenStore {
       const record: ApiTokenRecord = {
         id,
         name: valid.name,
-        scopes: valid.scopes,
+        kind: valid.kind,
+        scopes: valid.kind === 'machine' ? valid.scopes : [],
+        user: valid.kind === 'user' ? valid.user : null,
+        role: valid.kind === 'user' ? valid.role : null,
         hash: hashSecret(secret),
         createdAt: new Date(created).toISOString(),
         expiresAt:
@@ -140,10 +143,6 @@ export class ApiTokenStore {
         this.records = next;
       }).catch(() => undefined);
     }
-    return {
-      name: `token:${record.name}`,
-      permissions: tokenPermissions(record.scopes),
-      scopes: new Set(record.scopes),
-    };
+    return principalForToken(record);
   }
 }

@@ -26,7 +26,12 @@ export interface WebRemoteEvent {
   args: unknown;
 }
 
-export { API_SCOPES, MAX_EXPIRY_DAYS, POWERFUL_SCOPES } from '../core/domain/apiTokens';
+export {
+  API_SCOPES,
+  MAX_EXPIRY_DAYS,
+  POWERFUL_SCOPES,
+  USER_TOKEN_ROLES,
+} from '../core/domain/apiTokens';
 export {
   DEFAULT_WEB_UI_SETTINGS,
   hasSignInMethod,
@@ -40,10 +45,12 @@ export { BUILT_IN_ROLES } from '../core/domain/roles';
 export {
   API_TOKEN_CHANNELS,
   type ApiScope,
+  type ApiTokenKind,
   type ApiTokensApi,
   type ApiTokenView,
   type CreateApiTokenRequest,
   type CreatedApiToken,
+  type UserTokenRole,
 } from './apiTokens';
 export {
   WEB_UI_SETTINGS_CHANNELS,

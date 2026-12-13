@@ -23,6 +23,64 @@ function store(now = () => 1_000_000): { store: ApiTokenStore; file: string } {
   return { store: new ApiTokenStore(file, now), file };
 }
 
+describe('user account tokens', () => {
+  it('act as one person with a role, and can approve only if the role can', () => {
+    const record = (role: 'viewer' | 'operator' | 'owner') =>
+      principalForToken({
+        id: 'x',
+        name: 'n',
+        kind: 'user',
+        scopes: [],
+        user: 'alex',
+        role,
+        hash: '',
+        createdAt: '',
+        expiresAt: null,
+        lastUsedAt: null,
+      });
+    expect(record('owner').name).toBe('user:alex');
+    expect(record('owner').permissions.has('approve')).toBe(true);
+    expect(record('owner').permissions.has('admin')).toBe(true);
+    expect(record('operator').permissions.has('approve')).toBe(true);
+    expect(record('operator').permissions.has('admin')).toBe(false);
+    expect(record('viewer').permissions.has('approve')).toBe(false);
+    expect(record('owner').scopes).toBeUndefined();
+  });
+  it('needs a user and a known role', () => {
+    expect(() =>
+      validateNewToken({ kind: 'user', name: 'x', user: '', role: 'owner', expiresInDays: null })
+    ).toThrow();
+    expect(() =>
+      validateNewToken({ kind: 'user', name: 'x', user: 'alex', role: 'root', expiresInDays: null })
+    ).toThrow();
+    expect(
+      validateNewToken({
+        kind: 'user',
+        name: 'x',
+        user: ' alex ',
+        role: 'member',
+        expiresInDays: 30,
+      })
+    ).toMatchObject({ kind: 'user', user: 'alex', role: 'member' });
+  });
+  it('machine tokens never carry approve, even with every scope', () => {
+    const p = principalForToken({
+      id: 'x',
+      name: 'n',
+      kind: 'machine',
+      scopes: [...API_SCOPES],
+      user: null,
+      role: null,
+      hash: '',
+      createdAt: '',
+      expiresAt: null,
+      lastUsedAt: null,
+    });
+    expect(p.name).toBe('machine:n');
+    expect(p.permissions.has('approve')).toBe(false);
+  });
+});
+
 describe('token scopes', () => {
   it('can include admin but never approve', () => {
     expect(tokenPermissions(['admin:config']).has('admin')).toBe(true);
@@ -118,7 +176,7 @@ describe('ApiTokenStore', () => {
       expiresInDays: 30,
     });
     const principal = await s.authenticate(`Bearer ${secret}`);
-    expect(principal?.name).toBe('token:bot');
+    expect(principal?.name).toBe('machine:bot');
     expect(principal?.permissions.has('operate')).toBe(true);
     expect(principal?.scopes?.has('read')).toBe(true);
     const raw = readFileSync(file, 'utf8');
@@ -131,7 +189,12 @@ describe('ApiTokenStore', () => {
   it('refuses a wrong secret, an unknown id, a revoked token and an expired one', async () => {
     let now = 1_000_000;
     const { store: s } = store(() => now);
-    const { token, secret } = await s.create({ name: 'a', scopes: ['read'], expiresInDays: 1 });
+    const { token, secret } = await s.create({
+      kind: 'machine',
+      name: 'a',
+      scopes: ['read'],
+      expiresInDays: 1,
+    });
     expect(
       await s.authenticate(`Bearer ${secret.replace(/.$/, (c) => (c === 'x' ? 'y' : 'x'))}`)
     ).toBeNull();
@@ -146,7 +209,12 @@ describe('ApiTokenStore', () => {
 
   it('survives a restart', async () => {
     const { store: s, file } = store();
-    const { secret } = await s.create({ name: 'a', scopes: ['read'], expiresInDays: null });
+    const { secret } = await s.create({
+      kind: 'machine',
+      name: 'a',
+      scopes: ['read'],
+      expiresInDays: null,
+    });
     const again = new ApiTokenStore(file, () => 1_000_000);
     expect(await again.authenticate(`Bearer ${secret}`)).not.toBeNull();
     expect((await again.list())[0].expiresAt).toBeNull();
@@ -175,15 +243,40 @@ describe('server with tokens', () => {
     dirs.push(rendererDir);
     await writeFile(join(rendererDir, 'index.html'), '<html><head></head></html>');
     const { store: tokens } = store();
-    const viewer = (await tokens.create({ name: 'v', scopes: ['read'], expiresInDays: null }))
-      .secret;
+    const viewer = (
+      await tokens.create({ kind: 'machine', name: 'v', scopes: ['read'], expiresInDays: null })
+    ).secret;
     const operator = (
-      await tokens.create({ name: 'o', scopes: ['read', 'teams:operate'], expiresInDays: null })
+      await tokens.create({
+        kind: 'machine',
+        name: 'o',
+        scopes: ['read', 'teams:operate'],
+        expiresInDays: null,
+      })
     ).secret;
     const admin = (
       await tokens.create({
+        kind: 'machine',
         name: 'adm',
         scopes: ['read', 'admin:config'],
+        expiresInDays: null,
+      })
+    ).secret;
+    const owner = (
+      await tokens.create({
+        kind: 'user',
+        name: 'own',
+        user: 'alex',
+        role: 'owner',
+        expiresInDays: null,
+      })
+    ).secret;
+    const viewerUser = (
+      await tokens.create({
+        kind: 'user',
+        name: 'vw',
+        user: 'sam',
+        role: 'viewer',
         expiresInDays: null,
       })
     ).secret;
@@ -252,6 +345,8 @@ describe('server with tokens', () => {
         payload: { channel, args: [] },
       });
     expect((await bridge('team:toolApprovalRespond', admin)).statusCode).toBe(403);
+    expect((await bridge('team:toolApprovalRespond', owner)).statusCode).not.toBe(403);
+    expect((await bridge('team:toolApprovalRespond', viewerUser)).statusCode).toBe(403);
     expect((await bridge('team:list', viewer)).statusCode).not.toBe(403);
     expect((await bridge('team:launch', viewer)).statusCode).toBe(403);
     expect(seen).toEqual(['GET /api/teams', 'POST /api/teams/a/launch', 'POST /api/config/update']);

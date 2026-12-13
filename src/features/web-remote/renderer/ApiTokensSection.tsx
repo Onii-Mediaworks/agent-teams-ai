@@ -7,8 +7,15 @@ import { Button } from '@renderer/components/ui/button';
 import { Input } from '@renderer/components/ui/input';
 
 import { POWERFUL_SCOPES } from '../contracts';
+import { USER_TOKEN_ROLES } from '../contracts';
 
-import type { ApiScope, ApiTokenView, CreatedApiToken } from '../contracts';
+import type {
+  ApiScope,
+  ApiTokenKind,
+  ApiTokenView,
+  CreatedApiToken,
+  UserTokenRole,
+} from '../contracts';
 
 const SCOPE_LABEL: Record<ApiScope, { label: string; hint: string }> = {
   read: { label: 'Read', hint: 'See teams, tasks, status and search.' },
@@ -25,6 +32,12 @@ const SCOPE_LABEL: Record<ApiScope, { label: string; hint: string }> = {
   },
 };
 const SCOPE_ORDER = Object.keys(SCOPE_LABEL) as ApiScope[];
+const ROLE_LABEL: Record<UserTokenRole, string> = {
+  viewer: 'Viewer (read only)',
+  member: 'Member (read and work)',
+  operator: 'Operator (also run teams and approve requests)',
+  owner: 'Owner (everything, including settings and approvals)',
+};
 const EXPIRY_CHOICES: { label: string; days: number | null }[] = [
   { label: '30 days', days: 30 },
   { label: '90 days', days: 90 },
@@ -37,7 +50,10 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
   const { t } = useAppTranslation('settings');
   const [tokens, setTokens] = useState<ApiTokenView[] | null>(null);
   const [name, setName] = useState('');
+  const [kind, setKind] = useState<ApiTokenKind>('machine');
   const [scopes, setScopes] = useState<ApiScope[]>(['read']);
+  const [user, setUser] = useState('');
+  const [role, setRole] = useState<UserTokenRole>('member');
   const [days, setDays] = useState<number | null>(90);
   const [created, setCreated] = useState<CreatedApiToken | null>(null);
   const [error, setError] = useState('');
@@ -60,14 +76,21 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
 
   const create = async (): Promise<void> => {
     setError('');
-    const powerful = scopes.filter((scope) => POWERFUL_SCOPES.includes(scope));
+    const powerful =
+      kind === 'machine'
+        ? scopes.filter((scope) => POWERFUL_SCOPES.includes(scope)).map((s) => SCOPE_LABEL[s].label)
+        : role === 'operator' || role === 'owner'
+          ? [
+              `act as ${user.trim() || 'this user'} with the ${role} role, including approving requests`,
+            ]
+          : [];
     if (powerful.length > 0) {
       const accepted = await confirm({
         title: t('webUi.tokens.powerfulTitle', { defaultValue: 'Create a powerful token?' }),
         message: t('webUi.tokens.powerfulMessage', {
           defaultValue:
-            'Anyone holding this token can make these changes without signing in: {{what}}. Keep it secret and revoke it when it is no longer needed.',
-          what: powerful.map((scope) => SCOPE_LABEL[scope].label).join(', '),
+            'Anyone holding this token can do this without signing in: {{what}}. Keep it secret and revoke it when it is no longer needed.',
+          what: powerful.join(', '),
         }),
         confirmLabel: t('webUi.tokens.create', { defaultValue: 'Create token' }),
         variant: 'danger',
@@ -75,7 +98,11 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
       if (!accepted) return;
     }
     try {
-      setCreated((await api.createApiToken?.({ name, scopes, expiresInDays: days })) ?? null);
+      const request =
+        kind === 'machine'
+          ? { kind, name, scopes, expiresInDays: days }
+          : { kind, name, user: user.trim(), role, expiresInDays: days };
+      setCreated((await api.createApiToken?.(request)) ?? null);
       setName('');
       await load();
     } catch (failure) {
@@ -96,7 +123,7 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
       <p className="mt-1 text-sm text-text-muted">
         {t('webUi.tokens.description', {
           defaultValue:
-            'For tools and scripts that call the API without a browser sign-in. Each token has only the scopes you give it. Approving requests stays with a person who is signed in.',
+            'For tools and scripts that call the API without a browser sign-in. A machine token has only the scopes you give it and can never approve. A user account token acts as one person with a role.',
         })}
       </p>
       {created && (
@@ -139,6 +166,67 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
         )}
       </ul>
       <fieldset className="mt-3 space-y-1">
+        <legend className="text-sm text-text-secondary">
+          {t('webUi.tokens.kind', { defaultValue: 'Type of token' })}
+        </legend>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="radio"
+            name="token-kind"
+            className="mt-1"
+            checked={kind === 'machine'}
+            onChange={() => setKind('machine')}
+          />
+          <span>
+            <span className="text-text">Machine control</span>
+            <span className="text-text-muted">
+              {' '}
+              · For tools and scripts. Only the scopes you choose. Can never approve requests.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="radio"
+            name="token-kind"
+            className="mt-1"
+            checked={kind === 'user'}
+            onChange={() => setKind('user')}
+          />
+          <span>
+            <span className="text-text">User account</span>
+            <span className="text-text-muted">
+              {' '}
+              · Acts as one named person with a role, so it can approve and administer as far as
+              that role can.
+            </span>
+          </span>
+        </label>
+      </fieldset>
+      {kind === 'user' && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Input
+            className="w-48"
+            value={user}
+            maxLength={60}
+            placeholder={t('webUi.tokens.user', { defaultValue: 'User name' })}
+            onChange={(event) => setUser(event.target.value)}
+          />
+          <select
+            className="rounded-md border border-border bg-transparent px-2 py-1.5 text-sm"
+            aria-label={t('webUi.tokens.userRole', { defaultValue: 'Role' })}
+            value={role}
+            onChange={(event) => setRole(event.target.value as UserTokenRole)}
+          >
+            {USER_TOKEN_ROLES.map((value) => (
+              <option key={value} value={value}>
+                {ROLE_LABEL[value]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <fieldset className={kind === 'machine' ? 'mt-3 space-y-1' : 'hidden'}>
         <legend className="text-sm text-text-secondary">
           {t('webUi.tokens.scopes', { defaultValue: 'What the token may do' })}
         </legend>
@@ -187,7 +275,7 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
         </select>
         <Button
           size="sm"
-          disabled={!name.trim() || scopes.length === 0}
+          disabled={!name.trim() || (kind === 'machine' ? scopes.length === 0 : !user.trim())}
           onClick={() => void create()}
         >
           {t('webUi.tokens.create', { defaultValue: 'Create token' })}

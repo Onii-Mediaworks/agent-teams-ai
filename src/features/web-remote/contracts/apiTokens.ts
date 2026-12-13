@@ -1,4 +1,4 @@
-import type { ApiScope, ApiTokenView } from '../core/domain/apiTokens';
+import type { ApiScope, ApiTokenKind, ApiTokenView, UserTokenRole } from '../core/domain/apiTokens';
 
 /** Outside the remote channel list: tokens are made and revoked at the desktop only. */
 export const API_TOKEN_CHANNELS = {
@@ -9,14 +9,24 @@ export const API_TOKEN_CHANNELS = {
   setOrigins: 'webUiApiTokens:setOrigins',
 } as const;
 
-export type { ApiScope, ApiTokenView };
+export type { ApiScope, ApiTokenKind, ApiTokenView, UserTokenRole };
 
-export interface CreateApiTokenRequest {
-  name: string;
-  scopes: ApiScope[];
-  /** Null: the token does not expire until it is revoked. */
-  expiresInDays: number | null;
-}
+export type CreateApiTokenRequest =
+  | {
+      kind: 'machine';
+      name: string;
+      scopes: ApiScope[];
+      /** Null: the token does not expire until it is revoked. */
+      expiresInDays: number | null;
+    }
+  | {
+      kind: 'user';
+      name: string;
+      /** The person the token acts as. */
+      user: string;
+      role: UserTokenRole;
+      expiresInDays: number | null;
+    };
 
 export interface CreatedApiToken {
   token: ApiTokenView;
