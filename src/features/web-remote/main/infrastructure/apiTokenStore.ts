@@ -132,18 +132,26 @@ export class ApiTokenStore {
     });
   }
 
-  /**
-   * The principal for a `Bearer` header, or null when the token is not valid. A revoked or expired
-   * token is refused immediately: records are read from memory that revoke updates.
-   */
-  async authenticate(header: string | undefined): Promise<Principal | null> {
-    const parsed = parseBearer(header);
+  /** Check an already authenticated stream against the live cache without recording activity. */
+  isActive(header: string | undefined): boolean {
+    return this.validRecord(parseBearer(header)) !== null;
+  }
+
+  private validRecord(parsed: ReturnType<typeof parseBearer>): ApiTokenRecord | null {
     if (!parsed) return null;
-    const records = await this.load();
-    const record = records.find((entry) => entry.id === parsed.id);
+    const record = this.records?.find((entry) => entry.id === parsed.id);
     if (!record || !secretMatches(record, parsed.secret) || isExpired(record, this.now())) {
       return null;
     }
+    return record;
+  }
+
+  async authenticate(header: string | undefined): Promise<Principal | null> {
+    const parsed = parseBearer(header);
+    if (!parsed) return null;
+    await this.load();
+    const record = this.validRecord(parsed);
+    if (!record) return null;
     const now = this.now();
     if (now - this.lastWrite > LAST_USED_WRITE_INTERVAL_MS) {
       void this.inTurn(async () => {

@@ -54,6 +54,7 @@ export interface WebRemoteServerDeps {
   /** Bearer tokens for tools; valid on the API only. */
   apiTokens?: {
     authenticate(header: string | undefined): Promise<Principal | null>;
+    isActive(header: string | undefined): boolean;
     list(creator?: Principal): Promise<unknown>;
     create(input: Record<string, unknown>, creator: Principal): Promise<unknown>;
     revoke(id: string, creator: Principal): Promise<void>;
@@ -115,7 +116,15 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
   const clients = new Map<string, Set<ServerResponse>>();
   const app = Fastify({ logger: false, bodyLimit: BODY_LIMIT_BYTES });
 
+  const streamChecks = new WeakMap<ServerResponse, () => boolean>();
+  const canWrite = (response: ServerResponse): boolean => {
+    if (response.destroyed || response.writableEnded) return false;
+    if (streamChecks.get(response)?.()) return true;
+    response.end();
+    return false;
+  };
   const write = (response: ServerResponse, channel: string, args: unknown[]): void => {
+    if (!canWrite(response)) return;
     response.write(`data: ${JSON.stringify({ channel, args: encodeWire(args) })}\n\n`);
   };
   const sendTo = (clientId: string, channel: string, args: unknown[]): void => {
@@ -326,6 +335,16 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     }
     reply.hijack();
     const response = reply.raw;
+    // Pin the authentication method. A cookie must never rescue a revoked bearer stream.
+    streamChecks.set(response, () =>
+      viewer?.viaToken
+        ? deps.apiTokens?.isActive(request.headers.authorization) === true
+        : signIn.principalFor(request.headers)?.permissions.has('view') === true
+    );
+    // Hijacking bypasses Fastify's normal CORS and security header flush.
+    for (const [key, value] of Object.entries(reply.getHeaders())) {
+      if (value !== undefined) response.setHeader(key, value);
+    }
     response.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-store',
@@ -337,9 +356,7 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     clients.set(clientId, connections.add(response));
     response.write(': connected\n\n');
     const keepalive = setInterval(() => {
-      // A signed-out or expired session stops receiving events.
-      if (signIn.principalFor(request.headers)) response.write(': keepalive\n\n');
-      else response.end();
+      if (canWrite(response)) response.write(': keepalive\n\n');
     }, KEEPALIVE_MS);
     response.on('close', () => {
       clearInterval(keepalive);
