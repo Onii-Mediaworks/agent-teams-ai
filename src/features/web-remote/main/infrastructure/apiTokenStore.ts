@@ -5,11 +5,13 @@ import { dirname } from 'node:path';
 import {
   type ApiTokenRecord,
   type ApiTokenView,
+  assertWithinCreator,
   formatToken,
   isApiScope,
   isExpired,
   isUserTokenRole,
   MAX_TOKENS,
+  mayManageToken,
   parseBearer,
   principalForToken,
   validateNewToken,
@@ -53,6 +55,7 @@ export class ApiTokenStore {
         typeof entry?.id === 'string' &&
         typeof entry.name === 'string' &&
         typeof entry.hash === 'string' &&
+        typeof entry.createdBy === 'string' &&
         (entry.kind === 'user'
           ? typeof entry.user === 'string' && isUserTokenRole(entry.role)
           : entry.kind === 'machine' &&
@@ -76,13 +79,19 @@ export class ApiTokenStore {
     return result;
   }
 
-  async list(): Promise<ApiTokenView[]> {
-    return (await this.load()).map(view);
+  /** Everything for an admin; otherwise only the tokens the person made. */
+  async list(creator?: Principal): Promise<ApiTokenView[]> {
+    const records = await this.load();
+    return records.filter((record) => !creator || mayManageToken(creator, record)).map(view);
   }
 
-  create(input: Parameters<typeof validateNewToken>[0]): Promise<CreatedApiToken> {
+  create(
+    input: Parameters<typeof validateNewToken>[0],
+    creator: Principal
+  ): Promise<CreatedApiToken> {
     return this.inTurn(async () => {
       const valid = validateNewToken(input);
+      assertWithinCreator(creator, valid);
       const records = await this.load();
       if (records.length >= MAX_TOKENS) throw new Error(`At most ${MAX_TOKENS} tokens.`);
       const id = randomBytes(6).toString('hex');
@@ -92,6 +101,7 @@ export class ApiTokenStore {
         id,
         name: valid.name,
         kind: valid.kind,
+        createdBy: creator.name,
         scopes: valid.kind === 'machine' ? valid.scopes : [],
         user: valid.kind === 'user' ? valid.user : null,
         role: valid.kind === 'user' ? valid.role : null,
@@ -110,11 +120,13 @@ export class ApiTokenStore {
     });
   }
 
-  revoke(id: string): Promise<void> {
+  revoke(id: string, creator: Principal): Promise<void> {
     return this.inTurn(async () => {
       const records = await this.load();
+      const target = records.find((record) => record.id === id);
+      if (!target) return;
+      if (!mayManageToken(creator, target)) throw new Error('That token is not yours to revoke.');
       const next = records.filter((record) => record.id !== id);
-      if (next.length === records.length) return;
       await this.persist(next);
       this.records = next;
     });

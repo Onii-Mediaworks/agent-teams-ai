@@ -8,6 +8,7 @@ import { app, ipcMain } from 'electron';
 
 import { API_TOKEN_CHANNELS, type CreateApiTokenRequest } from '../../contracts/apiTokens';
 import { WEB_UI_SETTINGS_CHANNELS, type WebUiSettingsUpdate } from '../../contracts/settings';
+import { OWNER } from '../../core/domain/roles';
 import { ApiOriginsStore } from '../infrastructure/apiOriginsStore';
 import { ApiTokenStore } from '../infrastructure/apiTokenStore';
 import {
@@ -20,6 +21,9 @@ import { readWebRemoteConfig, type WebRemoteConfig } from '../infrastructure/web
 import { createWebUiController, type RunningServer } from './webUiController';
 
 const logger = createLogger('WebRemote');
+
+/** Whoever is at the desktop owns the app, so they may make any token. */
+const DESKTOP_OWNER = OWNER('desktop');
 
 /**
  * The browser UI, off until the owner turns it on in settings or by environment.
@@ -83,16 +87,16 @@ export function installWebRemote(env: NodeJS.ProcessEnv = process.env): void {
     controller.save(update)
   );
 
-  ipcMain.handle(API_TOKEN_CHANNELS.list, () => apiTokens.list());
+  ipcMain.handle(API_TOKEN_CHANNELS.list, () => apiTokens.list(DESKTOP_OWNER));
   ipcMain.handle(API_TOKEN_CHANNELS.create, (_event, request: CreateApiTokenRequest) =>
-    apiTokens.create(request ?? { name: '', expiresInDays: null })
+    apiTokens.create(request ?? { name: '', expiresInDays: null }, DESKTOP_OWNER)
   );
   ipcMain.handle(API_TOKEN_CHANNELS.getOrigins, () => apiOrigins.list());
   ipcMain.handle(API_TOKEN_CHANNELS.setOrigins, (_event, origins: unknown) =>
     apiOrigins.set(origins)
   );
   ipcMain.handle(API_TOKEN_CHANNELS.revoke, (_event, id: unknown) =>
-    typeof id === 'string' ? apiTokens.revoke(id) : undefined
+    typeof id === 'string' ? apiTokens.revoke(id, DESKTOP_OWNER) : undefined
   );
 
   void app.whenReady().then(() => controller.apply());

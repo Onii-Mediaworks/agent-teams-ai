@@ -52,7 +52,12 @@ export interface WebRemoteServerDeps {
   /** The local control API's port, so it can be hosted behind the sign-in. */
   controlPort?: () => number | null;
   /** Bearer tokens for tools; valid on the API only. */
-  apiTokens?: { authenticate(header: string | undefined): Promise<Principal | null> };
+  apiTokens?: {
+    authenticate(header: string | undefined): Promise<Principal | null>;
+    list(creator?: Principal): Promise<unknown>;
+    create(input: Record<string, unknown>, creator: Principal): Promise<unknown>;
+    revoke(id: string, creator: Principal): Promise<void>;
+  };
   /** Pages on other origins that may call the API with a token. */
   apiOrigins?: { allows(origin: string): Promise<boolean> };
 }
@@ -343,6 +348,47 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     });
     return reply;
   });
+
+  // A signed-in person makes and revokes their own tokens, never beyond their own permissions.
+  // A token cannot make tokens.
+  const tokenOwner = (request: FastifyRequest, reply: FastifyReply): Principal | null => {
+    const principal = principals.get(request);
+    if (!principal || principal.viaToken || !deps.apiTokens) {
+      void reply.code(403).send({ error: 'Sign in to manage tokens.' });
+      return null;
+    }
+    return principal;
+  };
+  app.get(WEB_REMOTE_ROUTES.tokens, async (request, reply) => {
+    const owner = tokenOwner(request, reply);
+    return owner ? deps.apiTokens!.list(owner) : reply;
+  });
+  app.post(WEB_REMOTE_ROUTES.tokens, async (request, reply) => {
+    const owner = tokenOwner(request, reply);
+    if (!owner) return reply;
+    try {
+      return await deps.apiTokens!.create((request.body ?? {}) as Record<string, unknown>, owner);
+    } catch (error) {
+      return reply
+        .code(403)
+        .send({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  app.delete<{ Params: { id: string } }>(
+    `${WEB_REMOTE_ROUTES.tokens}/:id`,
+    async (request, reply) => {
+      const owner = tokenOwner(request, reply);
+      if (!owner) return reply;
+      try {
+        await deps.apiTokens!.revoke(request.params.id, owner);
+        return reply.code(204).send();
+      } catch (error) {
+        return reply
+          .code(403)
+          .send({ error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+  );
 
   registerApiProxy(app, {
     principalOf: (request) => principals.get(request),

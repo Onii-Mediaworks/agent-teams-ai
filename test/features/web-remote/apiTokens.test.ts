@@ -6,6 +6,7 @@ import { API_TOKEN_CHANNELS } from '@features/web-remote/contracts';
 import { apiScopeFor } from '@features/web-remote/core/domain/apiPermissions';
 import {
   API_SCOPES,
+  assertWithinCreator,
   parseBearer,
   principalForToken,
   tokenPermissions,
@@ -13,6 +14,7 @@ import {
 } from '@features/web-remote/core/domain/apiTokens';
 import { scopeForChannel } from '@features/web-remote/core/domain/channelPermissions';
 import { isRemoteChannelAllowed } from '@features/web-remote/core/domain/channelPolicy';
+import { OWNER, type Principal } from '@features/web-remote/core/domain/roles';
 import {
   ApiOriginsStore,
   normalizeOrigin,
@@ -30,6 +32,72 @@ function store(now = () => 1_000_000): { store: ApiTokenStore; file: string } {
   return { store: new ApiTokenStore(file, now), file };
 }
 
+const person = (
+  name: string,
+  ...permissions: Principal['permissions'] extends ReadonlySet<infer P> ? P[] : never
+): Principal => ({
+  name,
+  permissions: new Set(permissions),
+});
+
+describe('a token can never exceed the person who makes it', () => {
+  const machine = (scopes: string[]) =>
+    validateNewToken({ kind: 'machine', name: 'x', scopes, expiresInDays: null });
+  const user = (role: string) =>
+    validateNewToken({ kind: 'user', name: 'x', user: 'u', role, expiresInDays: null });
+
+  it('refuses scopes the creator lacks', () => {
+    const viewer = person('v', 'view');
+    expect(() => assertWithinCreator(viewer, machine(['read']))).not.toThrow();
+    expect(() => assertWithinCreator(viewer, machine(['read', 'teams:operate']))).toThrow(
+      /operate/
+    );
+    expect(() => assertWithinCreator(viewer, machine(['admin:config']))).toThrow(/admin/);
+    expect(() => assertWithinCreator(person('w', 'view', 'work'), machine(['work']))).not.toThrow();
+    expect(() =>
+      assertWithinCreator(person('o', 'view', 'work', 'operate'), machine(['admin:other']))
+    ).toThrow();
+  });
+  it('refuses a user token for a role beyond the creator, including approving', () => {
+    const operatorNoApprove = person('o', 'view', 'work', 'operate');
+    expect(() => assertWithinCreator(operatorNoApprove, user('member'))).not.toThrow();
+    expect(() => assertWithinCreator(operatorNoApprove, user('operator'))).toThrow(/approve/);
+    expect(() => assertWithinCreator(operatorNoApprove, user('owner'))).toThrow();
+    expect(() => assertWithinCreator(OWNER('boss'), user('owner'))).not.toThrow();
+  });
+  it('is enforced by the store, and records who made the token', async () => {
+    const { store: s } = store();
+    await expect(
+      s.create(
+        { kind: 'machine', name: 'x', scopes: ['admin:config'], expiresInDays: null },
+        person('v', 'view')
+      )
+    ).rejects.toThrow(/cannot give a token/);
+    expect(await s.list()).toHaveLength(0);
+    const made = await s.create(
+      { kind: 'machine', name: 'mine', scopes: ['read'], expiresInDays: null },
+      person('v', 'view')
+    );
+    expect(made.token.createdBy).toBe('v');
+  });
+  it('lets people see and revoke only their own tokens, and admins everything', async () => {
+    const { store: s } = store();
+    const a = await s.create(
+      { kind: 'machine', name: 'a', scopes: ['read'], expiresInDays: null },
+      person('alice', 'view')
+    );
+    await s.create(
+      { kind: 'machine', name: 'b', scopes: ['read'], expiresInDays: null },
+      person('bob', 'view')
+    );
+    expect((await s.list(person('alice', 'view'))).map((t) => t.name)).toEqual(['a']);
+    expect(await s.list(OWNER('admin'))).toHaveLength(2);
+    await expect(s.revoke(a.token.id, person('bob', 'view'))).rejects.toThrow(/not yours/);
+    await s.revoke(a.token.id, person('alice', 'view'));
+    expect(await s.list(OWNER('admin'))).toHaveLength(1);
+  });
+});
+
 describe('user account tokens', () => {
   it('act as one person with a role, and can approve only if the role can', () => {
     const record = (role: 'viewer' | 'operator' | 'owner') =>
@@ -40,6 +108,7 @@ describe('user account tokens', () => {
         scopes: [],
         user: 'alex',
         role,
+        createdBy: 'test',
         hash: '',
         createdAt: '',
         expiresAt: null,
@@ -78,6 +147,7 @@ describe('user account tokens', () => {
       scopes: [...API_SCOPES],
       user: null,
       role: null,
+      createdBy: 'test',
       hash: '',
       createdAt: '',
       expiresAt: null,
@@ -178,11 +248,14 @@ describe('parseBearer', () => {
 describe('ApiTokenStore', () => {
   it('authenticates a new token, keeps only a hash, and shows the secret once', async () => {
     const { store: s, file } = store();
-    const { token, secret } = await s.create({
-      name: 'bot',
-      scopes: ['read', 'teams:operate'],
-      expiresInDays: 30,
-    });
+    const { token, secret } = await s.create(
+      {
+        name: 'bot',
+        scopes: ['read', 'teams:operate'],
+        expiresInDays: 30,
+      },
+      OWNER('test')
+    );
     const principal = await s.authenticate(`Bearer ${secret}`);
     expect(principal?.name).toBe('machine:bot');
     expect(principal?.permissions.has('operate')).toBe(true);
@@ -197,12 +270,15 @@ describe('ApiTokenStore', () => {
   it('refuses a wrong secret, an unknown id, a revoked token and an expired one', async () => {
     let now = 1_000_000;
     const { store: s } = store(() => now);
-    const { token, secret } = await s.create({
-      kind: 'machine',
-      name: 'a',
-      scopes: ['read'],
-      expiresInDays: 1,
-    });
+    const { token, secret } = await s.create(
+      {
+        kind: 'machine',
+        name: 'a',
+        scopes: ['read'],
+        expiresInDays: 1,
+      },
+      OWNER('test')
+    );
     expect(
       await s.authenticate(`Bearer ${secret.replace(/.$/, (c) => (c === 'x' ? 'y' : 'x'))}`)
     ).toBeNull();
@@ -211,18 +287,21 @@ describe('ApiTokenStore', () => {
     expect(await s.authenticate(`Bearer ${secret}`)).toBeNull();
     now = 1_000_000;
     expect(await s.authenticate(`Bearer ${secret}`)).not.toBeNull();
-    await s.revoke(token.id);
+    await s.revoke(token.id, OWNER('test'));
     expect(await s.authenticate(`Bearer ${secret}`)).toBeNull();
   });
 
   it('survives a restart', async () => {
     const { store: s, file } = store();
-    const { secret } = await s.create({
-      kind: 'machine',
-      name: 'a',
-      scopes: ['read'],
-      expiresInDays: null,
-    });
+    const { secret } = await s.create(
+      {
+        kind: 'machine',
+        name: 'a',
+        scopes: ['read'],
+        expiresInDays: null,
+      },
+      OWNER('test')
+    );
     const again = new ApiTokenStore(file, () => 1_000_000);
     expect(await again.authenticate(`Bearer ${secret}`)).not.toBeNull();
     expect((await again.list())[0].expiresAt).toBeNull();
@@ -252,41 +331,56 @@ describe('server with tokens', () => {
     await writeFile(join(rendererDir, 'index.html'), '<html><head></head></html>');
     const { store: tokens } = store();
     const viewer = (
-      await tokens.create({ kind: 'machine', name: 'v', scopes: ['read'], expiresInDays: null })
+      await tokens.create(
+        { kind: 'machine', name: 'v', scopes: ['read'], expiresInDays: null },
+        OWNER('test')
+      )
     ).secret;
     const operator = (
-      await tokens.create({
-        kind: 'machine',
-        name: 'o',
-        scopes: ['read', 'teams:operate'],
-        expiresInDays: null,
-      })
+      await tokens.create(
+        {
+          kind: 'machine',
+          name: 'o',
+          scopes: ['read', 'teams:operate'],
+          expiresInDays: null,
+        },
+        OWNER('test')
+      )
     ).secret;
     const admin = (
-      await tokens.create({
-        kind: 'machine',
-        name: 'adm',
-        scopes: ['read', 'admin:config'],
-        expiresInDays: null,
-      })
+      await tokens.create(
+        {
+          kind: 'machine',
+          name: 'adm',
+          scopes: ['read', 'admin:config'],
+          expiresInDays: null,
+        },
+        OWNER('test')
+      )
     ).secret;
     const owner = (
-      await tokens.create({
-        kind: 'user',
-        name: 'own',
-        user: 'alex',
-        role: 'owner',
-        expiresInDays: null,
-      })
+      await tokens.create(
+        {
+          kind: 'user',
+          name: 'own',
+          user: 'alex',
+          role: 'owner',
+          expiresInDays: null,
+        },
+        OWNER('test')
+      )
     ).secret;
     const viewerUser = (
-      await tokens.create({
-        kind: 'user',
-        name: 'vw',
-        user: 'sam',
-        role: 'viewer',
-        expiresInDays: null,
-      })
+      await tokens.create(
+        {
+          kind: 'user',
+          name: 'vw',
+          user: 'sam',
+          role: 'viewer',
+          expiresInDays: null,
+        },
+        OWNER('test')
+      )
     ).secret;
     const server = await createWebRemoteServer({
       config: {
@@ -368,5 +462,87 @@ describe('server with tokens', () => {
 
     await server.app.close();
     control.close();
+  });
+});
+
+describe('token management by signed-in people', () => {
+  it('holds the ceiling over HTTP, scopes the list, and refuses tokens managing tokens', async () => {
+    const { createHash } = await import('node:crypto');
+    const { mkdtemp, writeFile } = await import('node:fs/promises');
+    const { createWebRemoteServer } =
+      await import('@features/web-remote/main/infrastructure/createWebRemoteServer');
+    const { IpcRegistry } = await import('@features/web-remote/main/infrastructure/ipcRegistry');
+    const rendererDir = await mkdtemp(join(tmpdir(), 'tokens-ui2-'));
+    dirs.push(rendererDir);
+    await writeFile(join(rendererDir, 'index.html'), '<html><head></head></html>');
+    const { store: tokens } = store();
+    // Sessions are faked: the cookie value names the person who "signed in".
+    const people: Record<string, Principal> = {
+      viewer: person('viewer-sam', 'view'),
+      other: person('other-pat', 'view'),
+      boss: OWNER('boss'),
+    };
+    const fakeSignIn = {
+      sessions: { logout: () => undefined },
+      offers: { token: true, password: false, oidc: false },
+      principalFor: (headers: { cookie?: string }) => people[headers.cookie ?? ''] ?? null,
+    };
+    const server = await createWebRemoteServer({
+      config: {
+        tokenHash: createHash('sha256').update('x').digest(),
+        host: '127.0.0.1',
+        port: 0,
+        allowedHosts: [],
+      },
+      registry: new IpcRegistry(),
+      rendererDir,
+      log: () => undefined,
+      signIn: fakeSignIn as never,
+      apiTokens: tokens,
+    });
+    const call = (method: 'GET' | 'POST' | 'DELETE', url: string, who: string, payload?: object) =>
+      server.app.inject({ method, url, headers: { cookie: who }, payload });
+
+    const tooMuch = await call('POST', '/web-remote/tokens', 'viewer', {
+      kind: 'machine',
+      name: 'x',
+      scopes: ['admin:config'],
+      expiresInDays: null,
+    });
+    expect(tooMuch.statusCode).toBe(403);
+    expect(tooMuch.json().error).toMatch(/cannot give a token/);
+
+    const mine = await call('POST', '/web-remote/tokens', 'viewer', {
+      kind: 'machine',
+      name: 'sam-read',
+      scopes: ['read'],
+      expiresInDays: 30,
+    });
+    expect(mine.statusCode).toBe(200);
+    const { token, secret } = mine.json();
+    expect((await call('GET', '/web-remote/tokens', 'viewer')).json()).toHaveLength(1);
+    expect((await call('GET', '/web-remote/tokens', 'other')).json()).toHaveLength(0);
+    expect((await call('GET', '/web-remote/tokens', 'boss')).json()).toHaveLength(1);
+    expect((await call('DELETE', `/web-remote/tokens/${token.id}`, 'other')).statusCode).toBe(403);
+
+    // a token cannot manage tokens, even a powerful user token
+    const bossToken = (
+      await tokens.create(
+        { kind: 'user', name: 'bt', user: 'boss', role: 'owner', expiresInDays: null },
+        OWNER('boss')
+      )
+    ).secret;
+    for (const bearer of [secret, bossToken]) {
+      const r = await server.app.inject({
+        method: 'POST',
+        url: '/web-remote/tokens',
+        headers: { authorization: `Bearer ${bearer}` },
+        payload: { kind: 'machine', name: 'y', scopes: ['read'], expiresInDays: null },
+      });
+      expect(r.statusCode).toBe(403);
+    }
+
+    expect((await call('DELETE', `/web-remote/tokens/${token.id}`, 'viewer')).statusCode).toBe(204);
+    await server.app.close();
   });
 });

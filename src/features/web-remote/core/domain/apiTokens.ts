@@ -32,6 +32,8 @@ export interface ApiTokenRecord {
   kind: ApiTokenKind;
   /** Machine tokens: exactly what they may do. Empty for user tokens. */
   scopes: ApiScope[];
+  /** Who made the token. Nobody can give a token more than their own account has. */
+  createdBy: string;
   /** User tokens: the person the token acts as, and the role it has. Null for machine tokens. */
   user: string | null;
   role: UserTokenRole | null;
@@ -59,12 +61,14 @@ export function principalForToken(record: ApiTokenRecord): Principal {
     return {
       name: `user:${record.user}`,
       permissions: new Set<Permission>(BUILT_IN_ROLES[record.role] ?? []),
+      viaToken: true,
     };
   }
   return {
     name: `machine:${record.name}`,
     permissions: tokenPermissions(record.scopes),
     scopes: new Set(record.scopes),
+    viaToken: true,
   };
 }
 
@@ -121,4 +125,43 @@ export function parseBearer(header: string | undefined): { id: string; secret: s
 
 export function isExpired(record: Pick<ApiTokenRecord, 'expiresAt'>, now: number): boolean {
   return record.expiresAt !== null && Date.parse(record.expiresAt) <= now;
+}
+
+/** The permission a scope needs its creator to have. */
+const PERMISSION_FOR_SCOPE: Readonly<Record<ApiScope, Permission>> = {
+  read: 'view',
+  work: 'work',
+  'teams:operate': 'operate',
+  'admin:config': 'admin',
+  'admin:notifications': 'admin',
+  'admin:other': 'admin',
+};
+
+/** What a new token would be able to do, as permissions of the person who makes it. */
+export function permissionsRequestedBy(valid: ValidNewToken): ReadonlySet<Permission> {
+  if (valid.kind === 'user') return new Set<Permission>(BUILT_IN_ROLES[valid.role] ?? []);
+  return new Set(valid.scopes.map((scope) => PERMISSION_FOR_SCOPE[scope]));
+}
+
+/**
+ * A person cannot make a token that can do more than they can. This holds for both kinds, and
+ * for approve as well as the rest.
+ */
+export function assertWithinCreator(creator: Principal, valid: ValidNewToken): void {
+  const missing = [...permissionsRequestedBy(valid)].filter(
+    (permission) => !creator.permissions.has(permission)
+  );
+  if (missing.length > 0) {
+    throw new Error(
+      `Your account cannot give a token these permissions: ${missing.join(', ')}. A token can never do more than the person who makes it.`
+    );
+  }
+}
+
+/** Who may see or revoke a token: its maker, or anyone with admin. */
+export function mayManageToken(
+  creator: Principal,
+  record: Pick<ApiTokenRecord, 'createdBy'>
+): boolean {
+  return creator.permissions.has('admin') || record.createdBy === creator.name;
 }

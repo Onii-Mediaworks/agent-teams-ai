@@ -6,6 +6,7 @@ export const WEB_REMOTE_ROUTES = {
   invoke: '/web-remote/invoke',
   send: '/web-remote/send',
   events: '/web-remote/events',
+  tokens: '/web-remote/tokens',
 } as const;
 
 /** Identifies one browser tab, so replies to it do not reach the others. */
