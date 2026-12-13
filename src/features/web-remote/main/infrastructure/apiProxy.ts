@@ -5,7 +5,7 @@
  */
 import { request as httpRequest } from 'node:http';
 
-import { apiAccessFor } from '../../core/domain/apiPermissions';
+import { apiAccessFor, apiScopeFor } from '../../core/domain/apiPermissions';
 
 import type { Principal } from '../../core/domain/roles';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -28,7 +28,11 @@ export function registerApiProxy(app: FastifyInstance, deps: ApiProxyDeps): void
       return reply.code(403).send({ error: 'This is only available in the desktop app.' });
     }
     const principal = deps.principalOf(request);
-    if (!principal?.permissions.has(access)) {
+    // A token has exactly the scopes it was given; a signed-in person has a role.
+    const allowed = principal?.scopes
+      ? principal.scopes.has(apiScopeFor(request.method, request.url))
+      : principal?.permissions.has(access);
+    if (!allowed) {
       return reply.code(403).send({ error: 'Your role does not allow this.' });
     }
     const port = deps.controlPort();

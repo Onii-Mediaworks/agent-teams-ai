@@ -1,14 +1,22 @@
 /**
  * API tokens for tools and scripts that cannot sign in through a browser. A token is a bearer
- * credential for the control API only, with a role that never includes approving or administering:
- * those stay with a person who signed in.
+ * credential for the control API only, with exactly the scopes it was given. Approving is not a
+ * scope: that stays with a person who signed in.
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-import { BUILT_IN_ROLES, type Permission } from './roles';
+import { API_SCOPES, type ApiScope, permissionsForScopes } from './apiPermissions';
 
-export const TOKEN_ROLES = ['viewer', 'member', 'operator'] as const;
-export type TokenRole = (typeof TOKEN_ROLES)[number];
+import type { Permission } from './roles';
+
+export { API_SCOPES, type ApiScope };
+
+/** Scopes that let a token change settings or act on the whole app. */
+export const POWERFUL_SCOPES: readonly ApiScope[] = [
+  'admin:config',
+  'admin:notifications',
+  'admin:other',
+];
 
 export const TOKEN_PREFIX = 'atk';
 export const MAX_TOKENS = 50;
@@ -17,7 +25,7 @@ export const MAX_EXPIRY_DAYS = 365;
 export interface ApiTokenRecord {
   id: string;
   name: string;
-  role: TokenRole;
+  scopes: ApiScope[];
   /** SHA-256 of the secret. The secret itself is shown once and never kept. */
   hash: string;
   createdAt: string;
@@ -31,33 +39,37 @@ export function hashSecret(secret: string): string {
   return createHash('sha256').update(secret).digest('hex');
 }
 
-/** The permissions a token carries: its role's, without approve and admin. */
-export function tokenPermissions(role: TokenRole): ReadonlySet<Permission> {
-  const granted = BUILT_IN_ROLES[role] ?? [];
-  return new Set(
-    granted.filter((permission) => permission !== 'approve' && permission !== 'admin')
-  );
+/** What a token amounts to as permissions. Approve is never among them. */
+export function tokenPermissions(scopes: readonly ApiScope[]): ReadonlySet<Permission> {
+  return permissionsForScopes(new Set(scopes));
 }
 
-export function isTokenRole(value: unknown): value is TokenRole {
-  return typeof value === 'string' && (TOKEN_ROLES as readonly string[]).includes(value);
+export function isApiScope(value: unknown): value is ApiScope {
+  return typeof value === 'string' && (API_SCOPES as readonly string[]).includes(value);
 }
 
-export function validateNewToken(input: { name: unknown; role: unknown; expiresInDays: unknown }): {
+export function validateNewToken(input: {
+  name: unknown;
+  scopes: unknown;
+  expiresInDays: unknown;
+}): {
   name: string;
-  role: TokenRole;
+  scopes: ApiScope[];
   expiresInDays: number | null;
 } {
   const name = typeof input.name === 'string' ? input.name.trim() : '';
   if (!name || name.length > 60) throw new Error('Give the token a name of up to 60 characters.');
-  if (!isTokenRole(input.role)) throw new Error('Choose a role for the token.');
+  const scopes = Array.isArray(input.scopes) ? [...new Set(input.scopes)] : [];
+  if (scopes.length === 0 || !scopes.every(isApiScope)) {
+    throw new Error('Choose what the token may do.');
+  }
   const days = input.expiresInDays;
   if (days !== null && days !== undefined) {
     if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > MAX_EXPIRY_DAYS) {
       throw new Error(`Expiry must be between 1 and ${MAX_EXPIRY_DAYS} days.`);
     }
   }
-  return { name, role: input.role, expiresInDays: days ?? null };
+  return { name, scopes: scopes as ApiScope[], expiresInDays: days ?? null };
 }
 
 /** `atk_<id>.<secret>`: the id finds the record, the secret proves it. */

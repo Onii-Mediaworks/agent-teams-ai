@@ -45,3 +45,36 @@ export function apiAccessFor(method: string, rawPath: string): ApiAccess {
   if (TEAM_OPERATIONS.some((pattern) => pattern.test(path))) return 'operate';
   return 'admin';
 }
+
+/** What an API token can be allowed to do. A token has exactly the scopes it was given. */
+export const API_SCOPES = [
+  'read',
+  'teams:operate',
+  'admin:config',
+  'admin:notifications',
+  'admin:other',
+] as const;
+export type ApiScope = (typeof API_SCOPES)[number];
+
+/** The scope a call needs, or `deny` when no token may make it. `approve` is not a scope. */
+export function apiScopeFor(method: string, rawPath: string): ApiScope | 'deny' {
+  const access = apiAccessFor(method, rawPath);
+  if (access === 'deny') return 'deny';
+  if (access === 'view') return 'read';
+  if (access === 'operate') return 'teams:operate';
+  const path = rawPath.split('?', 1)[0].replace(/\/+$/, '');
+  if (path === '/api/config' || path.startsWith('/api/config/')) return 'admin:config';
+  if (path === '/api/notifications' || path.startsWith('/api/notifications/')) {
+    return 'admin:notifications';
+  }
+  return 'admin:other';
+}
+
+/** The permissions a set of scopes amounts to, for code that asks about permissions. */
+export function permissionsForScopes(scopes: ReadonlySet<string>): ReadonlySet<Permission> {
+  const permissions = new Set<Permission>();
+  if (scopes.has('read')) permissions.add('view');
+  if (scopes.has('teams:operate')) permissions.add('operate');
+  if ([...scopes].some((scope) => scope.startsWith('admin:'))) permissions.add('admin');
+  return permissions;
+}

@@ -7,8 +7,8 @@ import {
   type ApiTokenView,
   formatToken,
   hashSecret,
+  isApiScope,
   isExpired,
-  isTokenRole,
   MAX_TOKENS,
   parseBearer,
   secretMatches,
@@ -52,7 +52,8 @@ export class ApiTokenStore {
         typeof entry?.id === 'string' &&
         typeof entry.name === 'string' &&
         typeof entry.hash === 'string' &&
-        isTokenRole(entry.role)
+        Array.isArray(entry.scopes) &&
+        entry.scopes.every(isApiScope)
     );
     return this.records;
   }
@@ -77,7 +78,7 @@ export class ApiTokenStore {
 
   create(input: {
     name: unknown;
-    role: unknown;
+    scopes: unknown;
     expiresInDays: unknown;
   }): Promise<CreatedApiToken> {
     return this.inTurn(async () => {
@@ -90,7 +91,7 @@ export class ApiTokenStore {
       const record: ApiTokenRecord = {
         id,
         name: valid.name,
-        role: valid.role,
+        scopes: valid.scopes,
         hash: hashSecret(secret),
         createdAt: new Date(created).toISOString(),
         expiresAt:
@@ -139,6 +140,10 @@ export class ApiTokenStore {
         this.records = next;
       }).catch(() => undefined);
     }
-    return { name: `token:${record.name}`, permissions: tokenPermissions(record.role) };
+    return {
+      name: `token:${record.name}`,
+      permissions: tokenPermissions(record.scopes),
+      scopes: new Set(record.scopes),
+    };
   }
 }

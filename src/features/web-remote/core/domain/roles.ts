@@ -22,6 +22,8 @@ export interface RoleAssignments {
 export interface Principal {
   name: string;
   permissions: ReadonlySet<Permission>;
+  /** Set for an API token: exactly what it may do. A signed-in person has none and uses roles. */
+  scopes?: ReadonlySet<string>;
 }
 
 export const OWNER = (name: string): Principal => ({ name, permissions: new Set(PERMISSIONS) });
