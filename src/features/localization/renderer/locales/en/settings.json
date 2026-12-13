@@ -297,8 +297,8 @@
     },
     "browserAccess": {
       "serverMode": {
-        "description": "Start an HTTP server to access the UI from a browser or embed in iframes",
-        "label": "Enable server mode"
+        "description": "A local-only control server for agents and tools on this computer. It does not serve the app to browsers. To open the app in a browser, turn on Web UI, which requires sign-in.",
+        "label": "Local control server"
       },
       "title": "Browser Access"
     },

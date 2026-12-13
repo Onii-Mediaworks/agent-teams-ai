@@ -13,6 +13,7 @@ import { registerPipelineRoutes } from '@features/dev-pipeline/main';
 import { registerServerAccessGuard } from '@features/server-access/main';
 import { registerTeamApiGuard, startTeamEgressProxy } from '@features/team-sandbox/main';
 import { type HttpServices, registerHttpRoutes } from '@main/http';
+import { setControlEndpointPort } from '@main/http/controlEndpoint';
 import { broadcastEvent } from '@main/http/events';
 import { createLogger } from '@shared/utils/logger';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -129,7 +130,9 @@ export class HttpServer {
 
     // Register static file serving and SPA fallback when renderer output exists.
     // In dev mode this requires a prior `pnpm build`; in production/standalone it's always present.
-    const rendererPath = resolveRendererPath();
+    // Inside the desktop app this server is the local control API. The browser UI is the signed-in
+    // web server's job; only the standalone (headless) server still serves the UI itself.
+    const rendererPath = process.versions.electron ? null : resolveRendererPath();
     if (rendererPath) {
       logger.info(`Serving static files from: ${rendererPath}`);
 
@@ -153,7 +156,11 @@ export class HttpServer {
         return reply.type('text/html').send(indexHtml);
       });
     } else {
-      logger.warn('Renderer output directory not found (run `pnpm build` first), serving API only');
+      if (!process.versions.electron) {
+        logger.warn(
+          'Renderer output directory not found (run `pnpm build` first), serving API only'
+        );
+      }
       registerHttpRoutes(this.app, services, sshModeSwitchCallback);
     }
 
@@ -164,6 +171,7 @@ export class HttpServer {
         await this.app.listen({ host, port: tryPort });
         this.port = tryPort;
         this.running = true;
+        setControlEndpointPort(tryPort);
         logger.info(`HTTP server started on http://${host}:${tryPort}`);
         return tryPort;
       } catch (err: unknown) {
@@ -185,6 +193,7 @@ export class HttpServer {
   async stop(): Promise<void> {
     if (this.app && this.running) {
       await this.app.close();
+      setControlEndpointPort(null);
       this.running = false;
       this.app = null;
       logger.info('HTTP server stopped');

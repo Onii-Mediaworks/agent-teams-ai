@@ -1,5 +1,6 @@
 import { dirname, join } from 'node:path';
 
+import { getControlEndpointPort } from '@main/http/controlEndpoint';
 import { getAppDataPath } from '@main/utils/pathDecoder';
 import { resolveRendererEntry } from '@main/utils/rendererEntry';
 import { createLogger } from '@shared/utils/logger';
@@ -50,6 +51,7 @@ export function installWebRemote(env: NodeJS.ProcessEnv = process.env): void {
       registry,
       rendererDir: dirname(resolveRendererEntry(__dirname).filePath),
       log: (message) => logger.warn(message),
+      controlPort: getControlEndpointPort,
     });
     const address = await created.app.listen({ host: config.host, port: config.port });
     server = created;

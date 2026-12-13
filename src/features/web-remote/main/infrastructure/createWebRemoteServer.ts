@@ -21,6 +21,7 @@ import {
 import { permissionFor } from '../../core/domain/channelPermissions';
 import { isRemoteChannelAllowed } from '../../core/domain/channelPolicy';
 
+import { registerApiProxy } from './apiProxy';
 import { createRemoteSender, type IpcRegistry } from './ipcRegistry';
 import { continuePage, loginPage } from './loginPage';
 import { type LoginResult, readCookie, SESSION_COOKIE } from './sessionAuth';
@@ -48,6 +49,8 @@ export interface WebRemoteServerDeps {
   log: (message: string) => void;
   /** Replaced in tests. */
   signIn?: SignIn;
+  /** The local control API's port, so it can be hosted behind the sign-in. */
+  controlPort?: () => number | null;
 }
 
 const SIGN_IN_PATHS = new Set<string>([
@@ -293,6 +296,12 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
       if (connections.size === 0) clients.delete(clientId);
     });
     return reply;
+  });
+
+  registerApiProxy(app, {
+    principalOf: (request) => principals.get(request),
+    controlPort: deps.controlPort ?? (() => null),
+    log,
   });
 
   app.addHook('preClose', async () => {
