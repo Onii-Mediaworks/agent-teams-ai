@@ -5,7 +5,9 @@ import {
   type ApplicationCommandIdentity,
   type ApplicationCommandLedgerBeginResult,
   ApplicationCommandLedgerErrorCode,
+  type ApplicationCommandLedgerReadByCommandIdRequest,
   type ApplicationCommandLedgerRecord,
+  ApplicationCommandLedgerStatus,
   ApplicationCommandRunOutcome,
 } from '../../contracts';
 import { type ApplicationCommandJsonValue, stableJsonStringify } from '../domain/stableJson';
@@ -83,6 +85,22 @@ export class ApplicationCommandRunner {
     this.stringifyError = options.stringifyError ?? stringifyError;
     this.startedStaleAfterMs = options.startedStaleAfterMs ?? DEFAULT_STARTED_STALE_AFTER_MS;
     validatePositiveInteger('startedStaleAfterMs', this.startedStaleAfterMs);
+  }
+
+  /** Pure read of a command, including the integrity-checked result when available. */
+  async lookup(request: ApplicationCommandLedgerReadByCommandIdRequest): Promise<{
+    record: ApplicationCommandLedgerRecord;
+    result: ApplicationCommandResult;
+  } | null> {
+    const record = await this.ledger.getByCommandId(request);
+    if (!record) return null;
+    return {
+      record,
+      result:
+        record.status === ApplicationCommandLedgerStatus.Completed
+          ? this.replayResult(record)
+          : undefined,
+    };
   }
 
   async run<TResult extends ApplicationCommandResult, TOperation extends string = string>(

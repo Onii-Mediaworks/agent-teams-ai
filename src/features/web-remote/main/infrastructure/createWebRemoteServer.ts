@@ -22,6 +22,7 @@ import { permissionFor, scopeForChannel } from '../../core/domain/channelPermiss
 import { isRemoteChannelAllowed } from '../../core/domain/channelPolicy';
 
 import { registerApiProxy } from './apiProxy';
+import { type ControlWriter, registerControlCalls } from './controlHttp';
 import { createRemoteSender, type IpcRegistry } from './ipcRegistry';
 import { continuePage, loginPage } from './loginPage';
 import { type LoginResult, readCookie, SESSION_COOKIE } from './sessionAuth';
@@ -50,6 +51,7 @@ export interface WebRemoteServerDeps {
   /** Replaced in tests. */
   signIn?: SignIn;
   /** The local control API's port, so it can be hosted behind the sign-in. */
+  writer?: () => ControlWriter | undefined;
   controlPort?: () => number | null;
   /** Bearer tokens for tools; valid on the API only. */
   apiTokens?: {
@@ -164,7 +166,7 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
           .header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
           .header(
             'Access-Control-Allow-Headers',
-            `authorization, content-type, ${WEB_REMOTE_CLIENT_HEADER}`
+            `authorization, content-type, idempotency-key, ${WEB_REMOTE_CLIENT_HEADER}`
           )
           .header('Access-Control-Max-Age', '600')
           .code(204)
@@ -407,6 +409,18 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     }
   );
 
+  registerControlCalls(app, {
+    registry,
+    principalOf: (request) => principals.get(request),
+    writer: deps.writer,
+    noSignIn: config.settings?.noSignIn,
+    current: (request) => {
+      const original = principals.get(request);
+      if (original?.viaToken)
+        return deps.apiTokens?.isActive(request.headers.authorization) ? original : undefined;
+      return signIn.principalFor(request.headers) ?? undefined;
+    },
+  });
   registerApiProxy(app, {
     principalOf: (request) => principals.get(request),
     controlPort: deps.controlPort ?? (() => null),

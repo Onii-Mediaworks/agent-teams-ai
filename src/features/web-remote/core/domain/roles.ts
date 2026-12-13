@@ -26,6 +26,7 @@ export interface Principal {
   scopes?: ReadonlySet<string>;
   /** True when the caller authenticated with an API token rather than by signing in. */
   viaToken?: boolean;
+  tokenId?: string;
 }
 
 export const OWNER = (name: string): Principal => ({ name, permissions: new Set(PERMISSIONS) });

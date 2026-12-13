@@ -1,1 +1,1 @@
-export { installWebRemote } from './composition/installWebRemote';
+export { installWebRemote, setControlWriter } from './composition/installWebRemote';

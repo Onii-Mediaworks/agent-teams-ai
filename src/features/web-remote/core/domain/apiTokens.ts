@@ -62,6 +62,7 @@ export function principalForToken(record: ApiTokenRecord): Principal {
       name: `user:${record.user}`,
       permissions: new Set<Permission>(BUILT_IN_ROLES[record.role] ?? []),
       viaToken: true,
+      tokenId: record.id,
     };
   }
   return {
@@ -69,6 +70,7 @@ export function principalForToken(record: ApiTokenRecord): Principal {
     permissions: tokenPermissions(record.scopes),
     scopes: new Set(record.scopes),
     viaToken: true,
+    tokenId: record.id,
   };
 }
 

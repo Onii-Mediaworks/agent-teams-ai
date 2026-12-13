@@ -1086,6 +1086,25 @@ describe('SchedulerService', () => {
     await service.stop();
   });
 
+  it('checks the schedule revision inside the mutation queue even with a frozen clock', async () => {
+    const service = createService();
+    const schedule = await service.createSchedule({
+      teamName: 'alpha',
+      cronExpression: '0 9 * * *',
+      timezone: 'UTC',
+      launchConfig: { cwd: '/tmp/project', prompt: 'fixture' },
+    });
+    try {
+      const first = service.updateSchedule(schedule.id, { label: 'first' }, schedule.updatedAt);
+      const second = service.updateSchedule(schedule.id, { label: 'second' }, schedule.updatedAt);
+      await expect(first).resolves.toMatchObject({ label: 'first' });
+      await expect(second).rejects.toThrow('Schedule revision changed');
+      expect((await service.getSchedule(schedule.id))?.label).toBe('first');
+    } finally {
+      await service.stop();
+    }
+  });
+
   // --- Cron Update Reschedule ---
 
   it('updateSchedule() recreates cron job when expression changes', async () => {

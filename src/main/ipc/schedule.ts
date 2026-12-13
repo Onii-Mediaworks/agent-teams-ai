@@ -127,7 +127,8 @@ async function handleCreate(
 async function handleUpdate(
   _event: IpcMainInvokeEvent,
   id: unknown,
-  patch: unknown
+  patch: unknown,
+  expectedUpdatedAt?: unknown
 ): Promise<IpcResult<Schedule>> {
   if (typeof id !== 'string' || !id.trim()) {
     return { success: false, error: 'id must be a non-empty string' };
@@ -135,13 +136,16 @@ async function handleUpdate(
   if (!patch || typeof patch !== 'object') {
     return { success: false, error: 'patch must be an object' };
   }
+  if (expectedUpdatedAt !== undefined && typeof expectedUpdatedAt !== 'string') {
+    return { success: false, error: 'Expected a schedule timestamp' };
+  }
   const validationError = validateSmartFields(patch as UpdateSchedulePatch);
   if (validationError) return { success: false, error: validationError };
   if (Object.hasOwn(patch, 'taskFirst')) {
     return { success: false, error: 'taskFirst is create-only; existing schedules are unchanged' };
   }
   return wrapScheduleHandler('update', () =>
-    getService().updateSchedule(id, patch as UpdateSchedulePatch)
+    getService().updateSchedule(id, patch as UpdateSchedulePatch, expectedUpdatedAt)
   );
 }
 

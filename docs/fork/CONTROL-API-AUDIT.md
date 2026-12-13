@@ -1,6 +1,6 @@
 # Control API audit and phased plan
 
-Status: audit and plan only. Nothing in this document has been built, and no real deployment was touched while writing it.
+Historical baseline. Read the [current implementation and gaps](CONTROL-API-DELIVERY.md) and [complete acceptance criteria](CONTROL-API-SCOPE.md) alongside this phased plan.
 Method: file and symbol search of the `testing-ui` branch. It is not an exhaustive read of every file, so "missing" means "not found by search" and should be re-checked at the start of each phase. All examples are synthetic.
 
 ## 1. Surfaces that exist today

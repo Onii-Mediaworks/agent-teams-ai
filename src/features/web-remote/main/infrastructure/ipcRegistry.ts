@@ -63,6 +63,10 @@ export class IpcRegistry {
     };
   }
 
+  hasHandler(channel: string): boolean {
+    return this.handlers.has(channel);
+  }
+
   async invoke(channel: string, sender: RemoteSender, args: unknown[]): Promise<unknown> {
     const handler = this.handlers.get(channel);
     if (!handler) throw new Error(`No handler registered for '${channel}'`);

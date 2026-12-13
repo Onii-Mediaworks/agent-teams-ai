@@ -22,3 +22,11 @@ export class ScheduleMutationQueue {
     return result;
   }
 }
+
+/** Two edits within one clock tick must still have different revisions. */
+export function nextRevision(previous: string): string {
+  const millis = Date.parse(previous);
+  return new Date(
+    Number.isFinite(millis) ? Math.max(Date.now(), millis + 1) : Date.now()
+  ).toISOString();
+}

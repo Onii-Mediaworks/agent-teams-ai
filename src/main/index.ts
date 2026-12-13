@@ -10,6 +10,7 @@ import {
 } from './bootstrapUserDataMigration';
 import { earlyAnnouncementsProfile } from './bootstrapAnnouncementsProfile';
 import './sentryBootstrap';
+import { composeApplicationCommands } from './composeApplicationCommands';
 import { composeGatewayProviderRuntime } from '@main/services/gateway/composeGatewayProviderRuntime';
 import type { createGatewayLaunchRuntime } from '@main/services/gateway/createGatewayLaunchRuntime';
 import { cleanupOrphanedDeterministicBootstrapSpecs } from '@main/services/team/provisioning/TeamProvisioningBootstrapSpec';
@@ -132,11 +133,6 @@ import {
   TOKEN_USAGE_SNAPSHOT_CHANGED,
   TOKEN_USAGE_BUDGET_STATUS_CHANGED,
 } from '@features/token-usage/contracts';
-import {
-  createApplicationCommandLedgerFeature,
-  NodeApplicationCommandHasher,
-} from '@features/application-command-ledger/main';
-import { TaskBoardCommandFacade } from '@features/task-board-commands';
 import {
   createTokenUsageFeature,
   registerTokenUsageIpc,
@@ -1906,17 +1902,9 @@ async function initializeServices(): Promise<void> {
   const applicationCommandLedgerBackend = internalStorageFeature.applicationCommandLedgerBackend;
   let applicationCommandRunner = null;
   if (applicationCommandLedgerBackend) {
-    const applicationCommandHasher = new NodeApplicationCommandHasher();
-    const applicationCommandLedgerFeature = createApplicationCommandLedgerFeature({
-      storageGateway: applicationCommandLedgerBackend.gateway,
-    });
-    applicationCommandRunner = applicationCommandLedgerFeature.runner;
-    teamDataService.setTaskBoardCommandFacade(
-      new TaskBoardCommandFacade(applicationCommandLedgerFeature.runner, {
-        isDurableStorageAvailable: applicationCommandLedgerBackend.isDurable,
-        hashPayload: (payload) => applicationCommandHasher.hashJson(payload),
-      })
-    );
+    const commands = composeApplicationCommands(applicationCommandLedgerBackend);
+    applicationCommandRunner = commands.runner;
+    teamDataService.setTaskBoardCommandFacade(commands.board);
   }
   teamDataService.setMemberRuntimeAdvisoryService(teamMemberRuntimeAdvisoryService);
   teamDataService.setTaskCommentNotificationJournalStore(

@@ -14,7 +14,7 @@ import { randomUUID } from 'crypto';
 import { computeScheduleNextRunAt } from './computeScheduleNextRunAt';
 import { recoverInterruptedScheduleRuns } from './recoverInterruptedScheduleRuns';
 import { recordScheduleFailure, resetScheduleFailureCount } from './scheduleFailureCount';
-import { ScheduleMutationQueue } from './ScheduleMutationQueue';
+import { nextRevision, ScheduleMutationQueue } from './ScheduleMutationQueue';
 import { SchedulerStopBarrier } from './SchedulerStopBarrier';
 import { admissionRefusal, folderChange, type ScheduleAdmissionCheck } from './scheduleTarget';
 import { updateScheduleTimestamps } from './updateScheduleTimestamps';
@@ -33,27 +33,15 @@ import type {
 
 const logger = createLogger('Service:Scheduler');
 
-// =============================================================================
-// Constants
-// =============================================================================
-
 const WARMUP_RETRY_DELAY_MS = 60_000;
 const WARMUP_MAX_RETRIES = 3;
 const EXECUTION_MAX_RETRIES = 2;
 const EXECUTION_RETRY_DELAY_MS = 90_000; // 90s between retries
 
-// =============================================================================
-// Types
-// =============================================================================
-
 type ChangeEmitter = (event: ScheduleChangeEvent) => void;
 
 /** Warm-up function injected from main process (wraps prepareForProvisioning) */
 export type WarmUpFn = (cwd: string) => Promise<{ ready: boolean; message: string }>;
-
-// =============================================================================
-// SchedulerService
-// =============================================================================
 
 export class SchedulerService {
   private warmUpFn: WarmUpFn;
@@ -227,13 +215,26 @@ export class SchedulerService {
     return schedule;
   }
 
-  updateSchedule(id: string, patch: UpdateSchedulePatch): Promise<Schedule> {
-    return this.scheduleMutations.run(id, () => this.applyScheduleUpdate(id, patch));
+  updateSchedule(
+    id: string,
+    patch: UpdateSchedulePatch,
+    expectedUpdatedAt?: string
+  ): Promise<Schedule> {
+    return this.scheduleMutations.run(id, () =>
+      this.applyScheduleUpdate(id, patch, expectedUpdatedAt)
+    );
   }
 
-  private async applyScheduleUpdate(id: string, patch: UpdateSchedulePatch): Promise<Schedule> {
+  private async applyScheduleUpdate(
+    id: string,
+    patch: UpdateSchedulePatch,
+    expectedUpdatedAt?: string
+  ): Promise<Schedule> {
     const existing = await this.repository.getSchedule(id);
     if (!existing) throw new Error(`Schedule not found: ${id}`);
+    if (expectedUpdatedAt !== undefined && existing.updatedAt !== expectedUpdatedAt) {
+      throw new Error('Schedule revision changed');
+    }
     await this.assertSchedulableTeam(existing.teamName, folderChange(existing, patch));
     if (patch.reviewedSavedPrompt && !existing.taskFirst)
       throw new Error('Review requires task-first schedule');
@@ -254,7 +255,7 @@ export class SchedulerService {
       ...(patch.launchConfig && {
         launchConfig: { ...existing.launchConfig, ...patch.launchConfig },
       }),
-      updatedAt: new Date().toISOString(),
+      updatedAt: nextRevision(existing.updatedAt),
     };
     // Reschedule cron job if expression or timezone changed
     const reschedule =
@@ -316,7 +317,7 @@ export class SchedulerService {
     const updated: Schedule = {
       ...existing,
       status: 'paused',
-      updatedAt: new Date().toISOString(),
+      updatedAt: nextRevision(existing.updatedAt),
     };
 
     // Persistence errors must not leave an active record without a live job.
@@ -347,7 +348,7 @@ export class SchedulerService {
       ...existing,
       status: 'active',
       consecutiveFailures: 0,
-      updatedAt: new Date().toISOString(),
+      updatedAt: nextRevision(existing.updatedAt),
     };
 
     updated.nextRunAt = computeScheduleNextRunAt(updated) ?? undefined;
@@ -802,9 +803,7 @@ export class SchedulerService {
       runStatus: status,
     });
   }
-  // ===========================================================================
-  // Consecutive Failure Tracking
-  // ===========================================================================
+  // Consecutive failure tracking
 
   private resetConsecutiveFailures(schedule: Schedule): Promise<void> {
     return this.scheduleMutations.run(schedule.id, () =>

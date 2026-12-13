@@ -15,8 +15,8 @@ references as each milestone closes.
 ### Milestones
 
 - [ ] **0. Control contract** — Discovery, schema, health and actor reads exist.
-      Next implement actor-scoped operation status and cancellation over the
-      command ledger, structured errors and durable, redacted audit receipts.
+      The [authenticated control routes](CONTROL-API-DELIVERY.md) now have scoped
+      status, replay and receipts. Cancellation and full audit coverage remain open.
       Verify cancellation races, repeat requests, restart and cross-team denial.
 - [ ] **1. Team setup** — Provision offline, bind workspaces, edit configuration,
       resolve runtime, preview access and launch readiness, checkpoint and renew.

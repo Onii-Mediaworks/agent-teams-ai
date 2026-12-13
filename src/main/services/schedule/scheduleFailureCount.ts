@@ -1,5 +1,7 @@
 import { createLogger } from '@shared/utils/logger';
 
+import { nextRevision } from './ScheduleMutationQueue';
+
 import type { ScheduleRepository } from './ScheduleRepository';
 import type { Schedule } from '@shared/types';
 
@@ -20,7 +22,7 @@ export async function resetScheduleFailureCount(
   const updated: Schedule = {
     ...fresh,
     consecutiveFailures: 0,
-    updatedAt: new Date().toISOString(),
+    updatedAt: nextRevision(fresh.updatedAt),
   };
   await repository.saveSchedule(updated);
 }
@@ -39,7 +41,7 @@ export async function recordScheduleFailure(
     ...fresh,
     consecutiveFailures: newCount,
     status: shouldAutoPause ? 'paused' : fresh.status,
-    updatedAt: new Date().toISOString(),
+    updatedAt: nextRevision(fresh.updatedAt),
   };
   if (shouldAutoPause) {
     logger.warn(`[${scheduleId}] Auto-pausing after ${newCount} consecutive failures`);

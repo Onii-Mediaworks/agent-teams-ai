@@ -1,4 +1,5 @@
 import { computeScheduleNextRunAt } from './computeScheduleNextRunAt';
+import { nextRevision } from './ScheduleMutationQueue';
 
 import type { ScheduleRepository } from './ScheduleRepository';
 import type { Schedule, ScheduleChangeEvent } from '@shared/types';
@@ -19,7 +20,7 @@ export async function updateScheduleTimestamps(
     ...fresh,
     lastRunAt: now,
     nextRunAt: nextRunAt ?? undefined,
-    updatedAt: now,
+    updatedAt: nextRevision(fresh.updatedAt),
   };
 
   await repository.saveSchedule(updated);

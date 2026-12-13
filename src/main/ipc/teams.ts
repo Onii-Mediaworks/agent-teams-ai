@@ -2937,7 +2937,6 @@ async function handleCreateTask(
   if (payload.startImmediately !== undefined && typeof payload.startImmediately !== 'boolean') {
     return { success: false, error: 'startImmediately must be a boolean' };
   }
-
   return wrapTeamHandler('createTask', () =>
     getTeamDataService().createTask(validatedTeamName.value!, {
       ...(command ? { command } : {}),
@@ -2951,6 +2950,7 @@ async function handleCreateTask(
       prompt: payload.prompt?.trim() || undefined,
       promptTaskRefs: validatedPromptTaskRefs.value,
       startImmediately: payload.startImmediately,
+      ...(payload.notifyOwner === false ? { notifyOwner: false } : {}),
     })
   );
 }

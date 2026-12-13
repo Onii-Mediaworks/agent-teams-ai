@@ -20,7 +20,14 @@ import { readWebRemoteConfig, type WebRemoteConfig } from '../infrastructure/web
 
 import { createWebUiController, type RunningServer } from './webUiController';
 
+import type { ControlWriter } from '../infrastructure/controlHttp';
+
 const logger = createLogger('WebRemote');
+
+let controlWriter: ControlWriter | undefined;
+export function setControlWriter(writer: ControlWriter): void {
+  controlWriter = writer;
+}
 
 /** Whoever is at the desktop owns the app, so they may make any token. */
 const DESKTOP_OWNER = OWNER('desktop');
@@ -61,6 +68,7 @@ export function installWebRemote(env: NodeJS.ProcessEnv = process.env): void {
       rendererDir: dirname(resolveRendererEntry(__dirname).filePath),
       log: (message) => logger.warn(message),
       controlPort: getControlEndpointPort,
+      writer: () => controlWriter,
       apiTokens,
       apiOrigins,
     });
