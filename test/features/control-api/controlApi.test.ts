@@ -128,14 +128,15 @@ describe('http routes', () => {
   it('serves capabilities, schema, health, actor and the UTCP manual without side effects', async () => {
     const app = Fastify();
     app.get('/api/version', async () => '9.9.9');
-    registerControlApiHttp(app, { mcpToolIds: ['team_list'], probes: {} });
+    registerControlApiHttp(app, { mcpToolIds: ['team_list', 'task_create'], probes: {} });
     const get = async (url: string) =>
       app.inject({ method: 'GET', url, headers: { host: 'localhost:3456' } });
     const caps = (await get('/api/app/capabilities')).json();
     expect(caps.appVersion).toBe('9.9.9');
     expect(caps.operations.some((o: { id: string }) => o.id === 'team_list')).toBe(true);
     expect((await get('/api/app/schema/app_health_get')).json().id).toBe('app_health_get');
-    expect((await get('/api/app/schema/team_list')).json().authority).toBe('unspecified');
+    expect((await get('/api/app/schema/team_list')).json().authority).toBe('view');
+    expect((await get('/api/app/schema/task_create')).json().authority).toBe('unspecified');
     expect((await get('/api/app/schema/nope')).statusCode).toBe(404);
     expect((await get('/api/app/health')).json().components).toHaveLength(5);
     expect((await get('/api/app/actor')).json().kind).toBe('local-control');

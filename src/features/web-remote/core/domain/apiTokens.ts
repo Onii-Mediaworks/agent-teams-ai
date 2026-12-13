@@ -3,8 +3,6 @@
  * credential for the control API only, with exactly the scopes it was given. Approving is not a
  * scope: that stays with a person who signed in.
  */
-import { createHash, timingSafeEqual } from 'node:crypto';
-
 import { API_SCOPES, type ApiScope, permissionsForScopes } from './apiPermissions';
 
 import type { Permission } from './roles';
@@ -34,10 +32,6 @@ export interface ApiTokenRecord {
 }
 
 export type ApiTokenView = Omit<ApiTokenRecord, 'hash'>;
-
-export function hashSecret(secret: string): string {
-  return createHash('sha256').update(secret).digest('hex');
-}
 
 /** What a token amounts to as permissions. Approve is never among them. */
 export function tokenPermissions(scopes: readonly ApiScope[]): ReadonlySet<Permission> {
@@ -83,12 +77,6 @@ export function parseBearer(header: string | undefined): { id: string; secret: s
   if (!match) return null;
   const token = /^atk_([A-Za-z0-9]{8,32})\.([A-Za-z0-9_-]{32,128})$/.exec(match[1]);
   return token ? { id: token[1], secret: token[2] } : null;
-}
-
-export function secretMatches(record: Pick<ApiTokenRecord, 'hash'>, secret: string): boolean {
-  const expected = Buffer.from(record.hash, 'hex');
-  const actual = Buffer.from(hashSecret(secret), 'hex');
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
 export function isExpired(record: Pick<ApiTokenRecord, 'expiresAt'>, now: number): boolean {

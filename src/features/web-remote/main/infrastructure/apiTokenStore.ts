@@ -6,15 +6,15 @@ import {
   type ApiTokenRecord,
   type ApiTokenView,
   formatToken,
-  hashSecret,
   isApiScope,
   isExpired,
   MAX_TOKENS,
   parseBearer,
-  secretMatches,
   tokenPermissions,
   validateNewToken,
 } from '../../core/domain/apiTokens';
+
+import { hashSecret, secretMatches } from './apiTokenCrypto';
 
 import type { CreatedApiToken } from '../../contracts/apiTokens';
 import type { Principal } from '../../core/domain/roles';

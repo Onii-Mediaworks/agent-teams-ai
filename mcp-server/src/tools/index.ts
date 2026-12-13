@@ -8,6 +8,7 @@ const {
   AGENT_TEAMS_REGISTERED_TOOL_NAMES,
 } = agentTeamsControllerModule;
 
+import { registerControlApiTools } from './controlApiTools';
 import { registerCrossTeamTools } from './crossTeamTools';
 import { registerKanbanTools } from './kanbanTools';
 import { registerLeadTools } from './leadTools';
@@ -33,6 +34,7 @@ const REGISTRATION_BY_GROUP = {
   workSync: registerWorkSyncTools,
   crossTeam: registerCrossTeamTools,
   pipeline: registerPipelineTools,
+  controlApi: registerControlApiTools,
 } as const;
 
 export const AGENT_TEAMS_MCP_REGISTRATION_GROUPS = AGENT_TEAMS_MCP_TOOL_GROUPS.map((group) => ({
