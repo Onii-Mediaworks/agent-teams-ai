@@ -4,19 +4,19 @@ Thanks for contributing to Agent Teams!
 
 ## Before You Start
 
-For big features and major changes, please discuss them in our [Discord](https://discord.gg/qtqSZSyuEc) first: https://discord.gg/qtqSZSyuEc so we can figure out the best approach together and avoid conflicts.
+For large changes, open an issue on the [Onii Mediaworks fork](https://github.com/Onii-Mediaworks/agent-teams-ai/issues) first. Small fixes, bug reports, and improvements are welcome as pull requests to this fork.
 
-Small fixes, bug reports, and minor improvements are always welcome - just open a PR.
+## Contribution terms
 
-## Contributor License Agreement
+No CLA or copyright assignment is required for contributions to this fork. You keep copyright
+in your contribution and submit it under the license applicable to the code you are changing.
+For the AGPL-covered portions of this fork, that means the [repository's AGPL-3.0 license](../LICENSE),
+without a separate grant to relicense the contribution or offer it under additional terms.
+Separately licensed files and components retain their terms and notices.
 
-You keep copyright in what you write.
-
-By opening a pull request (or pushing commits to one) you agree to [CLA.md](CLA.md) v2. Do not open a PR if you do not agree.
-
-GitHub's Terms of Service already license that PR under AGPL-3.0. CLA v2 is the extra grant so the project owner can also sublicense your work (for example commercially or under Apache-2.0) while keeping the AGPL-3.0 grant from the submission date.
-
-If the work belongs to your employer, say so in the PR. Do not include someone else's commits unless they agree to the CLA. Bots such as Dependabot do not need to agree.
+Only submit code you have the right to contribute. Identify third-party code and its license in
+the pull request. These terms apply to submissions to this fork, not independently made
+submissions to upstream.
 
 ## Prerequisites
 - Node.js 26.12.1 Current (recommended for source builds) or Node.js 24.22.1 LTS

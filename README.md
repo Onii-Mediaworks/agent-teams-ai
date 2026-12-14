@@ -607,7 +607,7 @@ local packaging.
 
 See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for development guidelines. Please read our [Code of Conduct](.github/CODE_OF_CONDUCT.md).
 
-By opening a pull request you agree to the [Contributor License Agreement](.github/CLA.md) v2. You keep copyright.
+Contributions to the [Onii Mediaworks fork](https://github.com/Onii-Mediaworks/agent-teams-ai) are welcome. No contributor license agreement or copyright assignment is required. You keep copyright in your contribution.
 
 ## Partnerships
 
@@ -627,4 +627,14 @@ GitHub Dependabot helps surface dependencies with known vulnerabilities and avai
 
 [AGPL-3.0](LICENSE)
 
-Opening a pull request agrees to [CLA v2](.github/CLA.md). That does not replace AGPL-3.0 on the public repository. It lets the project owner sublicense that work under additional terms (for example a commercial license) while keeping the AGPL-3.0 grant from the submission date.
+This fork is based on [777genius/agent-teams-ai](https://github.com/777genius/agent-teams-ai).
+Upstream copyrights and notices are preserved. Separately licensed components keep their own terms.
+
+Contributions made to this fork under the AGPL are received under that same license, with no
+separate grant to dual-license or relicense them. Upstream and other downstream projects may
+incorporate those changes under the AGPL. They do not receive permission from this fork to
+distribute those changes under proprietary or other incompatible terms. That requires separate
+permission from the relevant copyright holders.
+
+This is the fork's contribution policy from its creation. It does not change the license on
+inherited code or amend agreements separately made with upstream or anyone else.
