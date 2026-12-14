@@ -581,6 +581,76 @@ describe('RuntimeLocalProviderSetupDialog', () => {
     ).not.toBeNull();
   });
 
+  it('opens hosted provider setup directly without changing model defaults', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const findButton = (label: string) =>
+      Array.from(host.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === label
+      );
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(RuntimeLocalProviderSetupDialog, {
+            open: true,
+            projectPath: null,
+            projects: [],
+            onOpenChange: vi.fn(),
+            onProjectPathChange: vi.fn(),
+            onConfigured: vi.fn(),
+          })
+        );
+      });
+      await vi.waitFor(() => expect(findButton('Add custom provider')?.disabled).toBe(false));
+      await act(async () => findButton('Add custom provider')?.click());
+
+      expect(host.textContent).toContain('Custom OpenAI-compatible server');
+      const address = host.querySelector<HTMLInputElement>('#runtime-local-provider-url')!;
+      const providerId = host.querySelector<HTMLInputElement>('#runtime-local-provider-id')!;
+      const apiKey = host.querySelector<HTMLInputElement>('#runtime-local-provider-api-key')!;
+      expect(address.value).toBe('');
+      expect(providerId.value).toBe('');
+      expect(apiKey.type).toBe('password');
+
+      const baseUrl = 'https://api.example.com/v1';
+      const modelId = 'example-model';
+      mocks.probeLocalProvider.mockResolvedValue({
+        probe: {
+          ...ollamaProbe,
+          preset: { ...ollamaProbe.preset, id: 'custom', scannable: false },
+          providerId: 'example',
+          baseUrl,
+          models: [{ id: modelId, displayName: modelId }],
+        },
+      });
+      await act(async () => {
+        setInputValue(address, baseUrl);
+        setInputValue(providerId, 'example');
+        setInputValue(apiKey, 'fixture-key');
+      });
+      await act(async () => findButton('Test connection')?.click());
+
+      expect(mocks.probeLocalProvider).toHaveBeenCalledWith(
+        expect.objectContaining({
+          presetId: 'custom',
+          providerId: 'example',
+          baseUrl,
+          apiKey: 'fixture-key',
+        })
+      );
+      for (const id of ['project-default', 'small-model']) {
+        expect(
+          host.querySelector(`#runtime-local-provider-${id}`)?.getAttribute('data-state')
+        ).toBe('unchecked');
+      }
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+    }
+  });
+
   it('requires the stored key to be re-entered before editing a protected endpoint', async () => {
     mocks.listLocalProviders.mockResolvedValue({
       schemaVersion: 1,
@@ -790,7 +860,7 @@ describe('RuntimeLocalProviderSetupDialog', () => {
     const smallModelAssignment = host.querySelector<HTMLElement>(
       '#runtime-local-provider-small-model'
     );
-    expect(smallModelAssignment?.getAttribute('data-state')).toBe('checked');
+    expect(smallModelAssignment?.getAttribute('data-state')).toBe('unchecked');
 
     await act(async () => {
       privateNetworkApproval?.click();
@@ -814,6 +884,10 @@ describe('RuntimeLocalProviderSetupDialog', () => {
       allowPrivateNetwork: true,
     });
 
+    // A custom endpoint must explicitly opt in to receiving background traffic.
+    await act(async () => smallModelAssignment?.click());
+    expect(smallModelAssignment?.getAttribute('data-state')).toBe('checked');
+
     const saveButton = Array.from(host.querySelectorAll('button')).find((button) =>
       button.textContent?.includes('Save & verify')
     );
@@ -831,7 +905,7 @@ describe('RuntimeLocalProviderSetupDialog', () => {
         providerId: 'team-gateway',
         apiKey: 'private-secret',
         defaultModelId: 'team-model',
-        setAsDefault: true,
+        setAsDefault: false,
         setAsSmallModel: true,
         allowPrivateNetwork: true,
       })

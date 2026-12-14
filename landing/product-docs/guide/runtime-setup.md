@@ -122,6 +122,12 @@ Example model strings:
 
 If OpenCode launches but a teammate never becomes deliverable, inspect lane evidence before assuming the model ignored the prompt. See [Troubleshooting](/guide/troubleshooting#opencode-registered-but-bootstrap-unconfirmed).
 
+## Custom hosted providers
+
+In the desktop app, open **Provider Settings → OpenCode → Local model or endpoint → Add custom provider**. Enter the provider’s HTTPS API base URL (usually ending in `/v1`), a unique provider ID, and its API key. Click **Test connection**, choose a model, and click **Add and test**.
+
+Leave both default-model options unchecked to make the model selectable without replacing the default model or the lightweight-task model. Then choose it for the intended team member under **OpenCode**.
+
 ## Local models
 
 Open **Provider Settings** to add Ollama, LM Studio, Atomic Chat, llama.cpp, or a custom OpenAI-compatible server. Start the local server first, then select its preset, discover a model, and use **Add and test** before assigning it to a teammate. Ollama defaults to `http://127.0.0.1:11434/v1` and LM Studio to `http://127.0.0.1:1234/v1`; change the URL if your server uses another address.

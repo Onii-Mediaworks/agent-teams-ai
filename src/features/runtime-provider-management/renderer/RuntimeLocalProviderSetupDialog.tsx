@@ -427,7 +427,9 @@ export const RuntimeLocalProviderSetupDialog = ({
     if (scanLoading) return 'Looking for local model servers on this computer...';
     if (apiKeyRequiredForEdit) return 'Re-enter the stored API key to verify and save changes.';
     if (!serverConnected) {
-      return `Start ${selectedPreset.displayName}, then test the connection.`;
+      return selectedPreset.id === 'custom'
+        ? 'Enter the provider ID, base URL, and API key if required, then test the connection.'
+        : `Start ${selectedPreset.displayName}, then test the connection.`;
     }
     if (!serverHasModels) {
       return `Load a model in ${selectedPreset.displayName}, then refresh the model list.`;
@@ -572,6 +574,10 @@ export const RuntimeLocalProviderSetupDialog = ({
     setBaseUrl(preset.defaultBaseUrl);
     setAllowPrivateNetwork(false);
     setApiKey('');
+    if (preset.id === 'custom') {
+      setSetAsDefault(false);
+      setSetAsSmallModel(false);
+    }
     const scanned = scanProbes.find((candidate) => candidate.preset.id === preset.id) ?? null;
     setProbe(scanned?.state === 'available' ? scanned : null);
     setSelectedModelId(scanned?.models[0]?.id ?? '');
@@ -870,15 +876,23 @@ export const RuntimeLocalProviderSetupDialog = ({
     showProviderView('loading');
   };
 
-  const beginAddProvider = (): void => {
+  const beginAddProvider = (kind: 'local' | 'custom' = 'local'): void => {
     const configuredProviderIds = new Set(configuredProviders.map((entry) => entry.providerId));
     const nextPreset =
-      RUNTIME_LOCAL_PROVIDER_PRESETS.find(
-        (candidate) => candidate.id !== 'custom' && !configuredProviderIds.has(candidate.providerId)
-      ) ?? RUNTIME_LOCAL_PROVIDER_PRESETS.find((candidate) => candidate.id === 'custom');
+      (kind === 'local'
+        ? RUNTIME_LOCAL_PROVIDER_PRESETS.find(
+            (candidate) =>
+              candidate.id !== 'custom' && !configuredProviderIds.has(candidate.providerId)
+          )
+        : undefined) ??
+      RUNTIME_LOCAL_PROVIDER_PRESETS.find((candidate) => candidate.id === 'custom');
     if (nextPreset) selectPreset(nextPreset.id);
     setEditingProviderId(null);
-    const assignDefaults = configuredProviders.length === 0;
+    if (kind === 'custom') {
+      setBaseUrl('');
+      setProviderId('');
+    }
+    const assignDefaults = nextPreset?.id !== 'custom' && configuredProviders.length === 0;
     setSetAsDefault(assignDefaults);
     setSetAsSmallModel(assignDefaults);
     showProviderView('editor');
@@ -957,7 +971,9 @@ export const RuntimeLocalProviderSetupDialog = ({
               {providerView === 'editor'
                 ? editingProviderId
                   ? `Edit ${selectedPreset.displayName}`
-                  : 'Add a local model or endpoint'
+                  : selectedPresetId === 'custom'
+                    ? 'Add custom provider'
+                    : 'Add a local model or endpoint'
                 : 'Local models and endpoints'}
             </DialogTitle>
             <DialogDescription className="max-w-2xl">
@@ -966,6 +982,19 @@ export const RuntimeLocalProviderSetupDialog = ({
                 : `See every configured local model or endpoint available ${configurationScope === 'global' ? 'to all projects' : 'to the selected project'}, then add or edit them in one place.`}
             </DialogDescription>
           </DialogHeader>
+
+          {providerView === 'editor' && !editingProviderId && selectedPresetId !== 'custom' ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              disabled={setupLocked}
+              onClick={() => beginAddProvider('custom')}
+            >
+              Add custom provider
+            </Button>
+          ) : null}
 
           {providerView !== 'editor' ? (
             <div
@@ -1042,16 +1071,27 @@ export const RuntimeLocalProviderSetupDialog = ({
                           )}
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="gap-1.5"
-                    disabled={!availabilityComplete || providerListLoading}
-                    onClick={beginAddProvider}
-                  >
-                    <Plus className="size-3.5" />
-                    Add model or endpoint
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!availabilityComplete || providerListLoading}
+                      onClick={() => beginAddProvider()}
+                    >
+                      Add model or endpoint
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="gap-1.5"
+                      disabled={!availabilityComplete || providerListLoading}
+                      onClick={() => beginAddProvider('custom')}
+                    >
+                      <Plus className="size-3.5" />
+                      Add custom provider
+                    </Button>
+                  </div>
                 </div>
 
                 {providerListError ? <InlineError message={providerListError} /> : null}
@@ -1138,7 +1178,7 @@ export const RuntimeLocalProviderSetupDialog = ({
                     type="button"
                     className="flex w-full items-center gap-3 border-t border-dashed border-white/10 py-5 text-left transition-colors hover:border-indigo-300/25"
                     disabled={!availabilityComplete}
-                    onClick={beginAddProvider}
+                    onClick={() => beginAddProvider()}
                   >
                     <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-400/[0.08] text-indigo-300">
                       <Plus className="size-4" />
@@ -1234,7 +1274,11 @@ export const RuntimeLocalProviderSetupDialog = ({
                           id="runtime-local-provider-url"
                           value={baseUrl}
                           disabled={setupLocked}
-                          placeholder="http://127.0.0.1:8080/v1"
+                          placeholder={
+                            selectedPresetId === 'custom'
+                              ? 'https://api.example.com/v1'
+                              : 'http://127.0.0.1:8080/v1'
+                          }
                           aria-describedby={
                             savedConfiguration ? undefined : 'runtime-local-provider-url-help'
                           }
@@ -1252,7 +1296,12 @@ export const RuntimeLocalProviderSetupDialog = ({
                           type="button"
                           variant="outline"
                           className="shrink-0"
-                          disabled={setupLocked || !baseUrl.trim() || apiKeyRequiredForEdit}
+                          disabled={
+                            setupLocked ||
+                            !baseUrl.trim() ||
+                            !providerId.trim() ||
+                            apiKeyRequiredForEdit
+                          }
                           onClick={() => void testConnection()}
                         >
                           {phase === 'probing' ? (
@@ -1268,8 +1317,9 @@ export const RuntimeLocalProviderSetupDialog = ({
                           id="runtime-local-provider-url-help"
                           className="text-[11px] text-[var(--color-text-muted)]"
                         >
-                          OpenAI-compatible /v1 address. Localhost, approved private-network
-                          addresses, and trusted remote HTTPS endpoints are supported.
+                          Localhost, approved private-network addresses, and trusted remote HTTPS
+                          endpoints are supported. Enter the API base URL, not the full chat
+                          completions URL.
                         </p>
                       ) : null}
                       {privateNetworkUrl && !savedConfiguration ? (
@@ -1615,7 +1665,7 @@ export const RuntimeLocalProviderSetupDialog = ({
                     type="button"
                     variant="outline"
                     className="gap-1.5"
-                    onClick={beginAddProvider}
+                    onClick={() => beginAddProvider()}
                   >
                     <Plus className="size-3.5" />
                     Add another
