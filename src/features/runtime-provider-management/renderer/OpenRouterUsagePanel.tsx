@@ -1,7 +1,7 @@
-import { useState } from 'react';
-
 import { api } from '@renderer/api';
 import { Button } from '@renderer/components/ui/button';
+
+import { useProviderUsageRefresh } from './hooks/useProviderUsageRefresh';
 
 import type { OpenRouterUsage } from '@features/runtime-provider-management/contracts';
 import type { JSX } from 'react';
@@ -13,7 +13,7 @@ function displaySpend(value: number | null): string {
 }
 
 function describeUnavailable(status: Exclude<OpenRouterUsage, { status: 'ok' }>['status']): string {
-  if (status === 'missing-key') return 'No OpenRouter API key saved through this desktop app.';
+  if (status === 'missing-key') return 'No OpenRouter API key available to the desktop app.';
   if (status === 'unauthorized')
     return 'OpenRouter rejected the saved API key. Reconnect it to retry.';
   if (status === 'rate-limited')
@@ -21,20 +21,11 @@ function describeUnavailable(status: Exclude<OpenRouterUsage, { status: 'ok' }>[
   return 'Could not load usage from OpenRouter.';
 }
 
-export const OpenRouterUsagePanel = (): JSX.Element => {
-  const [snapshot, setSnapshot] = useState<OpenRouterUsage | null>(null);
-  const [loading, setLoading] = useState(false);
-  const refresh = async (): Promise<void> => {
-    setLoading(true);
-    setSnapshot(null);
-    try {
-      setSnapshot(await api.runtimeProviderManagement.getOpenRouterUsage());
-    } catch {
-      setSnapshot({ status: 'unavailable' });
-    } finally {
-      setLoading(false);
-    }
-  };
+const checkOpenRouterUsage = (): Promise<OpenRouterUsage> =>
+  api.runtimeProviderManagement.getOpenRouterUsage().catch(() => ({ status: 'unavailable' }));
+
+export const OpenRouterUsagePanel = ({ revision }: { revision: number }): JSX.Element => {
+  const { snapshot, loading, refresh } = useProviderUsageRefresh(checkOpenRouterUsage, revision);
 
   return (
     <section aria-label="OpenRouter usage" className="mt-3 rounded-md border p-3 text-xs">
@@ -42,16 +33,10 @@ export const OpenRouterUsagePanel = (): JSX.Element => {
         <div>
           <h3 className="font-semibold text-[var(--color-text)]">OpenRouter usage</h3>
           <p className="text-[var(--color-text-muted)]">
-            Uses the API key saved in Agent Teams, not a project override.
+            Refreshes every minute while visible using the desktop API key, not a project override.
           </p>
         </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={loading}
-          onClick={() => void refresh()}
-        >
+        <Button type="button" size="sm" variant="outline" disabled={loading} onClick={refresh}>
           {loading ? 'Checking…' : 'Check usage'}
         </Button>
       </div>

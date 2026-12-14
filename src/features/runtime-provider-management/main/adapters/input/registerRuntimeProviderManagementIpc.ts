@@ -7,6 +7,7 @@ import {
   RUNTIME_LOCAL_PROVIDER_PROBE,
   RUNTIME_LOCAL_PROVIDER_SCAN,
   RUNTIME_LOCAL_PROVIDER_SCOPES,
+  RUNTIME_OPENCODE_GO_USAGE,
   RUNTIME_OPENROUTER_USAGE,
   RUNTIME_PROVIDER_COMPANION_ACTION,
   RUNTIME_PROVIDER_COMPANION_CONNECT,
@@ -172,6 +173,18 @@ export function registerRuntimeProviderManagementIpc(
   ipcMain: IpcMain,
   feature: RuntimeProviderManagementFeatureFacade
 ): void {
+  let pendingOpenCodeGoUsage: ReturnType<
+    RuntimeProviderManagementFeatureFacade['getOpenCodeGoUsage']
+  > | null = null;
+  ipcMain.handle(
+    RUNTIME_OPENCODE_GO_USAGE,
+    (): ReturnType<RuntimeProviderManagementFeatureFacade['getOpenCodeGoUsage']> => {
+      pendingOpenCodeGoUsage ??= feature.getOpenCodeGoUsage().finally(() => {
+        pendingOpenCodeGoUsage = null;
+      });
+      return pendingOpenCodeGoUsage;
+    }
+  );
   let pendingOpenRouterUsage: ReturnType<
     RuntimeProviderManagementFeatureFacade['getOpenRouterUsage']
   > | null = null;

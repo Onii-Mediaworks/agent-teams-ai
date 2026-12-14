@@ -30,3 +30,4 @@ export const RUNTIME_PROVIDER_COMPANION_CONNECT = 'runtimeProviderManagement:com
 export const RUNTIME_PROVIDER_COMPANION_ACTION = 'runtimeProviderManagement:companionAction';
 export const RUNTIME_PROVIDER_COMPANION_PROGRESS = 'runtimeProviderManagement:companionProgress';
 export const RUNTIME_OPENROUTER_USAGE = 'runtimeProviderManagement:openRouterUsage';
+export const RUNTIME_OPENCODE_GO_USAGE = 'runtimeProviderManagement:openCodeGoUsage';

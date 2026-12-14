@@ -1090,6 +1090,7 @@ const InstalledBanner = ({
           ) : null}
           <RuntimeProviderQuickConnect
             enabled={isActive}
+            usageVisible={showExpandedContent}
             cliStatusLoading={cliStatusLoading}
             providers={visibleProviders}
             openCodeRuntimeStatus={openCodeRuntimeStatus}

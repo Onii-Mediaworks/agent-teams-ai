@@ -128,9 +128,11 @@ Open **Provider Settings → OpenCode → Custom & local providers**, then choos
 
 For **Arli AI**, pick its preset in **Server app**. It fills in the hosted API address and leaves both default-model options off for a new connection.
 
-### OpenRouter usage
+### Provider usage
 
-In the OpenCode provider section, select **Check usage** under **OpenRouter usage**. The app reads monthly spend, the remaining key budget, and the daily free-request allowance from OpenRouter using the key saved in Agent Teams. It sends no prompts and doesn’t change billing or routing. It does not look up project-specific credentials, and fields OpenRouter omits are shown as **Not reported**.
+In the expanded OpenCode provider section, the OpenRouter and OpenCode Go meters refresh about once a minute while the view is active. Use **Check usage** for a manual refresh. Polling pauses when the view is hidden, and missing or rejected credentials stop automatic checks until the view or provider settings are refreshed.
+
+OpenRouter shows the key’s monthly spend, budget remaining, and daily free-request allowance. OpenCode Go shows the 5-hour, weekly, and billing-month allowances with reset times. The app uses the desktop’s API credentials, not project overrides or OAuth tokens, and it shows **Not reported** for missing fields. Checking usage sends no prompts and does not change billing or routing.
 
 ## Local models
 

@@ -34,6 +34,7 @@ import {
   RuntimeProviderQuickConnectView,
 } from './ui/RuntimeProviderQuickConnectView';
 import { XiaomiMiMoTokenPlanSetupDialog } from './ui/XiaomiMiMoTokenPlanSetupDialog';
+import { OpenCodeGoUsagePanel } from './OpenCodeGoUsagePanel';
 import { getOpenCodeInstallLabels } from './openCodeInstallLabels';
 import { OpenRouterUsagePanel } from './OpenRouterUsagePanel';
 import { OPEN_CODE_GATEWAYS, OPEN_CODE_PLANS, sortQuickConnectCards } from './quickProviderCards';
@@ -53,6 +54,7 @@ import type { JSX } from 'react';
 
 interface RuntimeProviderQuickConnectProps {
   enabled: boolean;
+  usageVisible?: boolean;
   cliStatusLoading: boolean;
   providers: readonly CliProviderStatus[];
   openCodeRuntimeStatus: OpenCodeRuntimeStatus | null;
@@ -83,6 +85,7 @@ function findDirectoryEntry(
 
 export const RuntimeProviderQuickConnect = ({
   enabled,
+  usageVisible = false,
   cliStatusLoading,
   providers,
   openCodeRuntimeStatus,
@@ -707,7 +710,12 @@ export const RuntimeProviderQuickConnect = ({
         onSetupLocalModel={() => setLocalProviderSetupOpen(true)}
         onBrowseProviders={() => onBrowseProviders()}
       />
-      {gate === 'ready' ? <OpenRouterUsagePanel /> : null}
+      {enabled && usageVisible && gate === 'ready' ? (
+        <>
+          <OpenRouterUsagePanel revision={refreshKey} />
+          <OpenCodeGoUsagePanel revision={refreshKey} />
+        </>
+      ) : null}
       <RuntimeLocalProviderSetupDialog
         open={localProviderSetupOpen}
         onOpenChange={setLocalProviderSetupOpen}

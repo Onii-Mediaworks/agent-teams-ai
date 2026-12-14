@@ -1540,6 +1540,7 @@ export class HttpAPIClient implements ElectronAPI {
     },
   };
   runtimeProviderManagement: RuntimeProviderManagementApi = {
+    getOpenCodeGoUsage: () => Promise.resolve({ status: 'unavailable' }),
     getOpenRouterUsage: () => Promise.resolve({ status: 'unavailable' }),
     listLocalProviders: async (input) => ({
       schemaVersion: 1,

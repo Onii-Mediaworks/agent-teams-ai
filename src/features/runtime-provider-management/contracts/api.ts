@@ -1,3 +1,4 @@
+import type { OpenCodeGoUsage } from './openCodeGoUsage';
 import type { OpenRouterUsage } from './openRouterUsage';
 import type {
   RuntimeLocalProviderConfigureInput,
@@ -39,6 +40,7 @@ import type {
 } from './types';
 
 export interface RuntimeProviderManagementApi {
+  getOpenCodeGoUsage(): Promise<OpenCodeGoUsage>;
   getOpenRouterUsage(): Promise<OpenRouterUsage>;
   listLocalProviders(
     input: RuntimeLocalProviderListInput

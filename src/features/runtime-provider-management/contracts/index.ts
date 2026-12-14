@@ -6,6 +6,7 @@ export {
   normalizeRuntimeErrorDetails,
   runtimeErrorDetailRows,
 } from './errorDiagnostics';
+export type { OpenCodeGoUsage, OpenCodeGoUsageWindow } from './openCodeGoUsage';
 export type { OpenRouterUsage } from './openRouterUsage';
 export type * from './types';
 export {

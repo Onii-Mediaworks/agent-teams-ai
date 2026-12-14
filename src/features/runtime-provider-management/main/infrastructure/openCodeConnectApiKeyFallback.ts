@@ -90,9 +90,7 @@ async function readOpenCodeAuthStore(authStorePath: string): Promise<Record<stri
   return { ...(parsed as Record<string, unknown>) };
 }
 
-/** Read the managed OpenRouter API credential without returning it across IPC. */
-export async function readManagedOpenCodeApiKey(): Promise<string> {
-  const record = (await readOpenCodeAuthStore(resolveOpenCodeGlobalAuthStorePath())).openrouter;
+function readApiKeyRecord(record: unknown): string {
   if (
     typeof record !== 'object' ||
     record === null ||
@@ -102,6 +100,23 @@ export async function readManagedOpenCodeApiKey(): Promise<string> {
     return '';
   }
   return 'key' in record && typeof record.key === 'string' ? record.key.trim() : '';
+}
+
+/** Read only a global OpenRouter API credential, never a project or OAuth token. */
+export async function readManagedOpenCodeApiKey(): Promise<string> {
+  const store = await readOpenCodeAuthStore(resolveOpenCodeGlobalAuthStorePath());
+  return readApiKeyRecord(store.openrouter) || process.env.OPENROUTER_API_KEY?.trim() || '';
+}
+
+/** A subscriber's Console API key can authorize Go; OAuth session tokens cannot. */
+export async function readManagedOpenCodeGoApiKey(): Promise<string> {
+  const store = await readOpenCodeAuthStore(resolveOpenCodeGlobalAuthStorePath());
+  return (
+    readApiKeyRecord(store['opencode-go']) ||
+    readApiKeyRecord(store.opencode) ||
+    process.env.OPENCODE_API_KEY?.trim() ||
+    ''
+  );
 }
 
 class OpenCodeAuthStoreConflictError extends Error {}
