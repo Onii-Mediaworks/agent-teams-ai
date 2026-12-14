@@ -22,7 +22,6 @@ import {
   normalizeOrigin,
 } from '@features/web-remote/main/infrastructure/apiOriginsStore';
 import { ApiTokenStore } from '@features/web-remote/main/infrastructure/apiTokenStore';
-import Fastify from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const dirs: string[] = [];
@@ -195,7 +194,7 @@ describe('token scopes', () => {
   it('can include admin but never approve', () => {
     expect(tokenPermissions(['admin:config']).has('admin')).toBe(true);
     for (const scope of API_SCOPES) expect(tokenPermissions([scope]).has('approve')).toBe(false);
-    expect([...tokenPermissions(['read', 'teams:operate'])].sort()).toEqual(['operate', 'view']);
+    expect(tokenPermissions(['read', 'teams:operate'])).toEqual(new Set(['operate', 'view']));
   });
   it('needs at least one real scope', () => {
     expect(() => validateNewToken({ name: 'x', scopes: [], expiresInDays: null })).toThrow();
@@ -246,6 +245,7 @@ describe('api origins', () => {
       'panel.example.com',
       'https://a.example.com/path',
       'ftp://a.example.com',
+      // eslint-disable-next-line sonarjs/code-eval -- rejected URL fixture, never executed
       'javascript:alert(1)',
       5,
     ]) {
@@ -427,7 +427,9 @@ describe('server with tokens', () => {
       log: () => undefined,
       controlPort: () => port,
       apiTokens: tokens,
-      apiOrigins: { allows: async (origin: string) => origin === 'https://panel.example.com' },
+      apiOrigins: {
+        allows: (origin: string) => Promise.resolve(origin === 'https://panel.example.com'),
+      },
     });
     const call = (method: 'GET' | 'POST', url: string, token?: string) =>
       server.app.inject({
@@ -480,7 +482,7 @@ describe('server with tokens', () => {
     expect((await cross('GET', viewer)).headers['access-control-allow-origin']).toBe(
       'https://panel.example.com'
     );
-    expect((await cross('GET', undefined)).statusCode).toBe(403);
+    expect((await cross('GET')).statusCode).toBe(403);
     expect((await cross('GET', viewer, 'https://evil.example.com')).statusCode).toBe(403);
     const preflight = await cross('OPTIONS');
     expect(preflight.statusCode).toBe(204);

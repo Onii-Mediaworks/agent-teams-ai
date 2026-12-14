@@ -9,8 +9,8 @@ import { issueProxyTicket } from '@features/team-sandbox/main';
 
 import { apiAccessFor, apiScopeFor } from '../../core/domain/apiPermissions';
 
-import type { ActivationGate } from './activation';
 import type { Principal } from '../../core/domain/roles';
+import type { ActivationGate } from './activation';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 export interface ApiProxyDeps {

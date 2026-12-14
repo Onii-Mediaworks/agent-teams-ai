@@ -22,7 +22,7 @@ vi.mock('node:http', async (importOriginal) => ({
 it('passes an authorized write through the desktop guard without browser credentials', async () => {
   const local = Fastify();
   registerTeamApiGuard(local, {});
-  local.post('/api/config/update', async (req) => ({ saved: req.body }));
+  local.post('/api/config/update', (req) => ({ saved: req.body }));
   const proxy = Fastify();
   registerApiProxy(proxy, {
     principalOf: () => OWNER('operator'),
@@ -111,7 +111,7 @@ it('quotes the saved mixed roster before issuing a launch ticket and consumes th
   const local = Fastify();
   const proxy = Fastify();
   registerTeamApiGuard(local, {});
-  local.post('/api/teams/alpha/launch', async () => ({ started: true }));
+  local.post('/api/teams/alpha/launch', () => ({ started: true }));
   registerApiProxy(proxy, {
     activation: createActivationGate(registry),
     principalOf: () => OWNER('operator'),

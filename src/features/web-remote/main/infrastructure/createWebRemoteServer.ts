@@ -14,12 +14,11 @@ import {
   type WebRemoteCall,
   type WebRemoteReply,
 } from '../../contracts';
-import type { ApiTokenRecord } from '../../core/domain/apiTokens';
-import { permitsToken } from '../../core/domain/tokenPolicy';
 import { permissionFor, scopeForChannel } from '../../core/domain/channelPermissions';
 import { isRemoteChannelAllowed } from '../../core/domain/channelPolicy';
+import { permitsToken } from '../../core/domain/tokenPolicy';
 
-import { createActivationGate, keyType, type ActivationGate } from './activation';
+import { type ActivationGate, createActivationGate, keyType } from './activation';
 import { registerApiProxy } from './apiProxy';
 import { type ControlWriter, registerControlCalls } from './controlHttp';
 import { createRemoteSender, type IpcRegistry } from './ipcRegistry';
@@ -29,6 +28,7 @@ import { type LoginResult, readCookie, SESSION_COOKIE } from './sessionAuth';
 import { SignIn } from './signIn';
 import { LOOPBACK_HOSTS, type WebRemoteConfig } from './webRemoteConfig';
 
+import type { ApiTokenRecord } from '../../core/domain/apiTokens';
 import type { Principal } from '../../core/domain/roles';
 import type { ServerResponse } from 'node:http';
 

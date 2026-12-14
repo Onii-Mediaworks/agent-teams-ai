@@ -55,7 +55,7 @@ describe('controller through authenticated HTTP to desktop handlers', () => {
     }).runner;
   }
   let durable = true;
-  const checkStorage = vi.fn(async () => durable);
+  const checkStorage = vi.fn(() => Promise.resolve(durable));
   let dir: string;
   let server: Awaited<ReturnType<typeof createWebRemoteServer>>;
   let tokens: ApiTokenStore;

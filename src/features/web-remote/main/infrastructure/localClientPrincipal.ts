@@ -1,12 +1,13 @@
 import { API_SCOPES, permissionsForScopes } from '../../core/domain/apiPermissions';
-import type { Principal } from '../../core/domain/roles';
 
 import { readCookie, SESSION_COOKIE } from './sessionAuth';
 import { LOOPBACK_HOSTS } from './webRemoteConfig';
 
 import type { WebUiSettings } from '../../core/domain/authSettings';
+import type { Principal } from '../../core/domain/roles';
 import type { FastifyRequest } from 'fastify';
 
+// eslint-disable-next-line sonarjs/no-hardcoded-ip -- exact loopback addresses, including IPv4-mapped IPv6
 const LOCAL_PEERS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 // Use the TCP peer, never an address supplied by the caller. A local relay

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-import { isDefaultProviderModelSelection } from '@shared/utils/providerModelSelection';
 import { inferProviderBillingMode } from '@shared/utils/providerBillingMode';
+import { isDefaultProviderModelSelection } from '@shared/utils/providerModelSelection';
 
 import { createRemoteSender, type IpcRegistry } from './ipcRegistry';
 

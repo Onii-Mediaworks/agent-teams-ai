@@ -12,8 +12,8 @@ import { permissionFor, scopeForChannel } from '../../core/domain/channelPermiss
 import { controlCalls, identifier, InvalidCall, object, RefusedCall, unwrap } from './controlCalls';
 import { createRemoteSender, type IpcRegistry } from './ipcRegistry';
 
-import type { ActivationGate } from './activation';
 import type { Principal } from '../../core/domain/roles';
+import type { ActivationGate } from './activation';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 export interface ControlWriter {

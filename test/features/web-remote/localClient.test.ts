@@ -181,9 +181,9 @@ it('requires explicit tokenless mode on a loopback controller and never falls ba
   const { createWebControls } = createRequire(import.meta.url)(
     '../../../agent-teams-controller/src/webControls.js'
   );
-  const send = vi.fn(async (_url: URL, _init: RequestInit) =>
-    Response.json({ name: 'local client' })
-  );
+  const send = vi
+    .fn<(url: URL, init: RequestInit) => Promise<Response>>()
+    .mockResolvedValue(Response.json({ name: 'local client' }));
   const options = { baseUrl: 'http://127.0.0.1:3470', fetch: send };
   expect(() => createWebControls(options)).toThrow('API token required');
   const local = { ...options, localWithoutSignIn: true };

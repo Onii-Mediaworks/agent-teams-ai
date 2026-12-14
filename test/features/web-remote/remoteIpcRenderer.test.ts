@@ -7,7 +7,7 @@ import {
 
 function setup(reply: unknown, confirmActivation?: (message: string) => boolean) {
   const stream: EventStream = { readyState: 0, onopen: null, onerror: null, onmessage: null };
-  const fetch = vi.fn(async () => new Response(JSON.stringify(reply)));
+  const fetch = vi.fn(() => Promise.resolve(new Response(JSON.stringify(reply))));
   const reload = vi.fn();
   const ipc = createRemoteIpcRenderer({
     clientId: 'client-1',
