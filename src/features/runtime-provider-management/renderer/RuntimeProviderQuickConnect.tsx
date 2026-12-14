@@ -34,16 +34,14 @@ import {
   RuntimeProviderQuickConnectView,
 } from './ui/RuntimeProviderQuickConnectView';
 import { XiaomiMiMoTokenPlanSetupDialog } from './ui/XiaomiMiMoTokenPlanSetupDialog';
+import { findDirectoryEntry } from './findRuntimeProviderDirectoryEntry';
 import { OpenCodeGoUsagePanel } from './OpenCodeGoUsagePanel';
 import { getOpenCodeInstallLabels } from './openCodeInstallLabels';
 import { OpenRouterUsagePanel } from './OpenRouterUsagePanel';
 import { OPEN_CODE_GATEWAYS, OPEN_CODE_PLANS, sortQuickConnectCards } from './quickProviderCards';
 import { RuntimeLocalProviderSetupDialog } from './RuntimeLocalProviderSetupDialog';
 
-import type {
-  RuntimeProviderCompanionActionDto,
-  RuntimeProviderDirectoryEntryDto,
-} from '../contracts';
+import type { RuntimeProviderCompanionActionDto } from '../contracts';
 import type { RuntimeProviderOnboardingPlanId } from '../core/domain';
 import type {
   CliProviderStatus,
@@ -72,16 +70,6 @@ interface RuntimeProviderQuickConnectProps {
 }
 
 type CompanionPlanId = 'kiro' | 'cursor';
-
-function findDirectoryEntry(
-  entries: readonly RuntimeProviderDirectoryEntryDto[],
-  providerId: string
-): RuntimeProviderDirectoryEntryDto | null {
-  const normalizedProviderId = providerId.trim().toLowerCase();
-  return (
-    entries.find((entry) => entry.providerId.trim().toLowerCase() === normalizedProviderId) ?? null
-  );
-}
 
 export const RuntimeProviderQuickConnect = ({
   enabled,

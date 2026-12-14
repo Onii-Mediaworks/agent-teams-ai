@@ -1,12 +1,15 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useProviderUsageRefresh } from './useProviderUsageRefresh';
 
 import type { ReactNode } from 'react';
 
-type Sample = { status: 'ok' | 'missing-key' | 'rate-limited' };
+interface Sample {
+  status: 'ok' | 'missing-key' | 'rate-limited';
+}
 const flush = async (): Promise<void> => {
   await Promise.resolve();
 };
