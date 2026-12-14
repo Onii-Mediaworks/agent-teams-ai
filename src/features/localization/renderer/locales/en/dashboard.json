@@ -107,7 +107,7 @@
       "v1CheckedUsingV2": "Confirmed for OpenCode V1 (you are using V2)",
       "alsoConnectOpenCode": "Also connect through OpenCode",
       "browseAll": "Browse all providers",
-      "setupModelEndpoint": "Local model or endpoint",
+      "setupModelEndpoint": "Custom & local providers",
       "checkingOpenCode": "Checking OpenCode",
       "checkingPlan": "Checking plan status",
       "checkAndConnect": "Check & connect",

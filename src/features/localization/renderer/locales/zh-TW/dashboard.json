@@ -107,7 +107,7 @@
       "v1CheckedUsingV2": "已在 OpenCode V1 確認（您正在使用 V2）",
       "alsoConnectOpenCode": "也透過 OpenCode 連線",
       "browseAll": "瀏覽所有供應商",
-      "setupModelEndpoint": "本機模型或端點",
+      "setupModelEndpoint": "自訂與本機供應商",
       "checkingOpenCode": "正在檢查 OpenCode",
       "checkingPlan": "正在檢查方案狀態",
       "checkAndConnect": "檢查並連線",

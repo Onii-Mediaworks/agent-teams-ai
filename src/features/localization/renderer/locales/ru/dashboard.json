@@ -107,7 +107,7 @@
       "v1CheckedUsingV2": "Подтверждено для OpenCode V1 (у вас V2)",
       "alsoConnectOpenCode": "Также подключить через OpenCode",
       "browseAll": "Все провайдеры",
-      "setupModelEndpoint": "Локальная модель или эндпоинт",
+      "setupModelEndpoint": "Пользовательские и локальные провайдеры",
       "checkingOpenCode": "Проверяем OpenCode",
       "checkingPlan": "Проверяем статус плана",
       "checkAndConnect": "Проверить и подключить",

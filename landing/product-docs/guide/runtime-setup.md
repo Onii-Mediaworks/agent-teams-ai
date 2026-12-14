@@ -124,9 +124,7 @@ If OpenCode launches but a teammate never becomes deliverable, inspect lane evid
 
 ## Custom hosted providers
 
-In the desktop app, open **Provider Settings → OpenCode → Local model or endpoint → Add custom provider**. Enter the provider’s HTTPS API base URL (usually ending in `/v1`), a unique provider ID, and its API key. Click **Test connection**, choose a model, and click **Add and test**.
-
-Leave both default-model options unchecked to make the model selectable without replacing the default model or the lightweight-task model. Then choose it for the intended team member under **OpenCode**.
+Open **Provider Settings → OpenCode → Custom & local providers**, then choose **Custom OpenAI-compatible server** in **Server app**. Enter your provider ID, HTTPS API base URL, and API key, then click **Test connection**. Select a model and use **Save & verify**. To add it for one team member without changing OpenCode's defaults, leave both default-model options unchecked and select the model when editing that team member.
 
 ## Local models
 

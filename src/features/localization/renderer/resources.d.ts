@@ -1233,7 +1233,7 @@ export default interface Resources {
         "requiresV1": "Requires OpenCode V1",
         "retryInstall": "Retry installation",
         "retryOpenCode": "Repair OpenCode",
-        "setupModelEndpoint": "Local model or endpoint",
+        "setupModelEndpoint": "Custom & local providers",
         "signIn": "Sign in",
         "signInRequired": "Sign in required",
         "statusUnavailable": "Status unavailable",
