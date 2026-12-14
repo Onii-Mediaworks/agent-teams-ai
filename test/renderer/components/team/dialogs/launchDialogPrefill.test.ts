@@ -8,6 +8,50 @@ function createStoredModelGetter(models: Partial<Record<TeamProviderId, string>>
 }
 
 describe('resolveLaunchDialogPrefill', () => {
+  it('uses saved lead defaults for relaunch instead of the running lead and prior overrides', () => {
+    const prefill = resolveLaunchDialogPrefill({
+      members: [
+        {
+          name: 'team-lead',
+          agentType: 'team-lead',
+          providerId: 'anthropic',
+          model: 'claude-sonnet-4-6',
+          effort: 'medium',
+        },
+      ] as ResolvedTeamMember[],
+      savedRequest: {
+        teamName: 'builders',
+        members: [],
+        cwd: '/workspace',
+        providerId: 'codex',
+        providerBackendId: 'codex-native',
+        model: 'gpt-5.4',
+        effort: 'high',
+        fastMode: 'off',
+      },
+      previousLaunchParams: {
+        providerId: 'anthropic',
+        providerBackendId: 'cli-sdk',
+        model: 'claude-sonnet-4-6',
+        effort: 'low',
+        fastMode: 'on',
+      },
+      multimodelEnabled: true,
+      storedProviderId: 'anthropic',
+      storedEffort: 'medium',
+      storedFastMode: 'on',
+      storedLimitContext: false,
+      getStoredModel: createStoredModelGetter({}),
+      preferSavedLeadDefaults: true,
+    });
+    expect(prefill).toMatchObject({
+      providerId: 'codex',
+      providerBackendId: 'codex-native',
+      model: 'gpt-5.4',
+      effort: 'high',
+      fastMode: 'off',
+    });
+  });
   it.each([
     { saved: undefined, previous: undefined, stored: 'off' as const, expected: 'off' },
     { saved: 'on' as const, previous: 'off' as const, stored: 'off' as const, expected: 'on' },

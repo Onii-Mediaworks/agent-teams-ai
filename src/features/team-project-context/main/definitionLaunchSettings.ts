@@ -49,6 +49,7 @@ export const TEAM_META_FIELD_OWNER = {
   reviewFlowSettings: 'board-definition',
   projectContextMode: 'lifecycle',
   runtimeSelectionVersion: 'lifecycle',
+  savedLeadDefaults: 'lifecycle',
   deletedAt: 'lifecycle',
   createdAt: 'lifecycle',
 } as const satisfies Record<
@@ -106,7 +107,11 @@ export interface DefinitionLaunchSettingsStore {
   /** The saved settings of the team, every key present (undefined when unset). */
   read(teamName: string): Promise<DefinitionLaunchSettings>;
   /** Applies exactly these keys; a key set to undefined clears the saved value. */
-  save(teamName: string, settings: DefinitionLaunchSettings & ProjectLaunchSettings): Promise<void>;
+  save(
+    teamName: string,
+    settings: DefinitionLaunchSettings & ProjectLaunchSettings,
+    options?: { defaultsOnly?: true }
+  ): Promise<void>;
 }
 
 /** The IPC layer reads a missing, null or empty provider as "not stated". */

@@ -15,6 +15,7 @@ interface Props {
   logicalTeamName: string;
   resolvedMemberColorMap?: ReadonlyMap<string, string>;
   projectPath?: string | null;
+  isVisibleRuntimeAlive?: boolean;
   onClose: () => void;
   onChangeLeadRuntime: () => void;
   onSaved: () => Promise<void> | void;
@@ -28,6 +29,7 @@ export const TeamDefinitionEditDialog = ({
   logicalTeamName,
   resolvedMemberColorMap,
   projectPath,
+  isVisibleRuntimeAlive,
   onClose,
   onChangeLeadRuntime,
   onSaved,
@@ -79,7 +81,7 @@ export const TeamDefinitionEditDialog = ({
       currentMembers={input.currentMembers}
       leadMember={input.leadMember}
       resolvedMemberColorMap={resolvedMemberColorMap}
-      isTeamAlive={isTeamAlive}
+      isTeamAlive={isVisibleRuntimeAlive ?? isTeamAlive}
       isTeamProvisioning={false}
       projectPath={projectPath}
       onClose={onClose}

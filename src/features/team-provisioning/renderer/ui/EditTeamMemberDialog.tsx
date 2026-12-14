@@ -55,6 +55,7 @@ export interface EditTeamMemberDialogProps {
   projectPath?: string | null;
   targetAvailable?: boolean;
   isLead?: boolean;
+  savedDefaults?: { onRelaunch: () => void };
   onClose: () => void;
   onRefresh: (settings?: {
     model: string | null;
@@ -98,6 +99,7 @@ export const EditTeamMemberDialog = ({
   projectPath,
   targetAvailable = true,
   isLead = false,
+  savedDefaults,
   onClose,
   onRefresh,
   onRelaunchRequired,
@@ -172,7 +174,7 @@ export const EditTeamMemberDialog = ({
     onClose();
   };
 
-  const handleSave = async (): Promise<void> => {
+  const handleSave = async (relaunch = false): Promise<void> => {
     setProjectContextRefused(false);
     if (!targetAvailable) return;
     if (incomingFingerprint !== fingerprint) {
@@ -180,7 +182,7 @@ export const EditTeamMemberDialog = ({
       return;
     }
     setError(null);
-    if (impact === 'relaunch') {
+    if (!savedDefaults && impact === 'relaunch') {
       if (!teamSettingsFingerprint) {
         setError(t('editTeam.errors.settingsChanged'));
         return;
@@ -203,7 +205,21 @@ export const EditTeamMemberDialog = ({
         memberName: baseline.name,
         expectedFingerprint: fingerprint,
         ...(isLead
-          ? { targetKind: 'lead', leadRuntime: { model: settings.model, effort: settings.effort } }
+          ? {
+              targetKind: 'lead',
+              ...(savedDefaults ? { defaultsOnly: true as const } : {}),
+              leadRuntime: {
+                model: settings.model,
+                effort: settings.effort,
+                ...(savedDefaults
+                  ? {
+                      providerId: settings.providerId,
+                      providerBackendId: settings.providerBackendId,
+                      fastMode: settings.fastMode,
+                    }
+                  : {}),
+              },
+            }
           : { targetKind: 'member', settings }),
       });
     } catch {
@@ -228,7 +244,7 @@ export const EditTeamMemberDialog = ({
         ? { model: settings.model, effort: settings.effort }
         : undefined;
     try {
-      await onRefresh(committedLeadRuntime);
+      await onRefresh(savedDefaults ? undefined : committedLeadRuntime);
     } catch (refreshError) {
       const message = refreshError instanceof Error ? refreshError.message : String(refreshError);
       const persistenceCompleted =
@@ -292,14 +308,19 @@ export const EditTeamMemberDialog = ({
       setError(t('editTeam.errors.saveFailed'));
       return;
     }
+    if (savedDefaults && result.effect !== 'persisted_only' && result.effect !== 'no_changes') {
+      setError(t('editTeam.errors.saveFailed'));
+      return;
+    }
     resetIdentity();
-    close();
+    if (relaunch && savedDefaults) savedDefaults.onRelaunch();
+    else close();
   };
 
   const restartLabel = `${t('editTeam.actions.save')} + ${t('members.detail.restart')}`;
   const laneRestartLabel = `${restartLabel} (${t('liveRuntimeStatus.lane', { lane: baseline.laneId ?? 'OpenCode' })})`;
   const saveLabel =
-    impact === 'offline'
+    savedDefaults || impact === 'offline'
       ? t('editTeam.actions.save')
       : impact === 'opencode_restart'
         ? laneRestartLabel
@@ -316,7 +337,11 @@ export const EditTeamMemberDialog = ({
       >
         <DialogHeader>
           <DialogTitle>{`${t('toolApproval.settings')}: ${baseline.name}`}</DialogTitle>
-          <DialogDescription>{baseline.role?.trim() || t('memberDraft.noRole')}</DialogDescription>
+          <DialogDescription>
+            {savedDefaults
+              ? t('editTeam.teamLead.savedDefaultsTitle')
+              : baseline.role?.trim() || t('memberDraft.noRole')}
+          </DialogDescription>
         </DialogHeader>
         {displayedRuntimeDiffers && displayedRuntime ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-sky-600/25 bg-sky-500/10 px-3 py-2 text-xs text-sky-800 dark:border-sky-400/25 dark:text-sky-100">
@@ -351,6 +376,7 @@ export const EditTeamMemberDialog = ({
           lockExistingMemberIdentity
           identityLockReason={t('editTeam.notices.liveRenameBlocked')}
           leadRuntimeSettingsOnly={isLead}
+          allowLeadProviderChange={Boolean(savedDefaults)}
           draftKeyPrefix={`editMember:${teamName}:${member.name}`}
           projectPath={projectPath}
           defaultProviderId={leadProviderId}
@@ -358,14 +384,19 @@ export const EditTeamMemberDialog = ({
           inheritedModel={leadModel}
           inheritedEffort={leadEffort}
         />
-        {impact !== 'offline' ? (
+        {savedDefaults && isTeamAlive ? (
+          <p className="text-xs text-amber-300">
+            {t('editTeam.teamLead.savedDefaultsAfterRelaunch')}
+          </p>
+        ) : null}
+        {!savedDefaults && impact !== 'offline' ? (
           <p className="text-xs text-amber-300">
             {impact === 'relaunch'
               ? t('editTeam.notices.unsupportedMixedPrimaryMutation', { names: baseline.name })
               : restartWarning}
           </p>
         ) : null}
-        {isTeamAlive && member.currentTaskId ? (
+        {!savedDefaults && isTeamAlive && member.currentTaskId ? (
           <p className="text-xs text-amber-300">
             {`${t('detail.actions.task')}: ${member.currentTaskId}. ${restartWarning}`}
           </p>
@@ -389,12 +420,23 @@ export const EditTeamMemberDialog = ({
               !targetAvailable ||
               !hasChanges ||
               hasInvalidRole ||
-              (impact === 'relaunch' && !teamSettingsFingerprint)
+              (!savedDefaults && impact === 'relaunch' && !teamSettingsFingerprint)
             }
             onClick={() => void handleSave()}
           >
             {saveLabel}
           </Button>
+          {savedDefaults && isTeamAlive ? (
+            <Button
+              variant="outline"
+              disabled={saving || isTeamProvisioning || !targetAvailable}
+              onClick={() => (hasChanges ? void handleSave(true) : savedDefaults.onRelaunch())}
+            >
+              {t(
+                hasChanges ? 'editTeam.teamLead.saveAndRelaunch' : 'editTeam.teamLead.relaunchNow'
+              )}
+            </Button>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

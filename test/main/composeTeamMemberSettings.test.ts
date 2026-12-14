@@ -76,13 +76,18 @@ const NO_SETTINGS = {
 } as const;
 
 function world(
-  options: { contexts?: Context[]; unreadable?: string[]; missingTeams?: string[] } = {}
+  options: {
+    contexts?: Context[];
+    unreadable?: string[];
+    missingTeams?: string[];
+    readyRunning?: string;
+  } = {}
 ) {
   const contexts: Context[] = options.contexts ?? [
     { executionTeamName: 'ptc-a', state: 'ready' },
     { executionTeamName: 'ptc-b', state: 'ready' },
   ];
-  const running = new Set<string>();
+  const running = new Set<string>(options.readyRunning ? [options.readyRunning] : []);
   const roster = (role: string): Member[] => [{ name: 'alice', role }, { name: 'bob' }];
   const team = (teamName: string): Partial<TeamCreateRequest> => ({
     teamName,
@@ -108,8 +113,11 @@ function world(
         ({
           teamName: name,
           isAlive: running.has(name),
-          runId: null,
-          progress: null,
+          runId: options.readyRunning === name ? 'run-1' : null,
+          progress:
+            options.readyRunning === name
+              ? { teamName: name, runId: 'run-1', state: 'ready' }
+              : null,
         }) as TeamRuntimeState
     ),
   };
@@ -223,7 +231,11 @@ function world(
     },
     () => editor,
     undefined,
-    () => ({ hasPending: async () => false, begin: async () => undefined, clear: async () => undefined })
+    () => ({
+      hasPending: async () => false,
+      begin: async () => undefined,
+      clear: async () => undefined,
+    })
   );
   return {
     routed,
@@ -365,6 +377,39 @@ describe('member settings of a per-project team', () => {
     expect(w.runConfigurationOperation).not.toHaveBeenCalled();
     expect(w.projected).toEqual([]);
     expect(w.launchSaves).toEqual([]);
+  });
+});
+
+describe('saved lead defaults while a team is running', () => {
+  it.each(['legacy', 'builders'])('writes only the saved definition of %s', async (teamName) => {
+    const w = world({ readyRunning: teamName === 'legacy' ? 'legacy' : 'ptc-a' });
+    const target = await w.routed.getMemberSettingsTarget({
+      teamName,
+      memberName: 'team-lead',
+      defaultsOnly: true,
+    });
+    if (!target) throw new Error('no saved lead');
+    await expect(
+      w.routed.updateMemberSettings({
+        commandId: 'save-defaults',
+        idempotencyKey: 'save-defaults',
+        teamName,
+        memberName: 'team-lead',
+        expectedFingerprint: shownFingerprint(target),
+        targetKind: 'lead',
+        defaultsOnly: true,
+        leadRuntime: { providerId: 'codex', model: 'model-two', effort: 'high' },
+      })
+    ).resolves.toMatchObject({ outcome: 'completed', effect: 'persisted_only' });
+    expect(w.saved.get(teamName)).toMatchObject({
+      providerId: 'codex',
+      model: 'model-two',
+      effort: 'high',
+    });
+    expect(w.saved.get('ptc-a')).toMatchObject({ providerId: 'anthropic', model: 'model-one' });
+    expect(w.runConfigurationOperation).toHaveBeenCalledWith(teamName, expect.any(Function));
+    expect(w.teamFeature.updateMemberSettings).not.toHaveBeenCalled();
+    expect(w.projected).toEqual([]);
   });
 });
 

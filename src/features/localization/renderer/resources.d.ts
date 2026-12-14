@@ -4756,7 +4756,11 @@ export default interface Resources {
       },
       "teamLead": {
         "changeRuntime": "Change lead runtime",
-        "changeRuntimeDescription": "Open Relaunch Team to change the lead provider, model, or effort.",
+        "changeRuntimeDescription": "Edit the saved lead provider, model, and effort for future launches.",
+        "savedDefaultsTitle": "Saved lead defaults",
+        "savedDefaultsAfterRelaunch": "Takes effect after relaunch. Saving does not change the running lead.",
+        "saveAndRelaunch": "Save and relaunch…",
+        "relaunchNow": "Relaunch now…",
         "modelLockReason": "Team lead runtime is managed from Relaunch Team.",
         "readOnlyHint": "Team lead name and role stay read-only here. Open the runtime panel on the lead row to change provider, model, or effort.",
         "role": "Team Lead"

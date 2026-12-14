@@ -90,6 +90,36 @@ async function currentFingerprint(
 }
 
 describe('DefinitionLeadMemberSettingsRepositoryAdapter', () => {
+  it('stores a new provider only in launch metadata for a defaults-only lead edit', async () => {
+    const d = definition();
+    const target = await d.adapter.findTarget('builders', 'team-lead');
+    if (!target) throw new Error('no lead');
+    const result = await d.adapter.applyTarget({
+      teamName: 'builders',
+      memberName: 'team-lead',
+      expectedFingerprint: createMemberSettingsFingerprint(target),
+      defaultsOnly: true,
+      settings: {
+        ...target.settings,
+        providerId: 'opencode',
+        providerBackendId: 'opencode-cli',
+        fastMode: 'off',
+        model: 'provider/model',
+        effort: 'high',
+      },
+    });
+    expect(result.outcome).toBe('applied');
+    expect(d.saves).toEqual([
+      {
+        providerId: 'opencode',
+        providerBackendId: 'opencode-cli',
+        fastMode: 'off',
+        model: 'provider/model',
+        effort: 'high',
+      },
+    ]);
+  });
+
   it('rolls a write back when it cannot be read back, like the team repository', async () => {
     const d = definition();
     const expectedFingerprint = await currentFingerprint(d.adapter);

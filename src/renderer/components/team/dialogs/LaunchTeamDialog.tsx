@@ -1033,6 +1033,7 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
         storedFastMode: getStoredTeamFastMode(),
         storedLimitContext: localStorage.getItem('team:lastLimitContext') === 'true',
         getStoredModel: getStoredTeamModel,
+        preferSavedLeadDefaults: true,
       });
       setRuntimeSelectionVersion(savedRequest?.runtimeSelectionVersion);
       setRuntimeSelectionUnresolved(launchPrefill.runtimeSelectionUnresolved === true);
@@ -1116,7 +1117,7 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
       ) ??
       migrateProviderBackendId(
         selectedProviderId,
-        previousLaunchParams?.providerBackendId ?? savedLaunchProviderBackendId
+        savedLaunchProviderBackendId ?? previousLaunchParams?.providerBackendId
       ) ??
       undefined,
     [
@@ -1192,7 +1193,7 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
                 resolveUiOwnedProviderBackendId('codex', runtimeProviderStatusById.get('codex')) ??
                 migrateProviderBackendId(
                   'codex',
-                  previousLaunchParams?.providerBackendId ?? savedLaunchProviderBackendId
+                  savedLaunchProviderBackendId ?? previousLaunchParams?.providerBackendId
                 ) ??
                 undefined,
             },
@@ -1285,7 +1286,7 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
                       ) ??
                       migrateProviderBackendId(
                         'codex',
-                        previousLaunchParams?.providerBackendId ?? savedLaunchProviderBackendId
+                        savedLaunchProviderBackendId ?? previousLaunchParams?.providerBackendId
                       ) ??
                       undefined,
                   },
@@ -2637,7 +2638,7 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
                           ) ??
                           migrateProviderBackendId(
                             'codex',
-                            previousLaunchParams?.providerBackendId ?? savedLaunchProviderBackendId
+                            savedLaunchProviderBackendId ?? previousLaunchParams?.providerBackendId
                           ) ??
                           undefined
                         }
@@ -2922,8 +2923,8 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
                             ) ??
                             migrateProviderBackendId(
                               'codex',
-                              previousLaunchParams?.providerBackendId ??
-                                savedLaunchProviderBackendId
+                              savedLaunchProviderBackendId ??
+                                previousLaunchParams?.providerBackendId
                             ) ??
                             undefined
                           }

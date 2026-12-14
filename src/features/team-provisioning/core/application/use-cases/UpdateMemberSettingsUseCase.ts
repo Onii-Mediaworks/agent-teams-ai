@@ -84,9 +84,11 @@ export class UpdateMemberSettingsUseCase {
         }
 
         const action =
-          targetIsLead && request.targetKind === 'member'
-            ? 'require_team_relaunch'
-            : selectMemberSettingsLifecycleAction(current, proposed);
+          request.targetKind === 'lead' && request.defaultsOnly
+            ? 'none'
+            : targetIsLead && request.targetKind === 'member'
+              ? 'require_team_relaunch'
+              : selectMemberSettingsLifecycleAction(current, proposed);
         if (action === 'require_team_relaunch') {
           return {
             outcome: 'completed',
@@ -133,6 +135,9 @@ export class UpdateMemberSettingsUseCase {
             memberName: request.memberName,
             expectedFingerprint: actualFingerprint,
             settings: normalizedSettings,
+            ...(request.targetKind === 'lead' && request.defaultsOnly
+              ? { defaultsOnly: true as const }
+              : {}),
           });
         } catch (error) {
           if (error instanceof MemberSettingsPersistenceFailedError && error.recoveryRequired) {

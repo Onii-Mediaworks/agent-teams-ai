@@ -6,10 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const updateMemberSettings = vi.hoisted(() => vi.fn());
 const getSavedRequest = vi.hoisted(() => vi.fn());
 
-vi.mock('@renderer/components/team/definitionEdit/ProjectContextRecoveryNotice', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@renderer/components/team/definitionEdit/ProjectContextRecoveryNotice')>(),
-  ProjectContextRecoveryNotice: () => React.createElement('div', { 'data-testid': 'project-recovery' }, 'Open blocking project'),
-}));
+vi.mock(
+  '@renderer/components/team/definitionEdit/ProjectContextRecoveryNotice',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@renderer/components/team/definitionEdit/ProjectContextRecoveryNotice')
+    >()),
+    ProjectContextRecoveryNotice: () =>
+      React.createElement('div', { 'data-testid': 'project-recovery' }, 'Open blocking project'),
+  })
+);
 
 vi.mock('@renderer/api', () => ({ api: { teams: { updateMemberSettings, getSavedRequest } } }));
 vi.mock('@features/localization/renderer', () => ({
@@ -52,7 +58,7 @@ vi.mock('@renderer/components/ui/dialog', () => ({
     React.createElement('h2', null, children),
 }));
 vi.mock('@renderer/components/team/members/MembersEditorSection', () => ({
-  createMemberDraftsFromInputs: (members: Array<Record<string, unknown>>) =>
+  createMemberDraftsFromInputs: (members: Record<string, unknown>[]) =>
     members.map((member) => ({
       id: member.name,
       name: member.name,
@@ -76,8 +82,8 @@ vi.mock('@renderer/components/team/members/MembersEditorSection', () => ({
     leadRuntimeSettingsOnly,
     preserveSelectedModel,
   }: {
-    members: Array<Record<string, unknown>>;
-    onChange: (members: Array<Record<string, unknown>>) => void;
+    members: Record<string, unknown>[];
+    onChange: (members: Record<string, unknown>[]) => void;
     singleMemberMode?: boolean;
     inheritedProviderId?: string;
     leadRuntimeSettingsOnly?: boolean;
@@ -273,6 +279,53 @@ describe('EditTeamMemberDialog', () => {
     });
   });
 
+  it.each([false, true])(
+    'saves the active lead defaults and only opens relaunch explicitly (%s)',
+    async (relaunch) => {
+      const onRelaunch = vi.fn();
+      updateMemberSettings.mockResolvedValue({
+        outcome: 'completed',
+        effect: 'persisted_only',
+        memberName: 'team-lead',
+        previousFingerprint: 'old',
+        currentFingerprint: 'new',
+      });
+      await act(async () =>
+        render({
+          isLead: true,
+          isTeamAlive: true,
+          leadProviderId: 'opencode',
+          member: {
+            ...member,
+            name: 'team-lead',
+            agentType: 'team-lead',
+            role: 'Team Lead',
+            providerId: 'opencode',
+          },
+          savedDefaults: { onRelaunch },
+        })
+      );
+      expect(host.textContent).toContain('editTeam.teamLead.savedDefaultsAfterRelaunch');
+      act(() => host.querySelector<HTMLButtonElement>('[data-testid="model-editor"]')?.click());
+      await act(async () => {
+        if (!relaunch) saveButton().click();
+        else
+          Array.from(host.querySelectorAll('button'))
+            .find((button) => button.textContent?.includes('editTeam.teamLead.saveAndRelaunch'))
+            ?.click();
+      });
+      expect(updateMemberSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          targetKind: 'lead',
+          defaultsOnly: true,
+          leadRuntime: expect.objectContaining({ model: 'claude-opus-4-1' }),
+        })
+      );
+      expect(onRelaunch).toHaveBeenCalledTimes(relaunch ? 1 : 0);
+      expect(onClose).toHaveBeenCalledTimes(relaunch ? 0 : 1);
+    }
+  );
+
   it('does not promote an effective default model during an effort-only lead edit', async () => {
     updateMemberSettings.mockResolvedValue({
       outcome: 'completed',
@@ -400,16 +453,28 @@ describe('EditTeamMemberDialog', () => {
     expect(host.textContent).toContain('editTeam.errors.saveFailed');
   });
 
-  it.each(['project_unreconciled', 'project_running', 'target_conflict'] as const)('offers project recovery only for an unreconciled refusal, not %s', async (reason) => {
-    updateMemberSettings.mockResolvedValue(reason === 'target_conflict'
-      ? { outcome: 'target_conflict', memberName: 'alice', expectedFingerprint: 'old', actualFingerprint: 'new' }
-      : { outcome: 'refused', reason, memberName: 'alice', replayed: false });
-    act(() => render({ projectDefinition: true }));
-    act(() => host.querySelector<HTMLButtonElement>('[data-testid="editor"]')?.click());
-    await act(async () => saveButton().click());
-    expect(Boolean(host.querySelector('[data-testid="project-recovery"]'))).toBe(reason === 'project_unreconciled');
-    expect(onClose).not.toHaveBeenCalled();
-  });
+  it.each(['project_unreconciled', 'project_running', 'target_conflict'] as const)(
+    'offers project recovery only for an unreconciled refusal, not %s',
+    async (reason) => {
+      updateMemberSettings.mockResolvedValue(
+        reason === 'target_conflict'
+          ? {
+              outcome: 'target_conflict',
+              memberName: 'alice',
+              expectedFingerprint: 'old',
+              actualFingerprint: 'new',
+            }
+          : { outcome: 'refused', reason, memberName: 'alice', replayed: false }
+      );
+      act(() => render({ projectDefinition: true }));
+      act(() => host.querySelector<HTMLButtonElement>('[data-testid="editor"]')?.click());
+      await act(async () => saveButton().click());
+      expect(Boolean(host.querySelector('[data-testid="project-recovery"]'))).toBe(
+        reason === 'project_unreconciled'
+      );
+      expect(onClose).not.toHaveBeenCalled();
+    }
+  );
 
   it('explains a refusal of the main process in the app language, from its code', async () => {
     updateMemberSettings.mockResolvedValue({

@@ -84,7 +84,7 @@ import { TeamMemberRuntimeAdvisoryService } from './TeamMemberRuntimeAdvisorySer
 import { TeamMembersMetaStore } from './TeamMembersMetaStore';
 import { TeamMessageFeedService } from './TeamMessageFeedService';
 import { readTeamMessagesPage } from './TeamMessagePageRead';
-import { TeamMetaStore } from './TeamMetaStore';
+import { TeamMetaStore, withSavedLeadDefaults } from './TeamMetaStore';
 import { applyDistinctRosterColors } from './teamRosterColors';
 import { TeamSentMessagesStore } from './TeamSentMessagesStore';
 import { mapLimitLocal } from './teamSnapshotReadConcurrency';
@@ -981,10 +981,9 @@ export class TeamDataService {
   }
 
   async getSavedRequest(teamName: string): Promise<TeamCreateRequest | null> {
-    const meta = await this.teamMetaStore.getMeta(teamName);
-    if (!meta) {
-      return null;
-    }
+    const storedMeta = await this.teamMetaStore.getMeta(teamName);
+    if (!storedMeta) return null;
+    const meta = withSavedLeadDefaults(storedMeta);
 
     const membersMeta = await this.membersMetaStore.getMeta(teamName);
     const members = membersMeta?.members ?? [];
@@ -998,12 +997,12 @@ export class TeamDataService {
       color: meta.color,
       cwd: meta.cwd,
       prompt: meta.prompt,
-      savedSettingsFingerprint: fingerprintSavedLaunchSettings(meta),
+      savedSettingsFingerprint: fingerprintSavedLaunchSettings(storedMeta),
       runtimeSelectionVersion: meta.runtimeSelectionVersion,
       providerId: resolvedProviderId,
       providerBackendId: migrateProviderBackendId(
         resolvedProviderId,
-        meta.providerBackendId ?? membersMeta?.providerBackendId
+        meta.providerBackendId ?? (meta.savedLeadDefaults ? undefined : membersMeta?.providerBackendId)
       ),
       model: meta.model,
       effort: meta.effort as TeamCreateRequest['effort'],

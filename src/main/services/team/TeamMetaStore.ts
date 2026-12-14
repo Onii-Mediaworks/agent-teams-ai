@@ -12,7 +12,12 @@ import { atomicWriteAsync } from './atomicWrite';
 import { hasCompleteKnownMetadata } from './TeamMetadataReadFidelity';
 import { MAX_TEAM_METADATA_BYTES, serializeTeamMetadata } from './TeamMetadataSerialization';
 
-import type { ProviderModelLaunchIdentity, TeamFastMode, TeamProjectContextMode, TeamProviderId } from '@shared/types';
+import type {
+  ProviderModelLaunchIdentity,
+  TeamFastMode,
+  TeamProjectContextMode,
+  TeamProviderId,
+} from '@shared/types';
 
 /**
  * Persisted team-level metadata saved by the UI before CLI provisioning.
@@ -25,6 +30,8 @@ export interface TeamMetaFile {
   /** Missing in persisted legacy teams means shared; explicit invalid values are corruption. */
   projectContextMode?: TeamProjectContextMode;
   runtimeSelectionVersion?: 1;
+  /** Explicit defaults are not overwritten by one-time launch selections. */
+  savedLeadDefaults?: SavedLeadDefaults;
   deletedAt?: string;
   displayName?: string;
   description?: string;
@@ -66,20 +73,49 @@ export function isUnreadableReviewFlowSettings(
   return typeof value === 'object' && value !== null && Object.hasOwn(value, 'unreadable');
 }
 
+type SavedLeadDefaults = Pick<
+  TeamMetaFile,
+  'providerId' | 'providerBackendId' | 'model' | 'effort' | 'fastMode'
+>;
+
+function readSavedLeadDefaults(value: unknown): SavedLeadDefaults | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  const providerId = normalizeProviderId(raw.providerId);
+  return {
+    providerId,
+    providerBackendId: migrateProviderBackendId(
+      providerId,
+      normalizeOptionalBackendId(raw.providerBackendId)
+    ),
+    model: typeof raw.model === 'string' ? raw.model.trim() || undefined : undefined,
+    effort: typeof raw.effort === 'string' ? raw.effort.trim() || undefined : undefined,
+    fastMode: normalizeFastMode(raw.fastMode) ?? undefined,
+  };
+}
+
+/** Overlay explicit defaults only when reading a saved launch profile, never a live run. */
+export function withSavedLeadDefaults(meta: TeamMetaFile): TeamMetaFile {
+  return meta.savedLeadDefaults ? { ...meta, ...meta.savedLeadDefaults } : meta;
+}
+
 /** Fields a writer keeps from the saved file unless it states them (a missing key is not a reset). */
 function keepUnstatedFields(
   data: Omit<TeamMetaFile, 'version'>,
   current: TeamMetaFile | null
-): Pick<TeamMetaFile, 'projectContextMode' | 'reviewFlowSettings'> {
+): Pick<TeamMetaFile, 'projectContextMode' | 'reviewFlowSettings' | 'savedLeadDefaults'> {
   return {
     projectContextMode: data.projectContextMode ?? current?.projectContextMode,
+    savedLeadDefaults: data.savedLeadDefaults ?? current?.savedLeadDefaults,
     reviewFlowSettings: Object.hasOwn(data, 'reviewFlowSettings')
       ? data.reviewFlowSettings
       : current?.reviewFlowSettings,
   };
 }
 
-function readReviewFlowSettings(value: unknown): NonNullable<TeamMetaFile['reviewFlowSettings']> | null {
+function readReviewFlowSettings(
+  value: unknown
+): NonNullable<TeamMetaFile['reviewFlowSettings']> | null {
   if (value === null) return null;
   const parsed = parseReviewFlowSettings(value);
   return parsed.ok ? parsed.settings : { unreadable: value };
@@ -213,7 +249,10 @@ function normalizeLaunchIdentity(value: unknown): ProviderModelLaunchIdentity | 
  * Before replacing it, distinguish these cases to prevent silent loss of
  * projectContextMode (and other saved fields) on a transient read failure.
  */
-async function assertExistingMetadataWasReadable(metaPath: string, current: TeamMetaFile | null): Promise<void> {
+async function assertExistingMetadataWasReadable(
+  metaPath: string,
+  current: TeamMetaFile | null
+): Promise<void> {
   if (current !== null) return;
   try {
     await fs.promises.lstat(metaPath);
@@ -226,10 +265,7 @@ async function assertExistingMetadataWasReadable(metaPath: string, current: Team
 
 export class TeamMetaStore {
   /** Fail closed when a persisted metadata file exists but cannot be parsed. */
-  async metadataFileExists(
-    teamName: string,
-    teamsBasePath = getTeamsBasePath()
-  ): Promise<boolean> {
+  async metadataFileExists(teamName: string, teamsBasePath = getTeamsBasePath()): Promise<boolean> {
     try {
       await fs.promises.lstat(this.getMetaPath(teamName, teamsBasePath));
       return true;
@@ -298,10 +334,16 @@ export class TeamMetaStore {
       const normalized: TeamMetaFile = {
         version: 1,
         ...(Object.hasOwn(file, 'projectContextMode')
-          ? { projectContextMode: parsePersistedTeamProjectContextMode(file.projectContextMode, true) }
+          ? {
+              projectContextMode: parsePersistedTeamProjectContextMode(
+                file.projectContextMode,
+                true
+              ),
+            }
           : {}),
         deletedAt: typeof file.deletedAt === 'string' ? file.deletedAt : undefined,
         runtimeSelectionVersion: normalizeRuntimeSelectionVersion(file.runtimeSelectionVersion),
+        savedLeadDefaults: readSavedLeadDefaults(file.savedLeadDefaults),
         displayName:
           typeof file.displayName === 'string' ? file.displayName.trim() || undefined : undefined,
         description:
@@ -387,6 +429,7 @@ export class TeamMetaStore {
       projectContextMode: data.projectContextMode,
       deletedAt: data.deletedAt,
       runtimeSelectionVersion: normalizeRuntimeSelectionVersion(data.runtimeSelectionVersion),
+      savedLeadDefaults: data.savedLeadDefaults,
       displayName: data.displayName?.trim() || undefined,
       description: data.description?.trim() || undefined,
       color: data.color?.trim() || undefined,

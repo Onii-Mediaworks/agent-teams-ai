@@ -28,6 +28,7 @@ interface LaunchDialogPrefillInput {
   storedFastMode: 'inherit' | 'on' | 'off';
   storedLimitContext: boolean;
   getStoredModel: (providerId: TeamProviderId) => string;
+  preferSavedLeadDefaults?: boolean;
 }
 
 interface LaunchDialogPrefillResult {
@@ -80,6 +81,7 @@ export function resolveLaunchDialogPrefill({
   storedFastMode,
   storedLimitContext,
   getStoredModel,
+  preferSavedLeadDefaults = false,
 }: LaunchDialogPrefillInput): LaunchDialogPrefillResult {
   const fastMode =
     savedRequest?.fastMode ?? previousLaunchParams?.fastMode ?? storedFastMode ?? 'off';
@@ -99,6 +101,28 @@ export function resolveLaunchDialogPrefill({
   const previousLaunchProviderId = normalizeOptionalTeamProviderId(
     previousLaunchParams?.providerId
   );
+  if (preferSavedLeadDefaults && savedRequest && savedRequestProviderId) {
+    const providerId = normalizeCreateLaunchProviderForUi(
+      savedRequestProviderId,
+      multimodelEnabled
+    );
+    const matchesSaved = providerId === savedRequestProviderId;
+    const model = matchesSaved ? normalizeModelCandidate(savedRequest.model, providerId) : '';
+    return {
+      providerId,
+      providerBackendId:
+        migrateProviderBackendId(
+          providerId,
+          matchesSaved ? normalizeSavedBackendId(savedRequest.providerBackendId) : null
+        ) ??
+        getDefaultProviderBackendId(providerId) ??
+        undefined,
+      model: model ? normalizeExplicitTeamModelForUi(providerId, model) : '',
+      effort: matchesSaved ? (savedRequest.effort ?? '') : '',
+      fastMode: matchesSaved ? (savedRequest.fastMode ?? 'off') : 'off',
+      limitContext: matchesSaved && (savedRequest.limitContext ?? false),
+    };
+  }
 
   const providerId = normalizeCreateLaunchProviderForUi(
     currentLeadProviderId ?? savedRequestProviderId ?? previousLaunchProviderId ?? storedProviderId,

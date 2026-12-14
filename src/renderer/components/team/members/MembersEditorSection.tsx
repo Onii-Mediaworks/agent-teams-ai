@@ -129,6 +129,7 @@ export interface MembersEditorSectionProps {
   singleMemberMode?: boolean;
   /** Restricts an existing lead row to model/effort changes. */
   leadRuntimeSettingsOnly?: boolean;
+  allowLeadProviderChange?: boolean;
 }
 
 export const MembersEditorSection = ({
@@ -187,6 +188,7 @@ export const MembersEditorSection = ({
   onTeammateWorktreeDefaultChange,
   singleMemberMode = false,
   leadRuntimeSettingsOnly = false,
+  allowLeadProviderChange = false,
 }: MembersEditorSectionProps): React.JSX.Element => {
   const { t } = useAppTranslation('team');
   const [jsonEditorOpen, setJsonEditorOpen] = useState(false);
@@ -674,7 +676,7 @@ export const MembersEditorSection = ({
                   onWorkflowSuggestionsNeeded={onWorkflowSuggestionsNeeded}
                   lockProviderModel={lockProviderModel}
                   providerDisabledReasonById={
-                    leadRuntimeSettingsOnly
+                    leadRuntimeSettingsOnly && !allowLeadProviderChange
                       ? Object.fromEntries(
                           (['anthropic', 'codex', 'gemini', 'opencode'] as const)
                             .filter(

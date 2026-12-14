@@ -57,6 +57,7 @@ export interface MemberSettingsRepositoryPort {
     memberName: string;
     expectedFingerprint: string;
     settings: EditableMemberSettings;
+    defaultsOnly?: true;
   }): Promise<ApplyMemberSettingsResult>;
   restoreTarget(input: {
     teamName: string;

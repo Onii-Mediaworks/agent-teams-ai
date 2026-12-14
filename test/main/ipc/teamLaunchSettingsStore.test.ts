@@ -46,6 +46,36 @@ function store(
  * identity follows a saved model or effort. The launch path does not touch it.
  */
 describe('createLaunchSettingsStore', () => {
+  it('keeps explicit defaults separate from the active and one-time launch settings', async () => {
+    const team = store(false);
+    await team.launchSettings.save(
+      'builders',
+      { providerId: 'codex', model: 'gpt-model', effort: 'high' },
+      { defaultsOnly: true }
+    );
+    expect(team.meta()).toMatchObject({
+      providerId: 'anthropic',
+      model: 'model-one',
+      effort: 'medium',
+    });
+    expect(team.meta().launchIdentity).toEqual(lastRun);
+    await team.launchSettings.save('builders', {
+      providerId: 'opencode',
+      model: 'one-time-model',
+      effort: 'low',
+    });
+    expect(team.meta()).toMatchObject({
+      providerId: 'opencode',
+      model: 'one-time-model',
+      effort: 'low',
+    });
+    await expect(team.launchSettings.read('builders')).resolves.toMatchObject({
+      providerId: 'codex',
+      model: 'gpt-model',
+      effort: 'high',
+    });
+  });
+
   it('moves the last-run lead identity with a saved model and effort for a stopped copy', async () => {
     const copy = store(true);
     await copy.launchSettings.save('ptc-a', { model: 'model-two', effort: 'high' });

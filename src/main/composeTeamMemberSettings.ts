@@ -87,8 +87,9 @@ export function routeMemberSettingsWrites(
   );
   return {
     async getMemberSettingsTarget(request) {
-      const logical = (await createEditor(ports).classify(request.teamName)) === 'logical';
-      return (logical ? features.definitionLead : features.team).getMemberSettingsTarget(request);
+      const target = await createEditor(ports).classify(request.teamName);
+      const saved = target === 'logical' || (target === 'native' && request.defaultsOnly);
+      return (saved ? features.definitionLead : features.team).getMemberSettingsTarget(request);
     },
     async updateMemberSettings(request): Promise<UpdateMemberSettingsResult> {
       try {
@@ -96,6 +97,12 @@ export function routeMemberSettingsWrites(
         if ((await classifyDefinitionWrite(editor, request.teamName)) === 'native') {
           if (request.relaunchGuard)
             throw new Error('Project relaunch guard requires a per-project team');
+          if (request.targetKind === 'lead' && request.defaultsOnly)
+            return await ports
+              .data()
+              .runConfigurationOperation(request.teamName, () =>
+                features.definitionLead.updateMemberSettings(request)
+              );
           return await features.team.updateMemberSettings(request);
         }
         return await writeProject(editor, request);

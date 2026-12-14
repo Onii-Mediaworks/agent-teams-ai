@@ -59,6 +59,7 @@ export interface MemberSettingsTarget {
 export interface GetMemberSettingsTargetRequest {
   teamName: string;
   memberName: string;
+  defaultsOnly?: true;
 }
 
 export type UpdateMemberSettingsEffect =
@@ -91,7 +92,10 @@ export type UpdateMemberSettingsRequest = UpdateMemberSettingsRequestBase &
     | { targetKind: 'member'; settings: EditableMemberSettings }
     | {
         targetKind: 'lead';
-        leadRuntime: Pick<EditableMemberSettings, 'model' | 'effort'>;
+        /** Write only the saved launch definition, never the active process. */
+        defaultsOnly?: true;
+        leadRuntime: Pick<EditableMemberSettings, 'model' | 'effort'> &
+          Partial<Pick<EditableMemberSettings, 'providerId' | 'providerBackendId' | 'fastMode'>>;
       }
   );
 

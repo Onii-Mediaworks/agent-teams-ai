@@ -3349,10 +3349,10 @@ export const TeamDetailView = memo(function TeamDetailView({
                   onSaved={() => void selectTeam(teamName)}
                 />
               )}
-
               {logicalTeamName && canEditDefinition && editTarget?.kind === 'team' && (
                 <TeamDefinitionEditDialog
                   logicalTeamName={logicalTeamName}
+                  isVisibleRuntimeAlive={data.isAlive}
                   resolvedMemberColorMap={resolvedMemberColorMap}
                   projectPath={data.config.projectPath}
                   onClose={() => setEditTarget(null)}

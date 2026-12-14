@@ -3,7 +3,7 @@ import {
   pickDefinitionLaunchSettings,
 } from '@features/team-project-context/main';
 import { applyLeadRuntimeSettingsToLaunchIdentity } from '@main/services/team/provisioning/TeamProvisioningLeadRuntimeRestart';
-import { TeamMetaStore } from '@main/services/team/TeamMetaStore';
+import { TeamMetaStore, withSavedLeadDefaults } from '@main/services/team/TeamMetaStore';
 import { isTeamEffortLevel } from '@shared/utils/effortLevels';
 
 import type { DefinitionLaunchSettingsStore } from '@features/team-project-context/main';
@@ -33,13 +33,27 @@ export function createLaunchSettingsStore(
     async read(teamName) {
       const meta = await metaStore.getMeta(teamName);
       if (!meta) throw new Error(`Saved settings of team ${teamName} are missing`);
+      const saved = withSavedLeadDefaults(meta);
       return pickDefinitionLaunchSettings(
-        Object.fromEntries(DEFINITION_LAUNCH_SETTING_KEYS.map((key) => [key, meta[key]]))
+        Object.fromEntries(DEFINITION_LAUNCH_SETTING_KEYS.map((key) => [key, saved[key]]))
       );
     },
-    async save(teamName, settings) {
+    async save(teamName, settings, { defaultsOnly } = {}) {
       await metaStore.updateMeta(teamName, (current) => {
         if (!current) throw new Error(`Saved settings of team ${teamName} are missing`);
+        if (defaultsOnly) {
+          const next = { ...withSavedLeadDefaults(current), ...settings };
+          return {
+            ...current,
+            savedLeadDefaults: {
+              providerId: next.providerId,
+              providerBackendId: next.providerBackendId,
+              model: next.model,
+              effort: next.effort,
+              fastMode: next.fastMode,
+            },
+          };
+        }
         const next = { ...current, ...settings };
         const leadChanged = Object.hasOwn(settings, 'model') || Object.hasOwn(settings, 'effort');
         // The identity names the provider of the last run: a model of another provider

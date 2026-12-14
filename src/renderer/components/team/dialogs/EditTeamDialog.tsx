@@ -36,9 +36,9 @@ import {
   displayMemberName,
 } from '@renderer/utils/memberHelpers';
 import { MAX_TEAM_DEFINITION_TEXT_LENGTH } from '@shared/constants/teamLimits';
-import { parseNumericSuffixName } from '@shared/utils/teamMemberName';
 import { Loader2 } from 'lucide-react';
 
+import { getInvalidMemberNamesError } from './editTeamNameValidation';
 import {
   applyRemovedMembersToSnapshot,
   buildEditTeamMemberRosterSnapshot,
@@ -47,6 +47,7 @@ import {
   getLiveRosterIdentityChanges,
   getMembersRequiringRuntimeRestart,
 } from './editTeamRuntimeChanges';
+import { SavedLeadDefaultsDialog } from './SavedLeadDefaultsDialog';
 
 import type { ResolvedTeamMember } from '@shared/types';
 
@@ -108,41 +109,6 @@ function useEditTeamErrorReset(
   };
 }
 
-function getInvalidMemberNamesError(
-  members: readonly {
-    name: string;
-    removedAt?: number | string | null;
-  }[],
-  messages: {
-    empty: string;
-    invalid: string;
-    reserved: (name: string) => string;
-    numericSuffix: (name: string, base: string) => string;
-  }
-): string | null {
-  for (const member of members) {
-    if (member.removedAt) {
-      continue;
-    }
-    const name = member.name.trim();
-    if (!name) {
-      return messages.empty;
-    }
-    if (validateMemberNameInline(name) !== null) {
-      return messages.invalid;
-    }
-    const lower = name.toLowerCase();
-    if (lower === 'user' || lower === 'team-lead') {
-      return messages.reserved(name);
-    }
-    const suffixInfo = parseNumericSuffixName(name);
-    if (suffixInfo && suffixInfo.suffix >= 2) {
-      return messages.numericSuffix(name, suffixInfo.base);
-    }
-  }
-  return null;
-}
-
 export const EditTeamDialog = ({
   open,
   teamName,
@@ -180,6 +146,7 @@ export const EditTeamDialog = ({
     rosterChanged: boolean;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editingLeadDefaults, setEditingLeadDefaults] = useState(false);
   const [saveOutcomeError, setSaveOutcomeError] = useState<string | null>(null);
   const [projectContextRefused, setProjectContextRefused] = useState(false);
   const wasOpenRef = useRef(false);
@@ -553,6 +520,21 @@ export const EditTeamDialog = ({
     void completeSave();
   };
 
+  if (editingLeadDefaults && leadMember) {
+    return (
+      <SavedLeadDefaultsDialog
+        teamName={teamName}
+        memberName={leadMember.name}
+        isTeamAlive={isTeamAlive}
+        isTeamProvisioning={isTeamProvisioning}
+        projectPath={projectPath}
+        onClose={() => setEditingLeadDefaults(false)}
+        onRefresh={onSaved}
+        onRelaunch={onChangeLeadRuntime}
+      />
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <DialogContent className="max-w-3xl">
@@ -674,7 +656,7 @@ export const EditTeamDialog = ({
                       lockedModelAction={{
                         label: t('editTeam.teamLead.changeRuntime'),
                         description: t('editTeam.teamLead.changeRuntimeDescription'),
-                        onClick: () => onChangeLeadRuntime(),
+                        onClick: () => setEditingLeadDefaults(true),
                         disabled: isTeamProvisioning,
                       }}
                     />

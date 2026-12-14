@@ -8,7 +8,10 @@ import {
 
 import { backendId, effort, fastMode, optionalText, providerId } from './memberSettingsValues';
 
-import type { MemberSettingsEffort, MemberSettingsTarget } from '../../../contracts/memberSettings';
+import type {
+  EditableMemberSettings,
+  MemberSettingsTarget,
+} from '../../../contracts/memberSettings';
 import type {
   ApplyMemberSettingsResult,
   MemberSettingsLifecyclePort,
@@ -31,17 +34,41 @@ export interface DefinitionLaunchSettingsPort {
   /** A key set to undefined goes back to the provider default. */
   save(
     teamName: string,
-    settings: { model: string | undefined; effort: MemberSettingsEffort | undefined }
+    settings: LeadLaunchPatch,
+    options?: { defaultsOnly?: true }
   ): Promise<void>;
 }
 
+type LeadLaunchPatch = {
+  [K in 'model' | 'effort' | 'providerId' | 'providerBackendId' | 'fastMode']?:
+    | NonNullable<EditableMemberSettings[K]>
+    | undefined;
+};
+
 interface LeadRuntimeRollback {
-  model: string | null;
-  effort: MemberSettingsEffort | null;
+  previous: LeadLaunchPatch;
+  options?: { defaultsOnly?: true };
+}
+
+function leadLaunchPatch(
+  before: EditableMemberSettings,
+  after: EditableMemberSettings
+): LeadLaunchPatch {
+  return {
+    model: after.model ?? undefined,
+    effort: after.effort ?? undefined,
+    ...(before.providerId !== after.providerId
+      ? { providerId: after.providerId ?? undefined }
+      : {}),
+    ...(before.providerBackendId !== after.providerBackendId
+      ? { providerBackendId: after.providerBackendId ?? undefined }
+      : {}),
+    ...(before.fastMode !== after.fastMode ? { fastMode: after.fastMode ?? undefined } : {}),
+  };
 }
 
 function isLeadRuntimeRollback(value: unknown): value is LeadRuntimeRollback {
-  return typeof value === 'object' && value !== null && 'model' in value && 'effort' in value;
+  return typeof value === 'object' && value !== null && 'previous' in value;
 }
 
 /**
@@ -96,6 +123,7 @@ export class DefinitionLeadMemberSettingsRepositoryAdapter implements MemberSett
     memberName: string;
     expectedFingerprint: string;
     settings: MemberSettingsTarget['settings'];
+    defaultsOnly?: true;
   }): Promise<ApplyMemberSettingsResult> {
     const current = await this.findTarget(input.teamName, input.memberName);
     if (
@@ -105,14 +133,18 @@ export class DefinitionLeadMemberSettingsRepositoryAdapter implements MemberSett
     ) {
       return { outcome: 'target_conflict', current };
     }
+    const next = input.defaultsOnly
+      ? input.settings
+      : { ...current.settings, model: input.settings.model, effort: input.settings.effort };
     const rollbackToken: LeadRuntimeRollback = {
-      model: current.settings.model,
-      effort: current.settings.effort,
+      previous: leadLaunchPatch(next, current.settings),
+      ...(input.defaultsOnly ? { options: { defaultsOnly: true as const } } : {}),
     };
-    await this.launchSettings.save(input.teamName, {
-      model: input.settings.model ?? undefined,
-      effort: input.settings.effort ?? undefined,
-    });
+    await this.launchSettings.save(
+      input.teamName,
+      leadLaunchPatch(current.settings, next),
+      rollbackToken.options
+    );
     // As the team's own repository: a write that cannot be read back is rolled back,
     // and a failed rollback asks for recovery instead of a retry.
     try {
@@ -123,10 +155,11 @@ export class DefinitionLeadMemberSettingsRepositoryAdapter implements MemberSett
       return { outcome: 'applied', snapshot, rollbackToken };
     } catch (error) {
       try {
-        await this.launchSettings.save(input.teamName, {
-          model: rollbackToken.model ?? undefined,
-          effort: rollbackToken.effort ?? undefined,
-        });
+        await this.launchSettings.save(
+          input.teamName,
+          rollbackToken.previous,
+          rollbackToken.options
+        );
       } catch (rollbackError) {
         throw new MemberSettingsPersistenceFailedError(
           `Lead settings persistence and rollback failed for ${input.teamName}/${current.name}`,
@@ -157,10 +190,11 @@ export class DefinitionLeadMemberSettingsRepositoryAdapter implements MemberSett
     ) {
       return false;
     }
-    await this.launchSettings.save(input.teamName, {
-      model: input.rollbackToken.model ?? undefined,
-      effort: input.rollbackToken.effort ?? undefined,
-    });
+    await this.launchSettings.save(
+      input.teamName,
+      input.rollbackToken.previous,
+      input.rollbackToken.options
+    );
     return true;
   }
 }

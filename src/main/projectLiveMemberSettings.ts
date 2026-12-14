@@ -172,6 +172,8 @@ async function writeLocked(context: WriteContext): Promise<UpdateMemberSettingsR
     await editor.assertEditable(request.teamName);
     await assertProjectMemberSettingsRelaunchBaseline(request, ports, features.definitionLead);
   }
+  if (running && request.targetKind === 'lead' && request.defaultsOnly)
+    return definition.updateMemberSettings(request);
   if (running) return writeRunning(context, running);
   return runLogicalDefinitionWrite(
     ports,

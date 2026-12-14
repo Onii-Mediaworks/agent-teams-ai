@@ -16,6 +16,7 @@ export function fingerprintSavedLaunchSettings(value: object | null): string {
     'extraCliArgs',
     'limitContext',
     'launchIdentity',
+    'savedLeadDefaults',
   ];
   const stable = (value: unknown): unknown => {
     if (value == null) return null;

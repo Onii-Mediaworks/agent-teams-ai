@@ -232,18 +232,59 @@ export function parseUpdateMemberSettingsRequest(value: unknown): UpdateMemberSe
     ),
   };
   const targetKind = requiredString(value.targetKind, 'targetKind', 16);
+  if (
+    value.defaultsOnly !== undefined &&
+    (value.defaultsOnly !== true || targetKind !== 'lead' || value.relaunchGuard !== undefined)
+  ) {
+    throw new TypeError('defaultsOnly is only allowed for a standalone lead defaults update');
+  }
   if (targetKind === 'lead') {
     if (!isPlainObject(value.leadRuntime)) {
       throw new TypeError('leadRuntime must be an object');
     }
     const unknownKey = Object.keys(value.leadRuntime).find(
-      (key) => key !== 'model' && key !== 'effort'
+      (key) =>
+        key !== 'model' &&
+        key !== 'effort' &&
+        !(
+          value.defaultsOnly === true &&
+          ['providerId', 'providerBackendId', 'fastMode'].includes(key)
+        )
     );
     if (unknownKey) throw new TypeError(`Unsupported lead runtime field: ${unknownKey}`);
     return {
       ...base,
       targetKind,
+      ...(value.defaultsOnly === true ? { defaultsOnly: true as const } : {}),
       leadRuntime: {
+        ...(value.leadRuntime.providerId !== undefined
+          ? {
+              providerId: nullableUnion(value.leadRuntime.providerId, 'leadRuntime.providerId', [
+                'anthropic',
+                'codex',
+                'gemini',
+                'opencode',
+              ] as const),
+            }
+          : {}),
+        ...(value.leadRuntime.providerBackendId !== undefined
+          ? {
+              providerBackendId: nullableUnion(
+                value.leadRuntime.providerBackendId,
+                'leadRuntime.providerBackendId',
+                ['auto', 'adapter', 'api', 'cli-sdk', 'codex-native', 'opencode-cli'] as const
+              ),
+            }
+          : {}),
+        ...(value.leadRuntime.fastMode !== undefined
+          ? {
+              fastMode: nullableUnion(value.leadRuntime.fastMode, 'leadRuntime.fastMode', [
+                'inherit',
+                'on',
+                'off',
+              ] as const),
+            }
+          : {}),
         model: nullableText(value.leadRuntime.model, 'leadRuntime.model'),
         effort: nullableUnion(value.leadRuntime.effort, 'leadRuntime.effort', [
           'none',
@@ -266,9 +307,12 @@ export function parseGetMemberSettingsTargetRequest(
   value: unknown
 ): GetMemberSettingsTargetRequest {
   if (!isPlainObject(value)) throw new TypeError('request must be a plain object');
+  if (value.defaultsOnly !== undefined && value.defaultsOnly !== true)
+    throw new TypeError('defaultsOnly must be true');
   return {
     teamName: validatedIdentifier(value.teamName, 'teamName', validateTeamName),
     memberName: validatedIdentifier(value.memberName, 'memberName', validateMemberName),
+    ...(value.defaultsOnly === true ? { defaultsOnly: true as const } : {}),
   };
 }
 
