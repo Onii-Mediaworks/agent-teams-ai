@@ -8,12 +8,13 @@ makes sense without any organization-specific design.
 
 **Status** — doing. An authorized operator must be able to configure, run,
 supervise and recover teams through the API. Use the [control API audit](CONTROL-API-AUDIT.md)
-as the scope. Track all eleven areas in its gap matrix, including operations
+as a baseline and the [target inventory](CONTROL-API-SCOPE.md) as the scope. Track all eleven areas in its gap matrix, including operations
 that already exist on only one surface. Record tests and implementation
 references as each milestone closes.
 
 ### Milestones
 
+- [ ] **Discovery interoperability** — Publish the [proposed web OpenAPI description](API.md#recommended-integration-pending-implementation), test UTCP conversion from a remote origin and verify the approved tool subset.
 - [ ] **0. Control contract** — Discovery, schema, health and actor reads exist.
       The [authenticated control routes](CONTROL-API-DELIVERY.md) now have scoped
       status, replay and receipts. Cancellation and full audit coverage remain open.
@@ -30,7 +31,7 @@ references as each milestone closes.
       estimates from measurements and refuse unknown costs or paid fallback.
 - [ ] **6. Work coordination** — Handle readiness, blockers, bounded delegation,
       idempotent dispatch, decisions and reviews.
-- [ ] **7. Automation** — Support resumable events, retries, deduplication,
+- [ ] **7. Automation** — [All ten scheduler commands](API.md#scheduler-coverage) have HTTP routes. Support resumable events, retries, deduplication,
       simulation and holds that preserve manual control.
 - [ ] **8. Knowledge and policy** — Expose skills, knowledge, integration and
       policy registries with validation and previews.
@@ -57,7 +58,7 @@ references as each milestone closes.
 | --- | --- | --- | --- | --- | --- |
 | SEC-1 | Replace prefix-based "safe commands" with a fail-closed read-only parser | S | — | yes | done |
 | SEC-2 | HTTP/MCP launches and creates cannot disable approvals or widen permissions unless the operator opts in | S | — | partly | done |
-| SEC-3 | Authenticate the HTTP API; give the app, each runtime, and each human a distinct credential | L | ADR 0002 | partly | in progress: team and operator credentials while the sandbox is on; per-human not started |
+| SEC-3 | Authenticate the HTTP API; give the app, each runtime, and each human a distinct credential | L | ADR 0002 | partly | doing · Desktop API guard independent of sandbox mode, named web sessions and [API tokens](API.md) implemented. Verify runtime and MCP coverage. |
 | SEC-4 | Standalone server: default to loopback, require auth before binding elsewhere | S | SEC-3 for the auth half | yes | done |
 | SEC-5 | Default launches to manual approval (today an omitted flag means "skip permissions"), including scheduled tasks | S | PERM-2 so teams do not stall invisibly | no | done: an omitted flag now means manual approval on the IPC, HTTP and scheduled paths; only an explicit true skips prompts |
 | SEC-6 | Run each team in an OS sandbox: scoped filesystem, no application data, scoped credentials, egress limits | L | — | partly | in progress: opt-in, needs a real agent trial ([sandbox](SANDBOX.md)) |
@@ -135,7 +136,7 @@ notifications.
 | INT-6 | Bitbucket, Azure DevOps and other CI systems | L | INT-2 | todo |
 | INT-7 | Gerrit, SourceHut, deployment tools and registries | L | INT-2 | todo |
 | INT-8 | Grant skills, MCP servers and plugins per team and per agent | M | INT-1 | todo |
-| INT-9 | API tokens with roles, so other systems can assign work and read results | M | INT-1, MGMT-5 | todo |
+| INT-9 | API tokens with roles, so other systems can assign work and read results | M | INT-1, MGMT-5 | done · [Machine scopes, user roles and team binding](API.md#credentials-and-boundaries) |
 | INT-10 | Pipeline view: task, branch, pull request, build and deployment together | M | INT-2 | todo |
 
 ## P6: Infrastructure tools for agents

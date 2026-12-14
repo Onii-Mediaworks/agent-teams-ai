@@ -7,8 +7,12 @@ upstream; upstream history, copyright and notices are preserved.
 
 | Document | Contents |
 | --- | --- |
+| [Web UI](WEB_UI.md) | Desktop-hosted browser interface, named sign-in, roles and Team planner |
+| [API guide](API.md) | Machine and user tokens, schedule routes, discovery and OpenAPI status |
+| [Route reference](CONTROL-API-DELIVERY.md) | Authenticated commands, replay, restrictions and outstanding work |
+| [Target API scope](CONTROL-API-SCOPE.md) | Acceptance criteria across eleven capability areas |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Isolated dev environment, build, test, release, install |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system works and where it is weak |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Original architecture and historical trust boundaries |
 | [Active control API goal](BACKLOG.md) | Implementation milestones and completion criteria |
 | [Control API audit](CONTROL-API-AUDIT.md) | Capability gaps, contract and synthetic acceptance scenario |
 | [UI plan](UI_PLAN.md) | Local Penpot design workflow and operator screens |

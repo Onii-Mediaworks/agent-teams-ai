@@ -1,7 +1,6 @@
 # Web UI
 
-Manage a running Agent Teams from a browser. The browser shows the same UI as the
-desktop app. It is **off unless you turn it on**.
+The desktop app can serve its interface to a browser through an allowlisted bridge. The Web UI is **off unless you turn it on**. See the [API guide](API.md) for token access, schedule automation and discovery.
 
 ## Turn it on in the app
 
@@ -13,16 +12,16 @@ desktop app. It is **off unless you turn it on**.
 | LDAP | Over `ldaps://`. The app binds as the person signing in. |
 | Reverse proxy | The proxy sends the user and group headers, plus a secret header only it knows, so a local program cannot pose as it. |
 | Accounts kept in the app | Least preferred. Passwords are stored as scrypt hashes. |
-| No sign-in | Only from this computer. Anything running on it can control the app. |
+| No sign-in | Loopback only. Local callers receive broad access with restrictions on human-only operations. |
 
 ## Roles
 
 | Role | May |
 | --- | --- |
-| `owner` | Everything, including settings and deleting teams |
+| `owner` | All web role permissions, including administration. Desktop-only controls remain separate. |
 | `operator` | Run teams, review changes, answer approvals, take part |
-| `member` | See everything, work with tasks and messages |
-| `viewer` | See everything |
+| `member` | Read shared web data and work with tasks and messages |
+| `viewer` | Read shared web data |
 
 Roles are given to user names or to groups. Someone with no role cannot sign in.
 
@@ -87,8 +86,8 @@ installers, updates, SSH and window controls stay on the desktop. The list is in
 
 - The desktop app must be running (its window may be minimized to the tray):
   events reach browsers through what the app sends its own window.
-- Roles apply to the whole app. Limiting someone to some teams or departments is
-  not possible yet.
+- Browser roles and user tokens apply across the app. Machine tokens can be limited to one named team on supported routes. Department-level grants remain open.
+- Named users can list, create and revoke their own API tokens. Administrators can manage all tokens. The browser uses the authenticated HTTP token routes. Allowed origins are managed on the desktop.
 - Sessions end when the app restarts, when sign-in settings change, or after 12
   hours idle. Removing someone from a directory or provider does not end a
   session they already have.

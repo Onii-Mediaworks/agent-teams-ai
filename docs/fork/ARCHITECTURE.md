@@ -46,7 +46,9 @@ Consequences:
 There is no single authoritative store. Agents run as the same OS user as the
 application and can read and write all of the files above.
 
-## Control surfaces and trust boundaries
+## Control surfaces and trust boundaries at the fork point
+
+**Historical snapshot.** The following table predates the authenticated web server, desktop API guard and standalone access changes. For the current access model see the [API guide](API.md), [Web UI](WEB_UI.md) and [desktop sandbox](SANDBOX.md).
 
 | Surface | Authentication | Notes |
 | --- | --- | --- |

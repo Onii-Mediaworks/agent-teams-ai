@@ -2,12 +2,14 @@
 
 The [target inventory](CONTROL-API-SCOPE.md) defines acceptance. This update supersedes the historical surface counts in the [baseline audit and phase plan](CONTROL-API-AUDIT.md). All fixtures use synthetic data. No working environment, account or organization is required.
 
+For credential selection, all ten scheduler bindings and the status of UTCP and OpenAPI, start with the [API guide](API.md).
+
 ## Calling the authenticated server
 
 Use the web server origin. The desktop registers the handlers once. The web server selects a fixed handler for each route. The loopback control server and MCP receive no new privileges. The new endpoints currently require the desktop host with the web server enabled. They are separate from the older loopback catalog.
 
 ```js
-const { createWebControls } = require('agent-teams-controller')
+import { createWebControls } from 'agent-teams-controller'
 const api = createWebControls({ baseUrl: process.env.CONTROL_ORIGIN, token: process.env.CONTROL_TOKEN })
 const actor = await api.getActor()
 const key = crypto.randomUUID()
@@ -36,7 +38,7 @@ Web-issued tokens must still fit the issuer's configured account on each request
 
 ## Calls and verification
 
-Paths below are relative to /api. A GET reads state. POST changes state and requires durable storage. The web server checks permissions again before executing a write. A session needs view, work or operate respectively for read, work or teams:operate. Machine tokens may specify one exact team name. Without that field, scopes apply across teams. The lookup uses the original token ID or signed-in identity. It returns neither the stored payload nor a raw exception.
+The following table covers the typed web routes only. Paths are relative to /api. A GET reads state. POST changes state and requires durable storage. The web server checks permissions again before executing a write. A session needs view, work or operate respectively for read, work or teams:operate. Machine tokens may specify one exact team name. Without that field, scopes apply across teams. The lookup uses the original token ID or signed-in identity. It returns neither the stored payload nor a raw exception.
 
 | Method and path | Arguments and response | Required scope | Owner and effect |
 | --- | --- | --- | --- |
@@ -76,7 +78,7 @@ The baseline audit maps individual desktop, service, HTTP and MCP surfaces. This
 
 | Family and status | Current surfaces and evidence | Next operation, authority, effect and test |
 | --- | --- | --- |
-| 1. Discovery — partial | Local HTTP and MCP discovery in control-api. Authenticated HTTP outcome lookup above. See controlApi.test.ts | Extend actor context and expose scoped cancellation. Return already-finished or unsupported instead of simulating a stop. Test completion races |
+| 1. Discovery — partial | Local HTTP and MCP discovery in control-api. Authenticated HTTP outcome lookup above. See controlApi.test.ts | Web actor lookup exposes identity and token restrictions. Extend catalog coverage and expose scoped cancellation. Return already-finished or unsupported instead of simulating a stop. Test completion races |
 | 2. Organizations — partial | Desktop and local HTTP use organizations. See ManageOrganizationStructureUseCase.test.ts and organizationGraph.test.ts | Extend topology preview and role metadata. Operator applies a reviewed revision. Test cycles, a department reporting to a nested team, and one team serving two departments |
 | 3. Teams — partial | Team tools cover drafts. Desktop and authenticated HTTP support archives and limits. See teamLifecycle.test.ts | Extend configuration edits with effective time, revision, role history and restore preview. Reject stale versions and preserve attribution |
 | 4. Provisioning — partial | TeamProjectContextDraftMaterializer reserves a draft. See TeamProjectContextDraftMaterializer.test.ts | Build offline board provisioning and checkpoint storage. Approved binding plus team ID yields a stable board. Refuse unapproved paths and verify zero launches |
