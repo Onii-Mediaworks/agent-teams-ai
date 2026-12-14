@@ -439,7 +439,21 @@ describe('server with tokens', () => {
 
     expect((await call('GET', '/api/teams', viewer)).statusCode).toBe(200);
     expect((await call('POST', '/api/teams/a/launch', viewer)).statusCode).toBe(403);
-    expect((await call('POST', '/api/teams/a/launch', operator)).statusCode).toBe(200);
+    const quote = await call('POST', '/api/teams/a/launch', operator);
+    expect(quote.statusCode).toBe(428);
+    expect(
+      (
+        await server.app.inject({
+          method: 'POST',
+          url: '/api/teams/a/launch',
+          headers: {
+            authorization: 'Bearer ' + operator,
+            'x-activation-confirmation': quote.json().confirmationId,
+          },
+          payload: {},
+        })
+      ).statusCode
+    ).toBe(200);
     expect((await call('POST', '/api/config/update', operator)).statusCode).toBe(403);
     expect((await call('POST', '/api/config/update', admin)).statusCode).toBe(200);
     expect((await call('POST', '/api/teams/a/launch', admin)).statusCode).toBe(403);

@@ -121,7 +121,7 @@ export function permissionFor(channel: string): Permission {
  * signed-in person only, so a token never can.
  */
 export function scopeForChannel(channel: string): ApiScope | 'deny' {
-  if (channel === 'teamSetup:draft') return 'deny';
+  if (channel === 'schedule:delete') return 'admin:other';
   switch (permissionFor(channel)) {
     case 'view':
       return 'read';

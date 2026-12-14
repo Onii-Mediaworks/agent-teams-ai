@@ -25,6 +25,7 @@ export interface EventStream {
 
 export interface BrowserEnvironment {
   clientId: string;
+  confirmActivation?: (message: string) => boolean;
   openEvents(url: string): EventStream;
   fetch(url: string, init: RequestInit): Promise<Response>;
   /** Reloading re-reads all state; a signed-out session lands on the sign-in page. */
@@ -57,13 +58,43 @@ export function createRemoteIpcRenderer(env: BrowserEnvironment) {
     for (const listener of [...(listeners.get(event.channel) ?? [])]) listener({}, ...args);
   };
 
-  const post = async (url: string, channel: string, args: unknown[]): Promise<Response> => {
+  const post = async (
+    url: string,
+    channel: string,
+    args: unknown[],
+    confirmationId?: string
+  ): Promise<Response> => {
     await connected;
     const response = await env.fetch(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', [WEB_REMOTE_CLIENT_HEADER]: env.clientId },
+      headers: {
+        ...(confirmationId ? { 'x-activation-confirmation': confirmationId } : {}),
+        'content-type': 'application/json',
+        [WEB_REMOTE_CLIENT_HEADER]: env.clientId,
+      },
       body: JSON.stringify({ channel, args: encodeWire(args) }),
     });
+    if (response.status === 428 && !confirmationId && env.confirmActivation) {
+      const quote = (await response.clone().json()) as {
+        code: string;
+        confirmationId: string;
+        operation: string;
+        models: { provider: string; model: string; billing: string }[];
+      };
+      if (
+        quote.code === 'activation_confirmation_required' &&
+        env.confirmActivation(
+          [
+            'This activation may incur charges. Continue?',
+            quote.operation,
+            ...quote.models.map((m) =>
+              [m.provider || 'Unknown provider', m.model || 'Default model', m.billing].join(' · ')
+            ),
+          ].join('\n')
+        )
+      )
+        return post(url, channel, args, quote.confirmationId);
+    }
     if (response.status === 401) env.reload();
     return response;
   };

@@ -9,10 +9,12 @@ import { issueProxyTicket } from '@features/team-sandbox/main';
 
 import { apiAccessFor, apiScopeFor } from '../../core/domain/apiPermissions';
 
+import type { ActivationGate } from './activation';
 import type { Principal } from '../../core/domain/roles';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 export interface ApiProxyDeps {
+  activation?: ActivationGate;
   principalOf(request: FastifyRequest): Principal | undefined;
   /** The loopback port of the local control API, or null when it is not running. */
   controlPort(): number | null;
@@ -40,6 +42,14 @@ export function registerApiProxy(app: FastifyInstance, deps: ApiProxyDeps): void
     const port = deps.controlPort();
     if (!port) return reply.code(503).send({ error: 'The local control API is not running.' });
 
+    const launch = /^\/api\/teams\/([^/]+)\/launch\/*$/.exec(
+      decodeURIComponent(request.url.split('?')[0])
+    );
+    if (request.method === 'POST' && launch && deps.activation) {
+      const payload = { ...(request.body as object), teamName: launch[1] };
+      if (!(await deps.activation(request, reply, principal!, 'team:launch', [payload])))
+        return reply;
+    }
     const headers: Record<string, string> = { host: `127.0.0.1:${port}` };
     headers['x-agent-teams-ticket'] = issueProxyTicket(request.method, request.url);
     for (const name of FORWARDED_REQUEST_HEADERS) {

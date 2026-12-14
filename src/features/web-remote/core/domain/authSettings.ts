@@ -39,6 +39,9 @@ export interface WebUiSettings {
   allowedHosts: string[];
   /** True only by the owner's explicit choice, and only on loopback. */
   noSignIn: boolean;
+  /** Direct loopback clients only. Keep remote authentication enabled. */
+  allowLocalWithoutSignIn: boolean;
+  allowAutomatedPaidActivation: boolean;
   /** User name to password hash. */
   localUsers: Record<string, string>;
   proxy: ProxyAuthSettings | null;
@@ -54,6 +57,8 @@ export const DEFAULT_WEB_UI_SETTINGS: WebUiSettings = {
   port: 3470,
   allowedHosts: [],
   noSignIn: false,
+  allowLocalWithoutSignIn: false,
+  allowAutomatedPaidActivation: false,
   localUsers: {},
   proxy: null,
   oidc: null,
@@ -173,6 +178,8 @@ export function parseWebUiSettings(value: unknown): WebUiSettings {
     port: typeof source.port === 'number' ? source.port : DEFAULT_WEB_UI_SETTINGS.port,
     allowedHosts: textList(source.allowedHosts, 'allowedHosts').map((name) => name.toLowerCase()),
     noSignIn: source.noSignIn === true,
+    allowLocalWithoutSignIn: source.allowLocalWithoutSignIn === true,
+    allowAutomatedPaidActivation: source.allowAutomatedPaidActivation === true,
     localUsers: textMap(source.localUsers, 'localUsers'),
     proxy: section(source.proxy, 'proxy', {
       userHeader: 'x-authentik-username',

@@ -64,7 +64,7 @@ The following table covers the typed web routes only. Paths are relative to /api
 | POST schedules | teamName, cronExpression, timezone, launchConfig with cwd and prompt. Returns schedule ID | teams:operate | Save an active schedule. Manual permissions remain enabled |
 | POST schedules/:id/update | Editable fields and expectedUpdatedAt from GET | teams:operate | Check revision inside the scheduler mutation queue |
 | POST schedules/:id/{pause,resume,trigger} | Empty object, receipt and run ID when returned | teams:operate | Suspend, enable or execute a schedule |
-| POST schedules/:id/delete | confirmScheduleId matching the target | Signed-in human with operate and approve | Remove the schedule, potentially cancelling its active run. No bearer or sign-in-free access |
+| POST schedules/:id/delete | confirmScheduleId matching the target | Machine admin:other (including full local access) or named session with operate and approve | Remove the schedule, potentially cancelling its active run |
 | GET schedules/:id/runs | limit 1–200 and offset, run metadata | read | SchedulerService |
 | GET schedules/:id/runs/:runId/logs | Redacted byte counts only | read | SchedulerService |
 

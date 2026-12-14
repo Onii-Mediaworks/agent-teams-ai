@@ -8,6 +8,8 @@ export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
 
 export interface SignInDraft {
   method: SignInMethod;
+  allowLocalWithoutSignIn: boolean;
+  allowAutomatedPaidActivation: boolean;
   port: string;
   host: string;
   allowedHosts: string;
@@ -47,6 +49,8 @@ export function draftFrom(settings: WebUiSettings): SignInDraft {
   const { users, groups } = settings.assignments;
   return {
     method: currentMethod(settings),
+    allowLocalWithoutSignIn: settings.allowLocalWithoutSignIn === true,
+    allowAutomatedPaidActivation: settings.allowAutomatedPaidActivation === true,
     port: String(settings.port),
     host: settings.host,
     allowedHosts: settings.allowedHosts.join(', '),
@@ -107,6 +111,8 @@ export function updateFrom(draft: SignInDraft, saved: WebUiSettings): WebUiSetti
               .map((name) => name.trim())
               .filter(Boolean),
       noSignIn: method === 'none',
+      allowLocalWithoutSignIn: method !== 'none' && draft.allowLocalWithoutSignIn,
+      allowAutomatedPaidActivation: draft.allowAutomatedPaidActivation,
       localUsers,
       oidc:
         method === 'oidc'

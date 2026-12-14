@@ -1,6 +1,6 @@
 # Agent Teams web API
 
-This guide describes the fork at `5a729696c9`. It records source and synthetic test coverage. Check the installed build separately before relying on these behaviors.
+This guide describes the current source tree. It records source and synthetic test coverage. Check the installed build separately before relying on these behaviors.
 
 ## Start here
 
@@ -21,6 +21,21 @@ const { kind, name, teamName, permissions, scopes } = await api.getActor()
 console.log({ kind, name, teamName, permissions, scopes })
 ```
 
+### Local controller without a token
+
+Enable [optional local access](WEB_UI.md#optional-local-access) on the desktop first. Use a loopback origin and opt in explicitly. The controller omits cookies and authorization in this mode. Supplying a token at the same time is an error. Authenticated calls never retry anonymously.
+
+```js
+import { createWebControls } from 'agent-teams-controller'
+const local = createWebControls({
+  baseUrl: 'http://127.0.0.1:3470',
+  localWithoutSignIn: true
+})
+console.log(await local.getActor())
+```
+
+All clients using this option share one identity and receipt namespace. Generate unique command IDs across clients. Use a separate token for each integration when attribution or team restrictions matter.
+
 ## Credentials and boundaries
 
 | Credential | Authority | Limits |
@@ -28,15 +43,37 @@ console.log({ kind, name, teamName, permissions, scopes })
 | Named browser session | Local account, OIDC, LDAP or trusted proxy, with built-in or custom roles | Approvals require the appropriate permission. Provider setup and origin configuration stay on desktop. |
 | Machine API token | Explicit scopes from `read`, `work`, `teams:operate`, `admin:config`, `admin:notifications`, `admin:other` | Optional exact `teamName` binding. A bound token can use matching typed team routes, actor lookup and eligible receipts. It cannot access schedules, global lists, raw IPC, event streams, proxy routes or admin scopes. |
 | User API token | One named user and a built-in role from `viewer`, `member`, `operator`, `owner` | No approval authority, even for an owner. Named web users can issue these only for themselves. |
-| Shared Web UI sign-in or loopback no-sign-in mode | Broad interactive access | Cannot issue tokens, answer approvals, use the web planner or delete schedules. Avoid these modes for shared production use. |
+| Direct local access or loopback no-sign-in mode | Shared `local client` identity with every machine scope across teams | Includes administration, planner and schedule deletion. The optional switch defaults to off. |
+| Shared Web UI sign-in | Broad interactive access | Cannot issue tokens, answer approvals, use the web planner or delete schedules. Avoid these modes for shared production use. |
 
-Neither API token type can manage tokens, run the planner or approve requests. Web-issued tokens are checked against current configured permissions. External delegation requires an explicit user assignment. Disabling a directory account alone does not revoke an existing token. Remove the assignment or revoke the token. Desktop-issued machine tokens are independent of sign-in accounts.
+Select **All machine permissions across all teams** for the same access as local mode. Machine keys with `teams:operate` can use the planner. User tokens cannot. Neither token type nor local mode can issue credentials or answer approvals. Web-issued tokens are checked against current configured permissions. External delegation requires an explicit user assignment. Disabling a directory account alone does not revoke an existing token. Remove the assignment or revoke the token. Desktop-issued machine tokens are independent of sign-in accounts.
 
 Use the [authenticated route reference](CONTROL-API-DELIVERY.md#calls-and-verification) for tasks, messages, team controls, schedules and command receipts. The browser also has an allowlisted IPC bridge. Some older routes go through a proxy to the local control server. The typed routes' validation, response filtering and durable receipts apply to those routes only.
 
+## Activation confirmation
+
+**Allow automated approval of paid model activation** is a separate switch under **Settings → Access → Web UI → Edit sign-in**. It defaults to off. When enabled, all machine API keys and direct local machine clients skip the cost prompt for metered and unknown prices within their existing permissions. Named sessions and user tokens still use normal cost checks. This grants no workflow approvals. Read `automaticPaidActivation` on `GET /api/app/actor` to check the current caller's effective setting.
+
+The Web UI and web API check planner turns, team creation that starts a runtime, team launches, member additions, replacements and restarts, and schedule creation, updates, resume and manual triggers. A verified included subscription or verified free route proceeds directly. With automatic confirmation off, if any route is metered (`api`) or unknown, the server returns HTTP 428 with `code: activation_confirmation_required` before dispatch. The quote lists `operation`, `teamName`, `keyType`, `models` (provider, backend, model and billing mode), `confirmationId` and `expiresAt`. Token usage and final dollar cost are unknown before execution.
+
+To accept, repeat the same request with the same credential, body and idempotency key and send the ID in `X-Activation-Confirmation`. The ID is single-use and expires after five minutes or a listener restart. A different caller, input or billable route needs a new quote. Local clients share a single identity. Confirming a charge grants no workflow approval permissions.
+
+The browser prompts before resubmitting. The controller exposes the quote on `error.confirmation` or accepts an optional callback that must explicitly return true to retry once.
+
+```js
+const api = createWebControls({
+  baseUrl: process.env.CONTROL_ORIGIN,
+  token: process.env.CONTROL_TOKEN,
+  confirmActivation: async quote => await showCostConfirmation(quote)
+})
+await api.launchTeam('alpha', { cwd: projectPath }, crypto.randomUUID())
+```
+
+Implement `showCostConfirmation` in the requesting client. Launch uses the proxied route and does not provide a durable command receipt. Schedule configuration checks use current routing. Autonomous future runs, native desktop calls, MCP and direct calls to the internal control server do not pass through this web check.
+
 ## Scheduler coverage
 
-All ten commands registered by [desktop scheduler IPC](../../src/main/ipc/schedule.ts) have [typed HTTP bindings](../../src/features/web-remote/main/infrastructure/controlCalls.ts). Nine have bearer-capable [controller methods](../../agent-teams-controller/src/webControls.js). For a user token or session, `view` corresponds to `read` and `operate` to `teams:operate`. Schedule routes are application-wide, including when a schedule targets one team.
+All ten commands registered by [desktop scheduler IPC](../../src/main/ipc/schedule.ts) have [typed HTTP bindings](../../src/features/web-remote/main/infrastructure/controlCalls.ts). All ten have bearer-capable [controller methods](../../agent-teams-controller/src/webControls.js). For a user token or session, `view` corresponds to `read` and `operate` to `teams:operate`. Schedule routes are application-wide, including when a schedule targets one team.
 
 | Method and path | Controller | Required authority or input |
 | --- | --- | --- |
@@ -47,7 +84,7 @@ All ten commands registered by [desktop scheduler IPC](../../src/main/ipc/schedu
 | POST `/api/schedules/{id}/pause` | `pauseSchedule(id, key)` | `teams:operate` |
 | POST `/api/schedules/{id}/resume` | `resumeSchedule(id, key)` | `teams:operate` |
 | POST `/api/schedules/{id}/trigger` | `triggerSchedule(id, key)` | `teams:operate`. Can start real work. |
-| POST `/api/schedules/{id}/delete` | Human session only | Named session with `operate` and `approve`. Body must contain `confirmScheduleId` matching the path. |
+| POST `/api/schedules/{id}/delete` | `deleteSchedule(id, confirmScheduleId, key)` | Machine `admin:other` or named session with `operate` and `approve`. Body must contain `confirmScheduleId` matching the path. |
 | GET `/api/schedules/{id}/runs` | `listRuns(id, {limit, offset})` | `read`. Default limit 50, maximum 200. |
 | GET `/api/schedules/{id}/runs/{runId}/logs` | `getRunLogs(id, runId)` | `read`. Returns stdout and stderr byte counts with a redaction flag. |
 

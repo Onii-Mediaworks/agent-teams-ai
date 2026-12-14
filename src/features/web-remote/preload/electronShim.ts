@@ -16,6 +16,7 @@ function randomClientId(): string {
 export const ipcRenderer = Object.assign(
   createRemoteIpcRenderer({
     clientId: randomClientId(),
+    confirmActivation: (message) => window.confirm(message),
     openEvents: (url) =>
       new EventSource(url) as unknown as ReturnType<
         Parameters<typeof createRemoteIpcRenderer>[0]['openEvents']

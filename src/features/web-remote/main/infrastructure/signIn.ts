@@ -1,5 +1,5 @@
 /** Turns whatever a request carries into a person and their permissions. */
-import { OWNER, type Principal, resolvePrincipal } from '../../core/domain/roles';
+import { type Principal, resolvePrincipal } from '../../core/domain/roles';
 
 import { userFromLdap } from './ldapAuth';
 import { OidcClient } from './oidcClient';
@@ -39,7 +39,7 @@ export class SignIn {
 
   principalFor(headers: IncomingHttpHeaders): Principal | null {
     const { settings } = this.deps;
-    if (settings?.noSignIn) return { ...OWNER('this computer'), source: 'loopback' };
+    if (settings?.noSignIn) return null;
     if (settings?.proxy) {
       const user = userFromProxy(settings.proxy, headers);
       if (user) return this.withRole(user);

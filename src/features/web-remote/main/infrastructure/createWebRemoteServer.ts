@@ -1,8 +1,4 @@
-/**
- * The browser-facing server. It is separate from the local control API (which has
- * no authentication and must stay on loopback): everything here except the sign-in
- * page requires a session.
- */
+/** Browser-facing server. Resolve local access only at the HTTP boundary. */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -23,9 +19,11 @@ import { permitsToken } from '../../core/domain/tokenPolicy';
 import { permissionFor, scopeForChannel } from '../../core/domain/channelPermissions';
 import { isRemoteChannelAllowed } from '../../core/domain/channelPolicy';
 
+import { createActivationGate, keyType, type ActivationGate } from './activation';
 import { registerApiProxy } from './apiProxy';
 import { type ControlWriter, registerControlCalls } from './controlHttp';
 import { createRemoteSender, type IpcRegistry } from './ipcRegistry';
+import { localClientPrincipal } from './localClientPrincipal';
 import { continuePage, loginPage } from './loginPage';
 import { type LoginResult, readCookie, SESSION_COOKIE } from './sessionAuth';
 import { SignIn } from './signIn';
@@ -100,7 +98,7 @@ function sameOrigin(origin: string, hostHeader: string): boolean {
 /** A token has exactly the scopes it was given; a signed-in person has a role. */
 function mayCall(principal: Principal | undefined, channel: string): boolean {
   if (!principal || principal.teamName) return false;
-  if (channel === 'teamSetup:draft')
+  if (channel === 'teamSetup:draft' && !principal.scopes)
     return (
       !principal.viaToken &&
       (principal.source === 'local' || principal.source === 'external') &&
@@ -109,8 +107,8 @@ function mayCall(principal: Principal | undefined, channel: string): boolean {
   const permission = permissionFor(channel);
   const humanOnly =
     permission === 'approve' ||
-    channel === 'schedule:delete' ||
-    channel === 'team:permanentlyDeleteTeam';
+    (!principal.scopes &&
+      (channel === 'schedule:delete' || channel === 'team:permanentlyDeleteTeam'));
   if (
     humanOnly &&
     (principal.viaToken ||
@@ -138,10 +136,37 @@ function sendHtml(reply: FastifyReply, status: number, html: string): FastifyRep
 
 export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<WebRemoteServer> {
   const { config, registry, rendererDir, log } = deps;
+  const checkCost = createActivationGate(registry);
   const signIn = deps.signIn ?? new SignIn(config);
   const auth = signIn.sessions;
+  const sessionFor = (request: FastifyRequest): Principal | null =>
+    signIn.principalFor(request.headers) ?? localClientPrincipal(request, config.settings);
   const policy = (record: ApiTokenRecord): boolean => permitsToken(record, config.settings);
   const principals = new WeakMap<FastifyRequest, Principal>();
+  const current = (request: FastifyRequest) => {
+    const original = principals.get(request);
+    if (original?.viaToken)
+      return deps.apiTokens?.isActive(request.headers.authorization, policy) ? original : undefined;
+    return sessionFor(request) ?? undefined;
+  };
+  const automaticPaidActivation = (actor: Principal) =>
+    keyType(actor) === 'machine' && config.settings?.allowAutomatedPaidActivation === true;
+  const activation: ActivationGate = async (request, reply, actor, channel, args) => {
+    if (!automaticPaidActivation(actor) && !(await checkCost(request, reply, actor, channel, args)))
+      return false;
+    // Provider lookup can outlive a session or a token revocation.
+    const active = current(request);
+    if (
+      !active ||
+      active.tokenId !== actor.tokenId ||
+      active.source !== actor.source ||
+      active.name !== actor.name
+    ) {
+      reply.code(401).send({ error: 'Sign in required' });
+      return false;
+    }
+    return true;
+  };
   const sendLoginPage = (reply: FastifyReply, status: number, message?: string): FastifyReply =>
     sendHtml(reply, status, loginPage(signIn.offers, message));
   const clients = new Map<string, Set<ServerResponse>>();
@@ -195,7 +220,7 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
           .header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
           .header(
             'Access-Control-Allow-Headers',
-            `authorization, content-type, idempotency-key, ${WEB_REMOTE_CLIENT_HEADER}`
+            `authorization, content-type, idempotency-key, x-activation-confirmation, ${WEB_REMOTE_CLIENT_HEADER}`
           )
           .header('Access-Control-Max-Age', '600')
           .code(204)
@@ -220,7 +245,7 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
       }
       return reply.code(401).send({ error: 'Invalid or expired token' });
     }
-    const principal = signIn.principalFor(request.headers);
+    const principal = sessionFor(request);
     if (principal) {
       principals.set(request, principal);
       return;
@@ -341,6 +366,8 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
   app.post(WEB_REMOTE_ROUTES.invoke, async (request, reply) => {
     const call = readCall(request, reply);
     if (!call) return reply;
+    if (!(await activation(request, reply, principals.get(request)!, call.channel, call.args)))
+      return reply;
     try {
       const value = await registry.invoke(call.channel, senderFor(call.clientId), call.args);
       return { ok: true, value: encodeWire(value) } satisfies WebRemoteReply;
@@ -350,9 +377,11 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     }
   });
 
-  app.post(WEB_REMOTE_ROUTES.send, (request, reply) => {
+  app.post(WEB_REMOTE_ROUTES.send, async (request, reply) => {
     const call = readCall(request, reply);
     if (!call) return reply;
+    if (!(await activation(request, reply, principals.get(request)!, call.channel, call.args)))
+      return reply;
     registry.emit(call.channel, senderFor(call.clientId), call.args);
     return reply.code(204).send();
   });
@@ -373,7 +402,7 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     streamChecks.set(response, () =>
       viewer?.viaToken
         ? deps.apiTokens?.isActive(request.headers.authorization, policy) === true
-        : signIn.principalFor(request.headers)?.permissions.has('view') === true
+        : sessionFor(request)?.permissions.has('view') === true
     );
     // Hijacking bypasses Fastify's normal CORS and security header flush.
     for (const [key, value] of Object.entries(reply.getHeaders())) {
@@ -458,7 +487,8 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     reply.header('Cache-Control', 'no-store');
     const human = !actor.viaToken && actor.source !== 'loopback' && actor.source !== 'bootstrap';
     return {
-      kind: actor.viaToken ? (actor.scopes ? 'machine' : 'user-token') : 'session',
+      kind: keyType(actor),
+      automaticPaidActivation: automaticPaidActivation(actor),
       name: actor.name,
       teamName: actor.teamName ?? null,
       permissions: [...actor.permissions].filter((p) => p !== 'approve' || human),
@@ -467,20 +497,15 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
     };
   });
   registerControlCalls(app, {
+    activation,
     registry,
     principalOf: (request) => principals.get(request),
     writer: deps.writer,
     noSignIn: config.settings?.noSignIn,
-    current: (request) => {
-      const original = principals.get(request);
-      if (original?.viaToken)
-        return deps.apiTokens?.isActive(request.headers.authorization, policy)
-          ? original
-          : undefined;
-      return signIn.principalFor(request.headers) ?? undefined;
-    },
+    current,
   });
   registerApiProxy(app, {
+    activation,
     principalOf: (request) => principals.get(request),
     controlPort: deps.controlPort ?? (() => null),
     log,

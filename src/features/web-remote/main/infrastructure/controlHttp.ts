@@ -12,6 +12,7 @@ import { permissionFor, scopeForChannel } from '../../core/domain/channelPermiss
 import { controlCalls, identifier, InvalidCall, object, RefusedCall, unwrap } from './controlCalls';
 import { createRemoteSender, type IpcRegistry } from './ipcRegistry';
 
+import type { ActivationGate } from './activation';
 import type { Principal } from '../../core/domain/roles';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
@@ -21,6 +22,7 @@ export interface ControlWriter {
 }
 
 interface Dependencies {
+  activation: ActivationGate;
   registry: IpcRegistry;
   current(request: FastifyRequest): Principal | undefined;
   noSignIn?: boolean;
@@ -109,9 +111,11 @@ function authorized(
 ): boolean {
   if (
     channel === 'schedule:delete' &&
+    !actor.scopes &&
     (actor.viaToken ||
       noSignIn ||
       actor.source === 'bootstrap' ||
+      actor.source === 'loopback' ||
       !actor.permissions.has('approve'))
   )
     return false;
@@ -205,6 +209,15 @@ export function registerControlCalls(app: FastifyInstance, deps: Dependencies): 
           const writer = deps.writer?.();
           if (!writer || !(await writer.isDurable()))
             return reply.code(503).send({ code: 'ledger_unavailable' });
+          if (call.channel.startsWith('schedule:')) {
+            const existing = await writer.runner.lookup({
+              namespace: 'web-control',
+              scopeKey: scope(actor),
+              commandId: key,
+            });
+            if (!existing && !(await deps.activation(request, reply, actor, call.channel, args)))
+              return reply;
+          }
           const outcome = await writer.runner.run(
             {
               namespace: 'web-control',

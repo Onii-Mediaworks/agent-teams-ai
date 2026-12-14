@@ -5,12 +5,13 @@ import {
   type EventStream,
 } from '../../../src/features/web-remote/preload/remoteIpcRenderer';
 
-function setup(reply: unknown) {
+function setup(reply: unknown, confirmActivation?: (message: string) => boolean) {
   const stream: EventStream = { readyState: 0, onopen: null, onerror: null, onmessage: null };
   const fetch = vi.fn(async () => new Response(JSON.stringify(reply)));
   const reload = vi.fn();
   const ipc = createRemoteIpcRenderer({
     clientId: 'client-1',
+    confirmActivation,
     openEvents: () => stream,
     fetch,
     reload,
@@ -28,6 +29,40 @@ describe('browser ipcRenderer', () => {
     await expect(result).resolves.toBe(7);
   });
 
+  it.each([true, false])(
+    'only retries the quoted launch on explicit acceptance (%s)',
+    async (accepted) => {
+      const confirm = vi.fn(() => accepted);
+      const { ipc, stream, fetch } = setup({ ok: true, value: 7 }, confirm);
+      fetch.mockResolvedValueOnce(
+        Response.json(
+          {
+            code: 'activation_confirmation_required',
+            error: 'Cost confirmation needed',
+            confirmationId: 'quoted',
+            operation: 'team:launch',
+            models: [{ provider: 'codex', model: 'm', billing: 'api' }],
+          },
+          { status: 428 }
+        )
+      );
+      stream.onopen?.();
+      const call = ipc.invoke('team:launch', { teamName: 'alpha' });
+      if (accepted) {
+        await expect(call).resolves.toBe(7);
+        expect(fetch).toHaveBeenLastCalledWith(
+          expect.any(String),
+          expect.objectContaining({
+            headers: expect.objectContaining({ 'x-activation-confirmation': 'quoted' }),
+          })
+        );
+      } else {
+        await expect(call).rejects.toThrow('Cost confirmation needed');
+        expect(fetch).toHaveBeenCalledOnce();
+      }
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('codex · m · api'));
+    }
+  );
   it('rejects with the server message when a call is refused', async () => {
     const { ipc, stream } = setup({ ok: false, error: 'only in the desktop app' });
     stream.onopen?.();

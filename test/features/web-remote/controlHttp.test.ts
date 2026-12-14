@@ -28,6 +28,7 @@ const { createWebControls } = createRequire(import.meta.url)(
   createWebControls(options: {
     baseUrl: string;
     token: string;
+    confirmActivation?: (quote: unknown) => boolean;
     fetch: (url: URL, init: RequestInit) => Promise<Response>;
   }): Record<string, (...args: unknown[]) => Promise<unknown>>;
 };
@@ -58,10 +59,11 @@ describe('controller through authenticated HTTP to desktop handlers', () => {
   let dir: string;
   let server: Awaited<ReturnType<typeof createWebRemoteServer>>;
   let tokens: ApiTokenStore;
-  const client = (token: string) =>
+  const client = (token: string, confirmActivation?: (quote: unknown) => boolean) =>
     createWebControls({
       baseUrl: 'https://localhost',
       token,
+      confirmActivation,
       fetch: async (url, init) => {
         const result = await server.app.inject({
           method: init.method as 'GET' | 'POST',
@@ -159,7 +161,16 @@ describe('controller through authenticated HTTP to desktop handlers', () => {
     await expect(actor.setArchived('beta', false, 'restore')).resolves.toMatchObject({ ok: true });
   });
   it('passes schedule arguments, enforces manual approval and limits returned write data', async () => {
-    const actor = await issue(['read', 'teams:operate']);
+    const confirmActivation = vi.fn(() => true);
+    const actor = client(
+      (
+        await tokens.create(
+          { name: 'scheduler', scopes: ['read', 'teams:operate'], expiresInDays: null },
+          OWNER('test')
+        )
+      ).secret,
+      confirmActivation
+    );
     const handler = vi.fn(() => ({ success: true, data: { id: 's1', prompt: 'private' } }));
     for (const verb of [
       'list',
@@ -210,7 +221,8 @@ describe('controller through authenticated HTTP to desktop handlers', () => {
     expect(handler).toHaveBeenLastCalledWith(expect.anything(), 's1', 'r1');
     for (const method of ['pauseSchedule', 'resumeSchedule', 'triggerSchedule'])
       await actor[method]('s1', method);
-    expect(handler).toHaveBeenCalledTimes(9);
+    expect(confirmActivation).toHaveBeenCalledTimes(4);
+    expect(handler).toHaveBeenCalledTimes(15);
   });
   it('does not execute writes without durable storage', async () => {
     const actor = await issue(['teams:operate']);
@@ -394,7 +406,7 @@ describe('controller through authenticated HTTP to desktop handlers', () => {
     });
     expect(pause).not.toHaveBeenCalled();
   });
-  it('allows planner turns for named operators only', async () => {
+  it('quotes planner turns for machine keys and named operators', async () => {
     const handler = vi.fn(() => ({ ok: true, answer: 'Ready' }));
     ipc.handle('teamSetup:draft', handler);
     const call = (headers: Record<string, string>) =>
@@ -408,17 +420,17 @@ describe('controller through authenticated HTTP to desktop handlers', () => {
       { name: 'service', scopes: ['teams:operate'], expiresInDays: null },
       OWNER('test')
     );
-    expect((await call({ authorization: 'Bearer ' + secret })).statusCode).toBe(403);
+    expect((await call({ authorization: 'Bearer ' + secret })).statusCode).toBe(428);
     for (const source of ['bootstrap', 'loopback', 'external'] as const) {
       const session = signIn.sessions.start({ ...OWNER('operator'), source });
       if (session.status !== 'ok') throw Error('session missing');
       expect((await call({ cookie: SESSION_COOKIE + '=' + session.sessionId })).statusCode).toBe(
-        source === 'external' ? 200 : 403
+        source === 'external' ? 428 : 403
       );
     }
-    expect(handler).toHaveBeenCalledOnce();
+    expect(handler).not.toHaveBeenCalled();
   });
-  it('requires a human session and exact confirmation for schedule removal', async () => {
+  it('requires admin:other or a human approver and exact confirmation for schedule removal', async () => {
     const handler = vi.fn(() => ({ success: true }));
     ipc.handle('schedule:delete', handler);
     const { secret } = await tokens.create(
@@ -439,6 +451,73 @@ describe('controller through authenticated HTTP to desktop handlers', () => {
     expect((await remove(headers, 's2')).statusCode).toBe(400);
     expect(handler).not.toHaveBeenCalled();
     expect((await remove(headers, 's1')).statusCode).toBe(200);
-    expect(handler).toHaveBeenCalledOnce();
+    const machine = await issue(['admin:other']);
+    await expect(machine.deleteSchedule('s2', 's2', 'remove2')).resolves.toMatchObject({
+      ok: true,
+    });
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it('binds one-use confirmations to the caller, request and current provider route', async () => {
+    const handler = vi.fn(() => ({ ok: true }));
+    ipc.handle('teamSetup:draft', handler);
+    const status = {
+      providerId: 'codex',
+      authenticated: true,
+      verificationState: 'verified',
+      authMethod: 'api_key',
+      defaultModel: 'm',
+      modelCatalog: {
+        providerId: 'codex',
+        status: 'ready',
+        staleAt: new Date(Date.now() + 600000).toISOString(),
+        models: [{ id: 'm', launchModel: 'm', metadata: { free: false } }],
+      },
+    };
+    ipc.handle('cliInstaller:getProviderStatus', () => ({ success: true, data: status }));
+    const mint = async () =>
+      (
+        await tokens.create(
+          { name: 'planner', scopes: ['teams:operate'], expiresInDays: null },
+          OWNER('test')
+        )
+      ).secret;
+    const key = await mint();
+    const send = (secret: string, quote?: string, goal = 'plan') =>
+      server.app.inject({
+        method: 'POST',
+        url: '/web-remote/invoke',
+        headers: {
+          'x-web-remote-client': 'planner-12345',
+          authorization: 'Bearer ' + secret,
+          ...(quote ? { 'x-activation-confirmation': quote } : {}),
+        },
+        payload: { channel: 'teamSetup:draft', args: [{ goal, providerId: 'codex' }] },
+      });
+    const first = await send(key);
+    expect(first.statusCode).toBe(428);
+    expect(first.json()).toMatchObject({
+      keyType: 'machine',
+      models: [{ model: 'm', billing: 'api' }],
+    });
+    const quote = first.json().confirmationId;
+    expect((await send(await mint(), quote)).statusCode).toBe(428);
+    expect((await send(key, quote, 'different')).statusCode).toBe(428);
+    status.defaultModel = 'changed';
+    expect((await send(key, quote)).statusCode).toBe(428);
+    status.defaultModel = 'm';
+    expect(handler).not.toHaveBeenCalled();
+    expect((await send(key, quote)).statusCode).toBe(200);
+    expect((await send(key, quote)).statusCode).toBe(428);
+    status.authMethod = 'chatgpt';
+    expect((await send(key)).statusCode).toBe(200);
+    status.authMethod = 'api_key';
+    status.modelCatalog.models[0].metadata.free = true;
+    expect((await send(key)).statusCode).toBe(200);
+    status.modelCatalog.status = 'stale';
+    expect((await send(key)).statusCode).toBe(428);
+    status.verificationState = 'unknown';
+    expect((await send(key)).json().models[0].billing).toBe('unknown');
+    expect(handler).toHaveBeenCalledTimes(3);
   });
 });

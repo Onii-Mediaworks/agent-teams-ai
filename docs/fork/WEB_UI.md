@@ -12,7 +12,19 @@ The desktop app can serve its interface to a browser through an allowlisted brid
 | LDAP | Over `ldaps://`. The app binds as the person signing in. |
 | Reverse proxy | The proxy sends the user and group headers, plus a secret header only it knows, so a local program cannot pose as it. |
 | Accounts kept in the app | Least preferred. Passwords are stored as scrypt hashes. |
-| No sign-in | Loopback only. Local callers receive broad access with restrictions on human-only operations. |
+| No sign-in | Loopback only. Direct local callers receive all machine scopes. |
+
+## Optional local access
+
+On the desktop, open **Settings → Access → Web UI**, edit sign-in, keep a named method and switch on **Allow local clients without sign-in**. Save to restart the web listener. This switch defaults to off. The saved setting is `allowLocalWithoutSignIn`. The separate **No sign-in** method still restricts the entire listener to loopback. Environment-managed shared login does not use this switch.
+
+With the switch on, an unauthenticated direct loopback request gets all machine scopes across teams, including administration, the planner and schedule deletion. Local clients can confirm their own [potentially billable activations](API.md#activation-confirmation). They cannot answer approvals or issue credentials. Named sessions and API tokens keep their own permissions. An invalid bearer or stale session cookie is refused. Clear an expired session cookie or sign in again.
+
+Both the TCP peer and Host must be loopback. Use `127.0.0.1`, `localhost` or `[::1]`. Forwarding headers disqualify the request. Remote clients still need authentication. The desktop control port, MCP and the standalone dashboard have separate access rules.
+
+Any process with access to the loopback port, including a local agent, can use this shared identity. A tunnel or local relay that rewrites the Host and removes forwarding metadata can look local. Separate scoped credentials support team isolation and per-caller auditing.
+
+**Allow automated approval of paid model activation** is a separate switch under **Settings → Access → Web UI → Edit sign-in**. It defaults to off. When enabled, all machine API keys and direct local machine clients skip the cost prompt for metered and unknown prices within their existing permissions. Named sessions and user tokens still use normal cost checks. This grants no workflow approvals. Read `automaticPaidActivation` on `GET /api/app/actor` to check the current caller's effective setting.
 
 ## Roles
 
@@ -110,7 +122,7 @@ for setups where something else already controls access.
 
 ## Team planner
 
-Open **Team planner** on Dashboard or Teams. The web bridge requires a named session with the operate permission. A shared sign-in token, a loopback session or a bearer token cannot run model turns. Choose the planner provider and model before sending. The provider default can incur charges. The planner's own model selection is independent of the team you design.
+Open **Team planner** on Dashboard or Teams. The web bridge accepts a named operator session, an unbound machine key with `teams:operate`, or full local access. Shared sign-in and user API tokens cannot run planner turns. Choose the planner provider and model before sending. The provider default can incur charges. The planner's own model selection is independent of the team you design.
 
 Try asking “Which teams should share a reviewer?” or “How should engineering hand off a release to operations?” Follow up with constraints such as “Keep worker inference local” or “Draft the review team.” Advice can stand alone. **Review team draft** opens the editable creation page. You can select an existing parent unit first. **Open organization map** takes you to the editor for reporting lines and relationships. The planner cannot create teams, apply connections, grant permissions or launch work.
 

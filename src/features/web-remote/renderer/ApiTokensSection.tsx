@@ -256,6 +256,17 @@ export const ApiTokensSection = (): React.JSX.Element | null => {
         <legend className="text-sm text-text-secondary">
           {t('webUi.tokens.scopes', { defaultValue: 'What the token may do' })}
         </legend>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setTeamName('');
+            setScopes([...SCOPE_ORDER]);
+          }}
+        >
+          All machine permissions across all teams
+        </Button>
         {SCOPE_ORDER.map((scope) => (
           <label key={scope} className="flex items-start gap-2 text-sm">
             <input
