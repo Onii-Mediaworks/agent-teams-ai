@@ -27,6 +27,9 @@ vi.mock('@renderer/api', () => ({
       replaceMembers: vi.fn(async () => {}),
       removeMember: vi.fn(async () => {}),
       restartMember: vi.fn(async () => {}),
+      getMemberSettingsTarget: vi.fn(),
+      getSavedRequest: vi.fn(async () => null),
+      updateMemberSettings: vi.fn(),
     },
   },
 }));
@@ -1509,10 +1512,36 @@ describe('EditTeamDialog', () => {
     });
   });
 
-  it('shows an inline lead runtime action inside the lead context row', async () => {
+  it('opens the saved lead editor and saves defaults without relaunching', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 
     const onChangeLeadRuntime = vi.fn();
+    const onSaved = vi.fn();
+    vi.mocked(api.teams.getMemberSettingsTarget).mockResolvedValue({
+      name: 'lead',
+      agentType: 'team-lead',
+      agentId: null,
+      joinedAt: null,
+      settings: {
+        role: 'Team Lead',
+        workflow: null,
+        isolation: null,
+        providerId: 'anthropic',
+        providerBackendId: null,
+        model: 'saved-lead-model',
+        effort: 'medium',
+        fastMode: null,
+        mcpPolicy: null,
+      },
+    });
+    vi.mocked(api.teams.updateMemberSettings).mockResolvedValue({
+      outcome: 'completed',
+      effect: 'persisted_only',
+      memberName: 'lead',
+      previousFingerprint: 'old',
+      currentFingerprint: 'new',
+      replayed: false,
+    });
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
@@ -1536,7 +1565,8 @@ describe('EditTeamDialog', () => {
           projectPath: '/tmp/project',
           onClose: vi.fn(),
           onChangeLeadRuntime,
-          onSaved: vi.fn(),
+          onSaved,
+          isTeamAlive: true,
         })
       );
       await Promise.resolve();
@@ -1550,7 +1580,34 @@ describe('EditTeamDialog', () => {
       await Promise.resolve();
     });
 
-    expect(onChangeLeadRuntime).toHaveBeenCalledTimes(1);
+    expect(api.teams.getMemberSettingsTarget).toHaveBeenCalledWith({
+      teamName: 'team-alpha',
+      memberName: 'lead',
+      defaultsOnly: true,
+    });
+    expect(host.textContent).toContain('Takes effect after relaunch.');
+    expect(vi.mocked(MembersEditorSection).mock.lastCall?.[0].members[0]?.model).toBe(
+      'saved-lead-model'
+    );
+    expect(onChangeLeadRuntime).not.toHaveBeenCalled();
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('[data-testid="change-member-runtime"]')?.click();
+    });
+    const save = Array.from(host.querySelectorAll('button')).find(
+      (candidate) => candidate.textContent === 'Save'
+    );
+    expect(save).toBeTruthy();
+    await act(async () => save?.click());
+    expect(api.teams.updateMemberSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        teamName: 'team-alpha',
+        targetKind: 'lead',
+        defaultsOnly: true,
+        leadRuntime: expect.objectContaining({ providerId: 'codex', model: 'gpt-5.4' }),
+      })
+    );
+    expect(onSaved).toHaveBeenCalledOnce();
+    expect(onChangeLeadRuntime).not.toHaveBeenCalled();
 
     await act(async () => {
       root.unmount();
