@@ -7,6 +7,7 @@ import {
   RUNTIME_LOCAL_PROVIDER_PROBE,
   RUNTIME_LOCAL_PROVIDER_SCAN,
   RUNTIME_LOCAL_PROVIDER_SCOPES,
+  RUNTIME_OPENROUTER_USAGE,
   RUNTIME_PROVIDER_COMPANION_ACTION,
   RUNTIME_PROVIDER_COMPANION_CONNECT,
   RUNTIME_PROVIDER_COMPANION_INSTALL,
@@ -171,6 +172,19 @@ export function registerRuntimeProviderManagementIpc(
   ipcMain: IpcMain,
   feature: RuntimeProviderManagementFeatureFacade
 ): void {
+  let pendingOpenRouterUsage: ReturnType<
+    RuntimeProviderManagementFeatureFacade['getOpenRouterUsage']
+  > | null = null;
+  ipcMain.handle(
+    RUNTIME_OPENROUTER_USAGE,
+    (): ReturnType<RuntimeProviderManagementFeatureFacade['getOpenRouterUsage']> => {
+      pendingOpenRouterUsage ??= feature.getOpenRouterUsage().finally(() => {
+        pendingOpenRouterUsage = null;
+      });
+      return pendingOpenRouterUsage;
+    }
+  );
+
   const localProviderError = <
     T extends
       | RuntimeLocalProviderListResponse

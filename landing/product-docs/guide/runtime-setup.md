@@ -126,6 +126,12 @@ If OpenCode launches but a teammate never becomes deliverable, inspect lane evid
 
 Open **Provider Settings → OpenCode → Custom & local providers**, then choose **Custom OpenAI-compatible server** in **Server app**. Enter your provider ID, HTTPS API base URL, and API key, then click **Test connection**. Select a model and use **Save & verify**. To add it for one team member without changing OpenCode's defaults, leave both default-model options unchecked and select the model when editing that team member.
 
+For **Arli AI**, pick its preset in **Server app**. It fills in the hosted API address and leaves both default-model options off for a new connection.
+
+### OpenRouter usage
+
+In the OpenCode provider section, select **Check usage** under **OpenRouter usage**. The app reads monthly spend, the remaining key budget, and the daily free-request allowance from OpenRouter using the key saved in Agent Teams. It sends no prompts and doesn’t change billing or routing. It does not look up project-specific credentials, and fields OpenRouter omits are shown as **Not reported**.
+
 ## Local models
 
 Open **Provider Settings** to add Ollama, LM Studio, Atomic Chat, llama.cpp, or a custom OpenAI-compatible server. Start the local server first, then select its preset, discover a model, and use **Add and test** before assigning it to a teammate. Ollama defaults to `http://127.0.0.1:11434/v1` and LM Studio to `http://127.0.0.1:1234/v1`; change the URL if your server uses another address.

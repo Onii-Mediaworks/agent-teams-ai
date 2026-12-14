@@ -64,12 +64,23 @@ describe('runtimeLocalProvider', () => {
     }
   });
 
+  it('pins the Arli preset to the hosted HTTPS API', () => {
+    expect(normalizeRuntimeLocalProviderTarget({ presetId: 'arli' })).toMatchObject({
+      providerId: 'arli',
+      baseUrl: 'https://api.arliai.com/v1',
+    });
+    expect(() =>
+      normalizeRuntimeLocalProviderTarget({
+        presetId: 'arli',
+        baseUrl: 'https://unrelated.example/v1',
+      })
+    ).toThrow('Choose Custom OpenAI-compatible server');
+  });
+
   it('rejects query and fragment delimiters, including empty ones', () => {
     for (const presetId of ['opendesign-go', 'custom', 'ollama'] as const) {
       const endpoint =
-        presetId === 'ollama'
-          ? 'http://127.0.0.1:11434/v1'
-          : 'https://amr-link.open-design.ai/v1';
+        presetId === 'ollama' ? 'http://127.0.0.1:11434/v1' : 'https://amr-link.open-design.ai/v1';
       for (const suffix of ['?', '#', '/?', '/#', '?x=1', '#fragment', '?#']) {
         expect(() =>
           normalizeRuntimeLocalProviderTarget({ presetId, baseUrl: endpoint + suffix })

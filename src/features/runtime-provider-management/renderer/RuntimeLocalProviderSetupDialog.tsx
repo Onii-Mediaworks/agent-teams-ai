@@ -427,7 +427,9 @@ export const RuntimeLocalProviderSetupDialog = ({
     if (scanLoading) return 'Looking for local model servers on this computer...';
     if (apiKeyRequiredForEdit) return 'Re-enter the stored API key to verify and save changes.';
     if (!serverConnected) {
-      return `Start ${selectedPreset.displayName}, then test the connection.`;
+      return selectedPreset.id === 'arli'
+        ? 'Enter your Arli AI key, then test the connection.'
+        : `Start ${selectedPreset.displayName}, then test the connection.`;
     }
     if (!serverHasModels) {
       return `Load a model in ${selectedPreset.displayName}, then refresh the model list.`;
@@ -448,6 +450,7 @@ export const RuntimeLocalProviderSetupDialog = ({
     scanLoading,
     selectedModelId,
     selectedProjectDeleted,
+    selectedPreset.id,
     selectedPreset.displayName,
     serverConnected,
     serverHasModels,
@@ -572,6 +575,10 @@ export const RuntimeLocalProviderSetupDialog = ({
     setBaseUrl(preset.defaultBaseUrl);
     setAllowPrivateNetwork(false);
     setApiKey('');
+    if (preset.id === 'arli') {
+      setSetAsDefault(false);
+      setSetAsSmallModel(false);
+    }
     const scanned = scanProbes.find((candidate) => candidate.preset.id === preset.id) ?? null;
     setProbe(scanned?.state === 'available' ? scanned : null);
     setSelectedModelId(scanned?.models[0]?.id ?? '');
@@ -878,7 +885,7 @@ export const RuntimeLocalProviderSetupDialog = ({
       ) ?? RUNTIME_LOCAL_PROVIDER_PRESETS.find((candidate) => candidate.id === 'custom');
     if (nextPreset) selectPreset(nextPreset.id);
     setEditingProviderId(null);
-    const assignDefaults = configuredProviders.length === 0;
+    const assignDefaults = nextPreset?.id !== 'arli' && configuredProviders.length === 0;
     setSetAsDefault(assignDefaults);
     setSetAsSmallModel(assignDefaults);
     showProviderView('editor');

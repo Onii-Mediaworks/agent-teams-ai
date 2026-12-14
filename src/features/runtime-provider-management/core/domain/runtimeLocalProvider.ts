@@ -54,6 +54,14 @@ export const RUNTIME_LOCAL_PROVIDER_PRESETS: readonly RuntimeLocalProviderPreset
     scannable: false,
   },
   {
+    id: 'arli',
+    providerId: 'arli',
+    displayName: 'Arli AI',
+    defaultBaseUrl: 'https://api.arliai.com/v1',
+    description: 'Connect to hosted Arli AI models with a text-generation API key.',
+    scannable: false,
+  },
+  {
     id: 'custom',
     providerId: 'local',
     displayName: 'Custom OpenAI-compatible server',
@@ -135,9 +143,7 @@ export function normalizeRuntimeLocalProviderTarget(input: {
       : null;
   // Keep the HTTPS diagnostic for the built-in remote host before checking its
   // exact HTTPS origin and canonical API path. Other origins still fail closed.
-  const remotePresetUrl = allowedRemotePresetBaseUrl
-    ? new URL(allowedRemotePresetBaseUrl)
-    : null;
+  const remotePresetUrl = allowedRemotePresetBaseUrl ? new URL(allowedRemotePresetBaseUrl) : null;
   if (
     remotePresetUrl &&
     url.hostname === remotePresetUrl.hostname &&

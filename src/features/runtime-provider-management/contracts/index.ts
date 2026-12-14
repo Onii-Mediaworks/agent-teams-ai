@@ -6,6 +6,7 @@ export {
   normalizeRuntimeErrorDetails,
   runtimeErrorDetailRows,
 } from './errorDiagnostics';
+export type { OpenRouterUsage } from './openRouterUsage';
 export type * from './types';
 export {
   isRuntimeProviderCompanionAction,

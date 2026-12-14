@@ -1,3 +1,4 @@
+import type { OpenRouterUsage } from './openRouterUsage';
 import type {
   RuntimeLocalProviderConfigureInput,
   RuntimeLocalProviderConfigureResponse,
@@ -38,6 +39,7 @@ import type {
 } from './types';
 
 export interface RuntimeProviderManagementApi {
+  getOpenRouterUsage(): Promise<OpenRouterUsage>;
   listLocalProviders(
     input: RuntimeLocalProviderListInput
   ): Promise<RuntimeLocalProviderListResponse>;

@@ -35,6 +35,7 @@ import {
 } from './ui/RuntimeProviderQuickConnectView';
 import { XiaomiMiMoTokenPlanSetupDialog } from './ui/XiaomiMiMoTokenPlanSetupDialog';
 import { getOpenCodeInstallLabels } from './openCodeInstallLabels';
+import { OpenRouterUsagePanel } from './OpenRouterUsagePanel';
 import { OPEN_CODE_GATEWAYS, OPEN_CODE_PLANS, sortQuickConnectCards } from './quickProviderCards';
 import { RuntimeLocalProviderSetupDialog } from './RuntimeLocalProviderSetupDialog';
 
@@ -706,6 +707,7 @@ export const RuntimeProviderQuickConnect = ({
         onSetupLocalModel={() => setLocalProviderSetupOpen(true)}
         onBrowseProviders={() => onBrowseProviders()}
       />
+      {gate === 'ready' ? <OpenRouterUsagePanel /> : null}
       <RuntimeLocalProviderSetupDialog
         open={localProviderSetupOpen}
         onOpenChange={setLocalProviderSetupOpen}

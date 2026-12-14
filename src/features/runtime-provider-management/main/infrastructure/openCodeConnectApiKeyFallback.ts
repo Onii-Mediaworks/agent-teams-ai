@@ -90,6 +90,20 @@ async function readOpenCodeAuthStore(authStorePath: string): Promise<Record<stri
   return { ...(parsed as Record<string, unknown>) };
 }
 
+/** Read the managed OpenRouter API credential without returning it across IPC. */
+export async function readManagedOpenCodeApiKey(): Promise<string> {
+  const record = (await readOpenCodeAuthStore(resolveOpenCodeGlobalAuthStorePath())).openrouter;
+  if (
+    typeof record !== 'object' ||
+    record === null ||
+    !('type' in record) ||
+    record.type !== 'api'
+  ) {
+    return '';
+  }
+  return 'key' in record && typeof record.key === 'string' ? record.key.trim() : '';
+}
+
 class OpenCodeAuthStoreConflictError extends Error {}
 
 /**

@@ -3,6 +3,7 @@ import {
   RUNTIME_LOCAL_PROVIDER_LIST,
   RUNTIME_LOCAL_PROVIDER_PROBE,
   RUNTIME_LOCAL_PROVIDER_SCAN,
+  RUNTIME_OPENROUTER_USAGE,
   RUNTIME_PROVIDER_COMPANION_ACTION,
   RUNTIME_PROVIDER_COMPANION_CONNECT,
   RUNTIME_PROVIDER_COMPANION_INSTALL,
@@ -71,6 +72,7 @@ export function createRuntimeProviderManagementBridge(
   ipcRenderer: IpcRenderer
 ): RuntimeProviderManagementApi {
   return {
+    getOpenRouterUsage: () => ipcRenderer.invoke(RUNTIME_OPENROUTER_USAGE),
     listLocalProviders: (
       input: RuntimeLocalProviderListInput
     ): Promise<RuntimeLocalProviderListResponse> =>

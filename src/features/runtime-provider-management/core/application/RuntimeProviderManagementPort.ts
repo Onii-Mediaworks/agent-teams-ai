@@ -7,6 +7,7 @@ export type RuntimeProviderManagementPort = Omit<
   | 'connectCompanion'
   | 'runCompanionAction'
   | 'onCompanionProgress'
+  | 'getOpenRouterUsage'
   | 'listLocalProviders'
   | 'scanLocalProviders'
   | 'probeLocalProvider'

@@ -13,6 +13,7 @@ import {
   type ReadOpenCodeDiagnosticStatus,
   withProviderSetupDiagnostics,
 } from '../infrastructure/providerSetupDiagnostics';
+import { readOpenRouterUsage } from '../infrastructure/readOpenRouterUsage';
 
 import type {
   RuntimeLocalProviderConnectorPort,
@@ -94,6 +95,7 @@ export function createRuntimeProviderManagementFeature(
 
   return {
     shutdown: () => port.shutdown?.() ?? Promise.resolve(),
+    getOpenRouterUsage: () => readOpenRouterUsage(),
     listLocalProviders: (
       input: RuntimeLocalProviderListInput
     ): Promise<RuntimeLocalProviderListResponse> =>

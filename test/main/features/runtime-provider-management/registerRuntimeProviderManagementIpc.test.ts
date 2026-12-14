@@ -39,6 +39,7 @@ import type { IpcMain } from 'electron';
 function createCompanionFeatureStubs(): Pick<
   RuntimeProviderManagementFeatureFacade,
   | 'shutdown'
+  | 'getOpenRouterUsage'
   | 'scanLocalProviders'
   | 'listLocalProviders'
   | 'probeLocalProvider'
@@ -50,6 +51,7 @@ function createCompanionFeatureStubs(): Pick<
   | 'onCompanionProgress'
 > {
   return {
+    getOpenRouterUsage: () => Promise.resolve({ status: 'unavailable' as const }),
     shutdown: vi.fn(async () => {}),
     listLocalProviders: vi.fn(() => Promise.reject(new Error('Not used by this test'))),
     scanLocalProviders: vi.fn(() => Promise.reject(new Error('Not used by this test'))),

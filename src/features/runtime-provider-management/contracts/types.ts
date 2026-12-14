@@ -612,6 +612,7 @@ export const RUNTIME_LOCAL_PROVIDER_PRESET_IDS = [
   'atomic-chat',
   'llama.cpp',
   'opendesign-go',
+  'arli',
   'custom',
 ] as const;
 
