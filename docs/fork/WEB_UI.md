@@ -24,7 +24,7 @@ Both the TCP peer and Host must be loopback. Use `127.0.0.1`, `localhost` or `[:
 
 Any process with access to the loopback port, including a local agent, can use this shared identity. A tunnel or local relay that rewrites the Host and removes forwarding metadata can look local. Separate scoped credentials support team isolation and per-caller auditing.
 
-**Allow automated approval of paid model activation** is a separate switch under **Settings → Access → Web UI → Edit sign-in**. It defaults to off. When enabled, all machine API keys and direct local machine clients skip the cost prompt for metered and unknown prices within their existing permissions. Named sessions and user tokens still use normal cost checks. This grants no workflow approvals. Read `automaticPaidActivation` on `GET /api/app/actor` to check the current caller's effective setting.
+**Allow automated approval of paid model activation** is a shared switch under **Settings → Access → Web UI** in both the desktop app and browser. Changes take effect immediately without restarting the listener. Browser administrators and machine clients with `admin:config` can read or change the switch with GET or POST `/api/config/paid-activation`. POST accepts `{"enabled":true}` or `{"enabled":false}` and returns the saved boolean. It defaults to off. When enabled, all machine API keys and direct local machine clients skip the cost prompt for metered and unknown prices within their existing permissions. Named sessions and user tokens still use normal cost checks. This grants no workflow approvals. Read `automaticPaidActivation` on `GET /api/app/actor` to check the current caller's effective setting.
 
 ## Roles
 

@@ -64,6 +64,8 @@ export function installWebRemote(env: NodeJS.ProcessEnv = process.env): void {
   const start = async (config: WebRemoteConfig): Promise<RunningServer> => {
     const created = await createWebRemoteServer({
       config,
+      paidActivation: () => controller.paidActivation(),
+      setPaidActivation: (enabled) => controller.setPaidActivation(enabled),
       registry,
       rendererDir: dirname(resolveRendererEntry(__dirname).filePath),
       log: (message) => logger.warn(message),
@@ -95,6 +97,13 @@ export function installWebRemote(env: NodeJS.ProcessEnv = process.env): void {
     controller.save(update)
   );
 
+  ipcMain.handle(
+    API_TOKEN_CHANNELS.getPaidActivation,
+    async () => (await controller.view()).settings.allowAutomatedPaidActivation
+  );
+  ipcMain.handle(API_TOKEN_CHANNELS.setPaidActivation, (_event, enabled: boolean) =>
+    controller.setPaidActivation(enabled)
+  );
   ipcMain.handle(API_TOKEN_CHANNELS.list, () => apiTokens.list(DESKTOP_OWNER));
   ipcMain.handle(API_TOKEN_CHANNELS.create, (_event, request: CreateApiTokenRequest) =>
     apiTokens.create(request ?? { name: '', expiresInDays: null }, DESKTOP_OWNER)

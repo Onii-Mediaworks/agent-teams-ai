@@ -136,25 +136,6 @@ export const SignInDialog = ({ saved, onClose, onSave }: SignInDialogProps): Rea
               </p>
             </div>
           )}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="web-ui-paid-activation">
-                Allow automated approval of paid model activation
-              </Label>
-              <Switch
-                id="web-ui-paid-activation"
-                aria-describedby="paid-activation-note"
-                checked={draft.allowAutomatedPaidActivation}
-                onCheckedChange={(checked) =>
-                  setDraft({ ...draft, allowAutomatedPaidActivation: checked })
-                }
-              />
-            </div>
-            <p id="paid-activation-note" className="text-xs text-text-muted">
-              Machine keys and local machine clients can start metered models or models with unknown
-              pricing without a cost prompt. Workflow approvals still require a person.
-            </p>
-          </div>
           {draft.method === 'none' && (
             <p className="text-sm text-amber-400">{t('webUi.noneWarning')}</p>
           )}

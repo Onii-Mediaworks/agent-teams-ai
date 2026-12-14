@@ -6,6 +6,7 @@ export const WEB_REMOTE_ROUTES = {
   invoke: '/web-remote/invoke',
   send: '/web-remote/send',
   events: '/web-remote/events',
+  paidActivation: '/api/config/paid-activation',
   tokens: '/web-remote/tokens',
 } as const;
 

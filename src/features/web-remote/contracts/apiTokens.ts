@@ -2,6 +2,8 @@ import type { ApiScope, ApiTokenKind, ApiTokenView, UserTokenRole } from '../cor
 
 /** Desktop IPC only. Browser sessions have separate authenticated token routes. */
 export const API_TOKEN_CHANNELS = {
+  getPaidActivation: 'webUiApiTokens:getPaidActivation',
+  setPaidActivation: 'webUiApiTokens:setPaidActivation',
   list: 'webUiApiTokens:list',
   create: 'webUiApiTokens:create',
   revoke: 'webUiApiTokens:revoke',
@@ -36,6 +38,8 @@ export interface CreatedApiToken {
 }
 
 export interface ApiTokensApi {
+  getPaidActivation?: () => Promise<boolean>;
+  setPaidActivation?: (enabled: boolean) => Promise<boolean>;
   /** The browser uses authenticated HTTP for these three operations. */
   listApiTokens?: () => Promise<ApiTokenView[]>;
   createApiToken?: (request: CreateApiTokenRequest) => Promise<CreatedApiToken>;

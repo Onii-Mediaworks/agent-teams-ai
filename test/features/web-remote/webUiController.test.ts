@@ -65,3 +65,19 @@ describe('web UI settings', () => {
     expect(view.address).toBeNull();
   });
 });
+
+it('persists paid activation without restarting and keeps stale sign-in edits from resetting it', async () => {
+  const controller = make();
+  const initial = await controller.save({ settings: enabled, newPasswords: { ann: password } });
+  expect(controller.paidActivation()).toBe(false);
+  await controller.setPaidActivation(true);
+  expect(controller.paidActivation()).toBe(true);
+  expect(close).not.toHaveBeenCalled();
+  expect((await controller.view()).settings.allowAutomatedPaidActivation).toBe(true);
+  await controller.save({ settings: initial.settings, newPasswords: {} });
+  const reopened = make();
+  await reopened.apply();
+  expect(reopened.paidActivation()).toBe(true);
+  await reopened.setPaidActivation(false);
+  expect((await controller.view()).settings.allowAutomatedPaidActivation).toBe(false);
+});

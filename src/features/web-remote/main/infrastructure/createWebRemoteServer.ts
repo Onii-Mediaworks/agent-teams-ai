@@ -51,6 +51,8 @@ export interface WebRemoteServerDeps {
   /** Replaced in tests. */
   signIn?: SignIn;
   /** The local control API's port, so it can be hosted behind the sign-in. */
+  paidActivation?: () => boolean;
+  setPaidActivation?: (enabled: boolean) => Promise<boolean>;
   writer?: () => ControlWriter | undefined;
   controlPort?: () => number | null;
   /** Bearer tokens for tools; valid on the API only. */
@@ -149,8 +151,10 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
       return deps.apiTokens?.isActive(request.headers.authorization, policy) ? original : undefined;
     return sessionFor(request) ?? undefined;
   };
+  const paidActivation = () =>
+    deps.paidActivation?.() ?? config.settings?.allowAutomatedPaidActivation === true;
   const automaticPaidActivation = (actor: Principal) =>
-    keyType(actor) === 'machine' && config.settings?.allowAutomatedPaidActivation === true;
+    keyType(actor) === 'machine' && paidActivation();
   const activation: ActivationGate = async (request, reply, actor, channel, args) => {
     if (!automaticPaidActivation(actor) && !(await checkCost(request, reply, actor, channel, args)))
       return false;
@@ -480,6 +484,26 @@ export async function createWebRemoteServer(deps: WebRemoteServerDeps): Promise<
       }
     }
   );
+
+  app.route({
+    url: WEB_REMOTE_ROUTES.paidActivation,
+    method: ['GET', 'POST'],
+    async handler(request, reply) {
+      reply.header('Cache-Control', 'no-store');
+      const actor = principals.get(request);
+      if (
+        !actor ||
+        !(actor.scopes ? actor.scopes.has('admin:config') : actor.permissions.has('admin'))
+      )
+        return reply.code(403).send({ error: 'Configuration access required.' });
+      if (request.method === 'GET') return paidActivation();
+      const enabled = (request.body as { enabled?: unknown } | null)?.enabled;
+      if (typeof enabled !== 'boolean')
+        return reply.code(400).send({ error: 'Expected a boolean.' });
+      if (!deps.setPaidActivation) return reply.code(503).send({ error: 'Settings unavailable.' });
+      return deps.setPaidActivation(enabled);
+    },
+  });
 
   app.get('/api/app/actor', async (request, reply) => {
     const actor = principals.get(request);

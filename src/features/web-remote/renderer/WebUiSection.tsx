@@ -3,12 +3,75 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAppTranslation } from '@features/localization/renderer';
 import { api } from '@renderer/api';
 import { Button } from '@renderer/components/ui/button';
+import { Label } from '@renderer/components/ui/label';
 import { Switch } from '@renderer/components/ui/switch';
 
 import { ApiTokensSection } from './ApiTokensSection';
 import { SignInDialog } from './SignInDialog';
 
 import type { WebUiSettingsUpdate, WebUiSettingsView } from '../contracts';
+
+function PaidActivationSetting() {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      if (!saving)
+        void api
+          .getPaidActivation?.()
+          .then((value) => {
+            if (active) setEnabled(value);
+          })
+          .catch(() => {
+            if (active) setEnabled(null);
+          });
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refresh);
+    };
+  }, [saving]);
+  const persist = api.setPaidActivation;
+  if (enabled === null || !persist) return null;
+  const save = async (checked: boolean) => {
+    setSaving(true);
+    setError('');
+    try {
+      setEnabled(await persist(checked));
+    } catch {
+      setError('Could not save paid activation settings.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <>
+      <div className="mt-5 space-y-1">
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor="web-ui-paid-activation">
+            Allow automated approval of paid model activation
+          </Label>
+          <Switch
+            id="web-ui-paid-activation"
+            aria-describedby="paid-activation-note"
+            checked={enabled}
+            disabled={saving}
+            onCheckedChange={(checked) => void save(checked)}
+          />
+        </div>
+        <p id="paid-activation-note" className="text-xs text-text-muted">
+          Machine keys and local machine clients can start metered models or models with unknown
+          pricing without a cost prompt. Workflow approvals still require a person.
+        </p>
+      </div>
+      {error && <p role="alert">{error}</p>}
+    </>
+  );
+}
 
 export const WebUiSection = (): React.JSX.Element | null => {
   const { t } = useAppTranslation('settings');
@@ -30,7 +93,13 @@ export const WebUiSection = (): React.JSX.Element | null => {
     if (!browser) void load();
   }, [browser, load]);
 
-  if (browser) return <ApiTokensSection />;
+  if (browser)
+    return (
+      <>
+        <PaidActivationSetting />
+        <ApiTokensSection />
+      </>
+    );
 
   if (!view) return null;
 
@@ -80,6 +149,7 @@ export const WebUiSection = (): React.JSX.Element | null => {
           {t('webUi.change')}
         </Button>
       )}
+      <PaidActivationSetting />
       {(view.settings.enabled || view.managedByEnvironment) && <ApiTokensSection />}
       {settingUp && (
         <SignInDialog saved={view.settings} onClose={() => setSettingUp(false)} onSave={save} />

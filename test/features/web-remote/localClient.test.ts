@@ -18,6 +18,7 @@ import {
 } from '@features/web-remote/main/infrastructure/ipcRegistry';
 import { SESSION_COOKIE } from '@features/web-remote/main/infrastructure/sessionAuth';
 import { SignIn } from '@features/web-remote/main/infrastructure/signIn';
+import { browserTokens } from '@features/web-remote/preload/browserTokens';
 import { draftFrom, updateFrom } from '@features/web-remote/renderer/signInDraft';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -74,6 +75,8 @@ describe('direct local access on a web origin with named sign-in', () => {
       log: vi.fn(),
       signIn,
       apiTokens: tokens,
+      setPaidActivation: (enabled) =>
+        Promise.resolve((settings.allowAutomatedPaidActivation = enabled)),
     });
   });
   afterAll(async () => {
@@ -81,13 +84,7 @@ describe('direct local access on a web origin with named sign-in', () => {
     await rm(dir, { recursive: true, force: true });
   });
   it('allows automated paid activation independently of local sign-in and workflow approvals', async () => {
-    const draft = draftFrom(settings);
-    expect(draft.allowAutomatedPaidActivation).toBe(false);
-    const update = updateFrom(
-      { ...draft, method: 'none', allowAutomatedPaidActivation: true },
-      settings
-    );
-    expect(draftFrom(parseWebUiSettings(update.settings)).allowAutomatedPaidActivation).toBe(true);
+    expect(settings.allowAutomatedPaidActivation).toBe(false);
     expect(
       parseWebUiSettings({ allowAutomatedPaidActivation: 'true' }).allowAutomatedPaidActivation
     ).toBe(false);
@@ -105,7 +102,18 @@ describe('direct local access on a web origin with named sign-in', () => {
         payload: { channel, args: [{ goal: 'plan', providerId: 'codex' }] },
       });
     expect((await invoke(machine)).statusCode).toBe(428);
-    settings.allowAutomatedPaidActivation = true;
+    const browser = browserTokens(async (url, init) => {
+      const result = await server.app.inject({
+        method: init?.method as 'GET' | 'POST',
+        url: String(url),
+        headers: { ...machine, ...(init?.headers as Record<string, string>) },
+        payload: init?.body as string | undefined,
+      });
+      return new Response(result.body, { status: result.statusCode });
+    });
+    expect(await browser.getPaidActivation?.()).toBe(false);
+    expect(await browser.setPaidActivation?.(true)).toBe(true);
+    expect(await browser.getPaidActivation?.()).toBe(true);
     try {
       expect((await invoke({})).statusCode).toBe(401);
       settings.allowLocalWithoutSignIn = true;
@@ -116,7 +124,7 @@ describe('direct local access on a web origin with named sign-in', () => {
       }
       expect(handler).toHaveBeenCalledTimes(2);
     } finally {
-      settings.allowAutomatedPaidActivation = false;
+      await browser.setPaidActivation?.(false);
       settings.allowLocalWithoutSignIn = false;
     }
     expect((await invoke(machine)).statusCode).toBe(428);

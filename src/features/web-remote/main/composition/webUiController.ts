@@ -25,6 +25,7 @@ export interface WebUiControllerDeps {
 
 export function createWebUiController(deps: WebUiControllerDeps) {
   let running: RunningServer | null = null;
+  let automaticPaidActivation = false;
   let error: string | null = null;
   // One change at a time, so two saves cannot leave two servers.
   let queue: Promise<unknown> = Promise.resolve();
@@ -44,9 +45,10 @@ export function createWebUiController(deps: WebUiControllerDeps) {
     await stop();
     error = null;
     try {
+      const settings = await loadSettings(deps.settingsFile());
+      automaticPaidActivation = settings.allowAutomatedPaidActivation;
       let config = deps.environment;
       if (!config) {
-        const settings = await loadSettings(deps.settingsFile());
         if (!settings.enabled) return;
         const problem = webUiProblem(settings);
         if (problem) throw new Error(problem);
@@ -68,6 +70,16 @@ export function createWebUiController(deps: WebUiControllerDeps) {
   });
 
   return {
+    paidActivation: () => automaticPaidActivation,
+    setPaidActivation: (enabled: boolean) =>
+      inTurn(async () => {
+        if (typeof enabled !== 'boolean') throw new Error('Expected a boolean.');
+        const file = deps.settingsFile();
+        const saved = await loadSettings(file);
+        await saveSettings(file, { ...saved, allowAutomatedPaidActivation: enabled });
+        automaticPaidActivation = enabled;
+        return enabled;
+      }),
     apply: () => inTurn(restart),
     view: () => inTurn(view),
     stop: () => inTurn(stop),
@@ -75,7 +87,10 @@ export function createWebUiController(deps: WebUiControllerDeps) {
       inTurn(async () => {
         if (deps.environment) throw new Error('The web UI is set up by environment variables.');
         const file = deps.settingsFile();
-        const next = await applyUpdate(await loadSettings(file), update);
+        const saved = await loadSettings(file);
+        const next = await applyUpdate(saved, update);
+        // Sign-in forms can be older than a change made from another client.
+        next.allowAutomatedPaidActivation = saved.allowAutomatedPaidActivation;
         const problem = next.enabled ? webUiProblem(next) : null;
         if (problem) throw new Error(problem);
         await saveSettings(file, next);
