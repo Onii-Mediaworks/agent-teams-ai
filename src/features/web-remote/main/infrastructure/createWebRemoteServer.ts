@@ -100,6 +100,12 @@ function sameOrigin(origin: string, hostHeader: string): boolean {
 /** A token has exactly the scopes it was given; a signed-in person has a role. */
 function mayCall(principal: Principal | undefined, channel: string): boolean {
   if (!principal || principal.teamName) return false;
+  if (channel === 'teamSetup:draft')
+    return (
+      !principal.viaToken &&
+      (principal.source === 'local' || principal.source === 'external') &&
+      principal.permissions.has('operate')
+    );
   const permission = permissionFor(channel);
   const humanOnly =
     permission === 'approve' ||

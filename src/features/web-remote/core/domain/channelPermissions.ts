@@ -104,6 +104,7 @@ const OPERATOR_NAMESPACES = [
 ];
 
 export function permissionFor(channel: string): Permission {
+  if (channel === 'teamSetup:draft') return 'operate';
   if (ADMIN.has(channel)) return 'admin';
   const namespace = channel.slice(0, channel.indexOf(':') + 1);
   const action = channel.slice(namespace.length);
@@ -120,6 +121,7 @@ export function permissionFor(channel: string): Permission {
  * signed-in person only, so a token never can.
  */
 export function scopeForChannel(channel: string): ApiScope | 'deny' {
+  if (channel === 'teamSetup:draft') return 'deny';
   switch (permissionFor(channel)) {
     case 'view':
       return 'read';

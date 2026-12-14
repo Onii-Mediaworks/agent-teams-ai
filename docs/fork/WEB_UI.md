@@ -108,3 +108,13 @@ TLS reverse proxy in front for access from other machines.
 
 `AGENT_TEAMS_ALLOW_UNAUTHENTICATED_NETWORK=1` restores the old open behaviour,
 for setups where something else already controls access.
+
+## Team planner
+
+Open **Team planner** on Dashboard or Teams. The web bridge requires a named session with the operate permission. A shared sign-in token, a loopback session or a bearer token cannot run model turns. Choose the planner provider and model before sending. The provider default can incur charges. The planner's own model selection is independent of the team you design.
+
+Try asking “Which teams should share a reviewer?” or “How should engineering hand off a release to operations?” Follow up with constraints such as “Keep worker inference local” or “Draft the review team.” Advice can stand alone. **Review team draft** opens the editable creation page. You can select an existing parent unit first. **Open organization map** takes you to the editor for reporting lines and relationships. The planner cannot create teams, apply connections, grant permissions or launch work.
+
+Each request sends the message, up to eight previous exchanges and the latest team draft. Organization labels and links and the cached model catalog are opt-in. Preview the inventory before sending. Turning sharing off does not remove earlier references in the chat. Use **New chat** to clear context and change provider. History is local to the mounted planner and is lost on reload.
+
+The prompt lives in [buildDraftPrompt](../../src/features/team-setup/core/index.ts). Model output is parsed in [TeamDraftService](../../src/features/team-setup/main/TeamDraftService.ts).

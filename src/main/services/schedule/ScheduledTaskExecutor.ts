@@ -69,7 +69,7 @@ function validateFastModeLaunchConfig(config: ScheduleLaunchConfig): void {
  * Finds the last assistant message's text content blocks.
  * Falls back to raw stdout slice if parsing yields nothing.
  */
-function extractSummaryFromStreamJson(stdout: string): string {
+function extractSummaryFromStreamJson(stdout: string, limit = SUMMARY_MAX_CHARS): string {
   const lines = stdout.split('\n');
   let lastText = '';
 
@@ -78,6 +78,14 @@ function extractSummaryFromStreamJson(stdout: string): string {
     if (!trimmed) continue;
     try {
       const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      if (
+        limit > SUMMARY_MAX_CHARS &&
+        parsed.type === 'result' &&
+        typeof parsed.result === 'string' &&
+        parsed.result.trim()
+      ) {
+        return parsed.result.trim().slice(0, limit);
+      }
       if (parsed.type !== 'assistant') continue;
 
       const content = (parsed.content ??
@@ -88,7 +96,7 @@ function extractSummaryFromStreamJson(stdout: string): string {
 
       for (const block of content) {
         if (block?.type === 'text' && typeof block.text === 'string' && block.text.trim()) {
-          lastText = block.text.trim();
+          lastText = limit > SUMMARY_MAX_CHARS ? lastText + block.text : block.text.trim();
         }
       }
       if (lastText) break;
@@ -97,7 +105,7 @@ function extractSummaryFromStreamJson(stdout: string): string {
     }
   }
 
-  return (lastText || stdout).slice(0, SUMMARY_MAX_CHARS);
+  return (lastText || stdout).slice(0, limit);
 }
 
 export interface ScheduledTaskResult {
@@ -113,6 +121,7 @@ export interface ExecutionRequest {
   config: ScheduleLaunchConfig;
   maxTurns: number;
   maxBudgetUsd?: number;
+  recommendation?: boolean;
 }
 
 /**
@@ -140,7 +149,9 @@ export class ScheduledTaskExecutor {
     validateFastModeLaunchConfig(request.config);
 
     const providerId =
-      request.config.providerId === 'codex' || request.config.providerId === 'gemini'
+      request.config.providerId === 'codex' ||
+      request.config.providerId === 'gemini' ||
+      request.config.providerId === 'opencode'
         ? request.config.providerId
         : 'anthropic';
     const { env, connectionIssues, providerArgs } = await buildProviderAwareCliEnv({
@@ -158,7 +169,7 @@ export class ScheduledTaskExecutor {
     const args = this.buildArgs(request, providerArgs);
     const launchArgs = mergeJsonSettingsArgs(args);
 
-    logger.info(`[${request.runId}] Spawning: ${binaryPath} ${launchArgs.join(' ')}`);
+    logger.info(`[${request.runId}] Starting ${providerId} run`);
 
     const child = spawnCli(binaryPath, launchArgs, {
       cwd: request.config.cwd,
@@ -169,6 +180,9 @@ export class ScheduledTaskExecutor {
     });
 
     this.activeProcesses.set(request.runId, child);
+    const timeout = request.recommendation
+      ? setTimeout(() => this.cancel(request.runId), 120000)
+      : undefined;
 
     try {
       const result = await this.waitForExit(child, request.runId);
@@ -178,10 +192,14 @@ export class ScheduledTaskExecutor {
         exitCode: result.exitCode,
         stdout: result.stdout,
         stderr: result.stderr,
-        summary: extractSummaryFromStreamJson(result.stdout),
+        summary: extractSummaryFromStreamJson(
+          result.stdout,
+          request.recommendation ? 32768 : SUMMARY_MAX_CHARS
+        ),
         durationMs,
       };
     } finally {
+      if (timeout) clearTimeout(timeout);
       this.activeProcesses.delete(request.runId);
     }
   }
@@ -236,6 +254,20 @@ export class ScheduledTaskExecutor {
 
     args.push(...providerArgs);
     args.push(...buildProviderFastModeArgs(config));
+
+    if (request.recommendation) {
+      // Disable built-in tools and configured MCP servers even if the host enables them.
+      args.push(
+        '--tools',
+        '',
+        '--strict-mcp-config',
+        '--mcp-config',
+        '{"mcpServers":{}}',
+        '--permission-mode',
+        'dontAsk'
+      );
+      return args;
+    }
 
     // Only an explicit opt-in skips permission prompts (SEC-5).
     if (config.skipPermissions === true) {

@@ -164,7 +164,7 @@ owner approving the exact text in the app or web UI. Items are in build order.
 | --- | --- | --- | --- |
 | BOT-1 | Finish the approval queue, including requests that are not tool use, such as a chat post (PERM-5, PERM-9) | PERM-2 | done: the ledger records message requests; nothing creates them until BOT-7 |
 | BOT-2 | Finish visible failures (REL-2, REL-5) | PERM-2 | done |
-| BOT-3 | Team setup helper: propose teams, roles, models and handoffs from a description and a project; create nothing until confirmed | BOT-1, BOT-2 | todo |
+| BOT-3 | Team setup helper: propose teams, roles, models and handoffs from a description and a project; create nothing until confirmed | BOT-1, BOT-2 | [Planner chat and draft review implemented](WEB_UI.md#team-planner). Project import pending |
 | BOT-4 | Install an Agent Teams connector into Claude and ChatGPT desktop; show and ask before changing their config, keep a copy, uninstall cleanly. Check first what each app supports | BOT-1, BOT-2 | todo |
 | BOT-5 | Discord connection on the Integrations page: token, team, channels, who can ask (only the owner by default). Outward connection only | INT-1 | todo |
 | BOT-6 | Incoming only: a mention from an allowed person becomes a task marked as outside input; the team's sandbox must be Active | BOT-5, SEC-6 | todo |

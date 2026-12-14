@@ -394,6 +394,30 @@ describe('controller through authenticated HTTP to desktop handlers', () => {
     });
     expect(pause).not.toHaveBeenCalled();
   });
+  it('allows planner turns for named operators only', async () => {
+    const handler = vi.fn(() => ({ ok: true, answer: 'Ready' }));
+    ipc.handle('teamSetup:draft', handler);
+    const call = (headers: Record<string, string>) =>
+      server.app.inject({
+        method: 'POST',
+        url: '/web-remote/invoke',
+        headers: { ...headers, 'x-web-remote-client': 'planner-12345' },
+        payload: { channel: 'teamSetup:draft', args: [{ goal: 'Plan', providerId: 'codex' }] },
+      });
+    const { secret } = await tokens.create(
+      { name: 'service', scopes: ['teams:operate'], expiresInDays: null },
+      OWNER('test')
+    );
+    expect((await call({ authorization: 'Bearer ' + secret })).statusCode).toBe(403);
+    for (const source of ['bootstrap', 'loopback', 'external'] as const) {
+      const session = signIn.sessions.start({ ...OWNER('operator'), source });
+      if (session.status !== 'ok') throw Error('session missing');
+      expect((await call({ cookie: SESSION_COOKIE + '=' + session.sessionId })).statusCode).toBe(
+        source === 'external' ? 200 : 403
+      );
+    }
+    expect(handler).toHaveBeenCalledOnce();
+  });
   it('requires a human session and exact confirmation for schedule removal', async () => {
     const handler = vi.fn(() => ({ success: true }));
     ipc.handle('schedule:delete', handler);

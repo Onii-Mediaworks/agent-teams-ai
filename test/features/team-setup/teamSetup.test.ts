@@ -78,3 +78,61 @@ describe('TeamDraftService', () => {
     });
   });
 });
+
+it('answers planning questions without creating a team and uses prior advice in a revision', async () => {
+  const runModel = vi
+    .fn()
+    .mockResolvedValueOnce(JSON.stringify({ answer: 'Keep one review team.' }))
+    .mockResolvedValueOnce(
+      JSON.stringify({ answer: 'Here is a first team.', layout: JSON.parse(good) })
+    );
+  const service = new TeamDraftService({ runModel });
+  const first = await service.draft({ goal: 'How should teams connect?', providerId: 'opencode' });
+  expect(first).toEqual({ ok: true, answer: 'Keep one review team.' });
+  const second = await service.draft({
+    goal: 'Draft that team',
+    providerId: 'opencode',
+    history: [{ question: 'How should teams connect?', answer: 'Keep one review team.' }],
+    context: 'Model | example/free',
+  });
+  expect(second).toMatchObject({
+    ok: true,
+    layout: { members: [{ name: 'builder' }, { name: 'checker' }] },
+  });
+  expect(runModel.mock.calls[1][0]).toContain('Keep one review team.');
+  expect(runModel.mock.calls[1][0]).toContain('example/free');
+});
+
+it('refuses malformed context before calling a provider', async () => {
+  const runModel = vi.fn();
+  const service = new TeamDraftService({ runModel });
+  for (const extra of [
+    { context: 'x'.repeat(10001) },
+    { model: '--other' },
+    { history: [null] },
+    { previous: { members: [] } },
+  ]) {
+    expect((await service.draft({ goal: 'Plan', providerId: 'codex', ...extra } as never)).ok).toBe(
+      false
+    );
+  }
+  expect(runModel).not.toHaveBeenCalled();
+});
+
+it('projects only selected organization labels, links and model IDs', async () => {
+  const { planningContext } = await import('@features/team-setup/renderer/planningContext');
+  expect(planningContext(undefined, [])).toBeUndefined();
+  const result = planningContext(
+    {
+      units: [
+        { id: '1', label: 'Alpha', kind: 'team', description: 'private' },
+        { id: '2', label: 'Beta', kind: 'team' },
+      ],
+      relations: [{ sourceNodeId: '1', targetNodeId: '2', kind: 'delegates' }],
+      availableTeams: [{ displayName: 'Gamma', projectPath: 'private' }],
+    } as never,
+    ['example/free']
+  );
+  expect(result).toContain('Alpha | delegates | Beta');
+  expect(result).not.toContain('private');
+});

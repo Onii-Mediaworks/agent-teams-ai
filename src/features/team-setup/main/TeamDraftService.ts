@@ -1,4 +1,4 @@
-import { buildDraftPrompt, MAX_GOAL_CHARS, parseTeamDraft } from '../core';
+import { buildDraftPrompt, MAX_GOAL_CHARS, MAX_HISTORY, parseTeamDraft } from '../core';
 
 import type { TeamDraftRequest, TeamDraftResult } from '../contracts';
 
@@ -20,10 +20,46 @@ export class TeamDraftService {
     if (!PROVIDERS.has(request.providerId)) {
       return { ok: false, error: 'Choose a model source for the draft.' };
     }
+    if (
+      request.model !== undefined &&
+      (typeof request.model !== 'string' || !/^[a-zA-Z0-9][\w./:@+-]{0,159}$/.test(request.model))
+    )
+      return { ok: false, error: 'Choose a valid model.' };
+    const history = request.history ?? [];
+    if (
+      !Array.isArray(history) ||
+      history.length > MAX_HISTORY ||
+      history.some(
+        (turn) =>
+          typeof turn?.question !== 'string' ||
+          turn.question.length > MAX_GOAL_CHARS ||
+          typeof turn.answer !== 'string' ||
+          turn.answer.length > 6000
+      ) ||
+      (request.context !== undefined &&
+        (typeof request.context !== 'string' || request.context.length > 10000))
+    )
+      return { ok: false, error: 'The conversation context is too large or invalid.' };
     try {
-      const output = await this.ports.runModel(buildDraftPrompt(goal), request);
-      return parseTeamDraft(output);
+      const previous = request.previous
+        ? parseTeamDraft(JSON.stringify(request.previous))
+        : undefined;
+      if (previous && !previous.ok) return previous;
+      const prompt = buildDraftPrompt(goal, previous, history, request.context);
+      if (Buffer.byteLength(prompt) > 90000)
+        return { ok: false, error: 'Start a new chat to reduce the context size.' };
+      const output = await this.ports.runModel(prompt, request);
+      const raw = JSON.parse(
+        output.slice(output.indexOf('{'), output.lastIndexOf('}') + 1)
+      ) as Record<string, unknown>;
+      const answer = typeof raw.answer === 'string' ? raw.answer.trim().slice(0, 6000) : '';
+      if (answer && raw.layout == null && !raw.members) return { ok: true, answer };
+      const layout = parseTeamDraft(JSON.stringify(raw.layout ?? raw));
+      if (!layout.ok) return layout;
+      return { ok: true, answer: answer || layout.description, layout };
     } catch (error) {
+      if (error instanceof SyntaxError)
+        return { ok: false, error: 'The model returned an unreadable recommendation. Try again.' };
       return { ok: false, error: error instanceof Error ? error.message : 'The draft failed.' };
     }
   }

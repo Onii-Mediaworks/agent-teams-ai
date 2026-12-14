@@ -124,6 +124,30 @@ describe('ScheduledTaskExecutor', () => {
     vi.restoreAllMocks();
   });
 
+  it('pins OpenCode for planning and keeps long JSON responses intact with tools disabled', async () => {
+    const proc = createMockProcess();
+    mockSpawnCli.mockReturnValue(proc);
+    const request = makeRequest({ recommendation: true, maxTurns: 1 });
+    request.config.providerId = 'opencode';
+    const pending = new ScheduledTaskExecutor().execute(request);
+    await flushAsync();
+    expect(buildProviderAwareCliEnvMock).toHaveBeenCalledWith(
+      expect.objectContaining({ providerId: 'opencode' })
+    );
+    expect(mockSpawnCli.mock.calls[0][1]).toEqual(
+      expect.arrayContaining(['--tools', '', '--strict-mcp-config', 'dontAsk'])
+    );
+    const text = JSON.stringify({ answer: 'a'.repeat(1400) });
+    proc.stdout.emit(
+      'data',
+      Buffer.from(
+        JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text }] } })
+      )
+    );
+    proc.emit('close', 0);
+    expect((await pending).summary).toBe(text);
+  });
+
   // --- Basic Execution ---
 
   it('executes and returns result on successful exit', async () => {

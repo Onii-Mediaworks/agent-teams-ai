@@ -23,6 +23,7 @@ const ALLOWED_NAMESPACES = [
 ];
 
 const ALLOWED_CHANNELS = new Set([
+  'teamSetup:draft',
   // Sessions and projects (read only).
   'get-app-version',
   'get-projects',

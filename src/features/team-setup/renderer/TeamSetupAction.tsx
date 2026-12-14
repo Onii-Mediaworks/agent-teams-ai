@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useAppTranslation } from '@features/localization/renderer';
 import { applyTeamTemplate, TEAM_TEMPLATES } from '@features/team-templates';
 import { api } from '@renderer/api';
+import { confirm } from '@renderer/components/common/ConfirmDialog';
 import { Button } from '@renderer/components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@renderer/components/ui/dialog';
@@ -23,9 +23,12 @@ import { Textarea } from '@renderer/components/ui/textarea';
 import { useStore } from '@renderer/store';
 import { Wand2 } from 'lucide-react';
 
-import { suggestTeamName } from '../core';
+import { MAX_HISTORY, suggestTeamName } from '../core';
 
-import type { TeamDraftMember } from '../contracts';
+import { planningContext } from './planningContext';
+
+import type { TeamLayout, TeamDraftRequest } from '../contracts';
+import type { OrganizationStructurePayload } from '@features/organizations/contracts';
 import type { TeamProviderId } from '@shared/types';
 
 const SOURCES: { id: TeamProviderId; label: string }[] = [
@@ -34,12 +37,6 @@ const SOURCES: { id: TeamProviderId; label: string }[] = [
   { id: 'gemini', label: 'Gemini' },
   { id: 'opencode', label: 'OpenCode' },
 ];
-
-interface Draft {
-  description: string;
-  teamPrompt: string;
-  members: TeamDraftMember[];
-}
 
 export function TeamSetupAction({
   disabled,
@@ -52,52 +49,123 @@ export function TeamSetupAction({
   const [source, setSource] = useState<TeamProviderId | ''>('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
-  // Looked up after mount: the browser client has no model drafting.
-  const [canDraftWithModel, setCanDraftWithModel] = useState(false);
+  const [turns, setTurns] = useState<NonNullable<TeamDraftRequest['history']>>([]);
+  const [draft, setDraft] = useState<TeamLayout>();
+  const [map, setMap] = useState<OrganizationStructurePayload>();
+  const [shareMap, setShareMap] = useState(false);
+  const [shareModels, setShareModels] = useState(false);
+  const [placement, setPlacement] = useState('');
+  const [model, setModel] = useState('');
+  const providers = useStore((s) => s.cliStatus?.providers);
+  const openTab = useStore((s) => s.openTab);
+  const modelIds = (providers ?? []).flatMap((p) =>
+    (p.modelCatalog?.models ?? []).map((m) => p.providerId + '/' + m.id)
+  );
+  const choices = providers?.find((p) => p.providerId === source)?.modelCatalog?.models ?? [];
+  const context = planningContext(shareMap ? map : undefined, shareModels ? modelIds : []);
+  const generation = useRef(0);
+  const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    setCanDraftWithModel(typeof api.draftTeamWithModel === 'function');
-  }, []);
-
-  const reset = (): void => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [turns, busy, open]);
+  useEffect(() => {
+    if (!open) return;
+    setMap(undefined);
+    let active = true;
+    void api.organizations
+      ?.getOrganizationStructure?.()
+      .then((value) => {
+        if (active) setMap(value);
+      })
+      .catch(() => {
+        if (active) setMap(undefined);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open]);
+  const reset = () => {
+    generation.current++;
+    setTurns([]);
     setGoal('');
-    setSource('');
+    setDraft(undefined);
     setError(null);
-    setDraft(null);
     setBusy(false);
+    setSource('');
+    setModel('');
+    setShareMap(false);
+    setShareModels(false);
+    setPlacement('');
   };
-
-  // Hands the draft to the normal creation page: Create and Create and launch live there,
-  // and permissions stay on the safe default (asking for approval).
-  const continueToCreate = (value: Draft): void => {
-    openTeamsCreationPage({
-      copyData: {
-        teamName: suggestTeamName(goal),
-        runtimeSelectionVersion: 1,
-        description: value.description,
-        prompt: value.teamPrompt,
-        members: value.members,
-        syncModelsWithLead: true,
-        skipPermissions: false,
-        ...(source ? { providerId: source } : {}),
+  const continueToCreate = async (value: TeamLayout) => {
+    const current = generation.current;
+    const existing = useStore
+      .getState()
+      .getAllPaneTabs()
+      .some((tab) => tab.type === 'teams' && tab.teamsCreationPage);
+    if (
+      existing &&
+      !(await confirm({
+        title: 'Replace the open team draft?',
+        message: 'This replaces your current unsaved team form with the proposed layout.',
+        confirmLabel: 'Replace draft',
+        variant: 'danger',
+      }))
+    )
+      return;
+    if (generation.current !== current) return;
+    const parent = map?.units.find((u) => u.id === placement && u.kind !== 'team');
+    openTeamsCreationPage(
+      {
+        ...(parent
+          ? { placement: { organizationId: parent.organizationId, parentUnitId: parent.id } }
+          : {}),
+        copyData: {
+          teamName: suggestTeamName(value.description),
+          runtimeSelectionVersion: 1,
+          description: value.description,
+          prompt: value.teamPrompt,
+          members: value.members,
+          syncModelsWithLead: true,
+          skipPermissions: false,
+        },
       },
-    });
+      existing
+    );
     setOpen(false);
-    reset();
   };
-
-  const runDraft = async (): Promise<void> => {
-    if (!source || !api.draftTeamWithModel) return;
+  const runDraft = async () => {
+    const question = goal.trim();
+    if (model && !choices.some((m) => (m.launchModel || m.id) === model)) {
+      setError('That model is no longer listed. Start a new chat to select another.');
+      return;
+    }
+    if (!source || busy || !question || !api.draftTeamWithModel) return;
+    const current = ++generation.current;
     setBusy(true);
     setError(null);
     try {
-      const result = await api.draftTeamWithModel({ goal: goal.trim(), providerId: source });
-      if (result.ok) setDraft(result);
-      else setError(result.error);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const result = await api.draftTeamWithModel({
+        goal: question,
+        providerId: source,
+        model: model || undefined,
+        history: turns.slice(-MAX_HISTORY),
+        previous: draft,
+        context,
+      });
+      if (current !== generation.current) return;
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setTurns((old) => [...old, { question, answer: result.answer }]);
+      if (result.layout) setDraft(result.layout);
+      setGoal('');
+    } catch {
+      if (current === generation.current)
+        setError('Planning chat requires an authorized operator and a connected model source.');
     } finally {
-      setBusy(false);
+      if (current === generation.current) setBusy(false);
     }
   };
 
@@ -114,10 +182,10 @@ export function TeamSetupAction({
           <Wand2 className="size-4 shrink-0" aria-hidden="true" />
           <span className="flex flex-col">
             <span className="whitespace-nowrap">
-              {t('setup.open', { defaultValue: 'Set up a team' })}
+              {t('setup.open', { defaultValue: 'Team planner' })}
             </span>
             <span className="text-xs font-normal text-text-muted">
-              {t('setup.tileHint', { defaultValue: 'Structure, organization, analysis and more' })}
+              {t('setup.tileHint', { defaultValue: 'Chat about teams, models and connections' })}
             </span>
           </span>
         </button>
@@ -130,129 +198,234 @@ export function TeamSetupAction({
           onClick={() => setOpen(true)}
         >
           <Wand2 size={15} aria-hidden="true" />
-          {t('setup.open', { defaultValue: 'Set up a team' })}
+          {t('setup.open', { defaultValue: 'Team planner' })}
         </Button>
       )}
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (!next) reset();
-        }}
-      >
-        <DialogContent className="max-w-xl">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{t('setup.title', { defaultValue: 'Set up a team' })}</DialogTitle>
+            <DialogTitle>{t('setup.title', { defaultValue: 'Team planner' })}</DialogTitle>
             <DialogDescription>
-              {t('setup.description', {
-                defaultValue:
-                  'Describe what the team is for. You review and change everything on the next page before anything is saved or started.',
-              })}
+              Plan teams, compare models and map connections. Nothing is created or launched here.
             </DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={goal}
-            maxLength={2000}
-            rows={4}
-            placeholder={t('setup.goalPlaceholder', {
-              defaultValue: 'For example: build and test a small web app',
-            })}
-            onChange={(e) => setGoal(e.target.value)}
-          />
-          {draft ? (
-            <div className="space-y-2 text-sm">
-              <p>{draft.description}</p>
-              <ul className="space-y-1">
-                {draft.members.map((m) => (
-                  <li key={m.name}>
-                    <span className="font-medium">{m.name}</span>
-                    <span className="text-[var(--color-text-muted)]"> — {m.role}</span>
-                  </li>
-                ))}
-              </ul>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setDraft(null)}>
-                  {t('setup.back', { defaultValue: 'Back' })}
-                </Button>
-                <Button onClick={() => continueToCreate(draft)}>
-                  {t('setup.continue', { defaultValue: 'Review and create' })}
-                </Button>
-              </DialogFooter>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  {t('setup.templateHint', { defaultValue: 'Start from a ready-made layout' })}
-                </p>
-                <Select
-                  value=""
-                  onValueChange={(id) => {
-                    const template = TEAM_TEMPLATES.find((entry) => entry.id === id);
-                    if (!template) return;
-                    const applied = applyTeamTemplate(template);
-                    continueToCreate({
-                      description: applied.description ?? template.description,
-                      teamPrompt: applied.prompt ?? template.teamPrompt,
-                      members: template.members.map((m) => ({ ...m })),
-                    });
+          {api.draftTeamWithModel && (
+            <>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <select
+                  className="rounded border border-border bg-[var(--color-surface)] p-2 text-sm"
+                  aria-label="Planner provider"
+                  value={source}
+                  disabled={busy || !!turns.length}
+                  onChange={(e) => {
+                    setSource(e.target.value as TeamProviderId);
+                    setModel('');
                   }}
                 >
-                  <SelectTrigger aria-label={t('templates.label')}>
-                    <SelectValue placeholder={t('templates.placeholder')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TEAM_TEMPLATES.map((template) => (
-                      <SelectItem key={template.id} value={template.id}>
-                        {t(`templates.names.${template.id}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <option value="">Choose a planner provider</option>
+                  {SOURCES.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="min-w-0 rounded border border-border bg-[var(--color-surface)] p-2 text-sm"
+                  aria-label="Planner model"
+                  value={model}
+                  disabled={!source || busy || !!turns.length}
+                  onChange={(e) => setModel(e.target.value)}
+                >
+                  <option value="">Provider default</option>
+                  {choices.map((m) => (
+                    <option key={m.id} value={m.launchModel || m.id}>
+                      {m.id}
+                    </option>
+                  ))}
+                </select>
               </div>
-              {canDraftWithModel ? (
-                <div className="space-y-2">
-                  <p className="text-xs text-[var(--color-text-muted)]">
-                    {t('setup.modelHint', {
-                      defaultValue:
-                        'Or let a model suggest a layout. This sends your goal to the model source you pick.',
-                    })}
-                  </p>
-                  <div className="flex gap-2">
-                    <Select value={source} onValueChange={(v) => setSource(v as TeamProviderId)}>
-                      <SelectTrigger
-                        aria-label={t('setup.source', { defaultValue: 'Model source' })}
-                      >
-                        <SelectValue
-                          placeholder={t('setup.sourcePlaceholder', {
-                            defaultValue: 'Choose a model source',
-                          })}
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SOURCES.map((s) => (
-                          <SelectItem key={s.id} value={s.id}>
-                            {s.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Button
-                      disabled={busy || !source || !goal.trim()}
-                      onClick={() => void runDraft()}
-                    >
-                      {busy
-                        ? t('setup.drafting', { defaultValue: 'Drafting…' })
-                        : t('setup.draft', { defaultValue: 'Draft a layout' })}
-                    </Button>
-                  </div>
+              <div className="space-y-2 text-xs text-text-secondary">
+                <p>
+                  Each send shares your message, recent chat and latest draft with the chosen
+                  provider. Usage may cost money.
+                </p>
+                <div className="flex flex-wrap gap-4">
+                  <label>
+                    <input
+                      type="checkbox"
+                      disabled={!map || busy}
+                      checked={shareMap}
+                      onChange={(e) => setShareMap(e.target.checked)}
+                    />{' '}
+                    Share organization names and links
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      disabled={!modelIds.length || busy}
+                      checked={shareModels}
+                      onChange={(e) => setShareModels(e.target.checked)}
+                    />{' '}
+                    Share model IDs
+                  </label>
                 </div>
-              ) : null}
-              {error ? (
+                {context && (
+                  <details>
+                    <summary>Preview shared inventory</summary>
+                    <pre className="max-h-32 overflow-auto whitespace-pre-wrap">{context}</pre>
+                  </details>
+                )}
+              </div>
+              <div
+                role="log"
+                ref={log}
+                className="max-h-[32vh] space-y-3 overflow-auto rounded-lg border border-border p-3 text-sm"
+              >
+                {!turns.length && !busy && (
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      'How should I organize my teams?',
+                      'Which models fit my leads and workers?',
+                      'How should my teams hand off work?',
+                      'Draft a team for…',
+                    ].map((q) => (
+                      <button
+                        type="button"
+                        key={q}
+                        className="rounded-md bg-[var(--color-surface-raised)] px-3 py-2 text-left hover:underline"
+                        onClick={() => setGoal(q)}
+                      >
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {turns.map((turn, index) => (
+                  <div key={index} className="space-y-2 whitespace-pre-wrap break-words">
+                    <p className="ml-auto w-fit max-w-[90%] rounded-lg bg-[var(--color-surface-raised)] px-3 py-2">
+                      {turn.question}
+                    </p>
+                    <p>{turn.answer}</p>
+                  </div>
+                ))}
+                {busy && <p role="status">Thinking about your plan…</p>}
+              </div>
+              <Textarea
+                aria-label="Message the team planner"
+                rows={2}
+                maxLength={2000}
+                value={goal}
+                disabled={busy}
+                placeholder="Ask a question or refine the plan…"
+                onChange={(e) => setGoal(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void runDraft();
+                  }
+                }}
+              />
+              {error && (
                 <p role="alert" className="text-sm text-red-400">
                   {error}
                 </p>
-              ) : null}
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" onClick={reset} disabled={busy}>
+                  New chat
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setOpen(false);
+                    openTab({ type: 'organizations', label: 'Organizations' });
+                  }}
+                >
+                  Open organization map
+                </Button>
+                <Button
+                  className="ml-auto"
+                  disabled={busy || !source || !goal.trim()}
+                  onClick={() => void runDraft()}
+                >
+                  Send
+                </Button>
+              </div>
+              {draft && (
+                <section className="space-y-2 rounded-lg border border-border p-3 text-sm">
+                  <details>
+                    <summary className="cursor-pointer font-medium">
+                      Latest team draft · {draft.description}
+                    </summary>
+                    <p>{draft.organization}</p>
+                    <p>{draft.rationale}</p>
+                    <p>{draft.handoffs}</p>
+                    <p className="whitespace-pre-wrap">{draft.teamPrompt}</p>
+                    {draft.members.map((m) => (
+                      <p key={m.name}>
+                        <strong>
+                          {m.name} · {m.role}
+                        </strong>{' '}
+                        {m.workflow}
+                      </p>
+                    ))}
+                  </details>
+                  <div className="flex flex-wrap gap-2">
+                    {map && (
+                      <select
+                        aria-label="Place team under"
+                        className="min-w-0 max-w-full rounded border border-border bg-[var(--color-surface)]"
+                        value={placement}
+                        onChange={(e) => setPlacement(e.target.value)}
+                      >
+                        <option value="">Choose placement later</option>
+                        {map.units
+                          .filter((u) => u.kind !== 'team')
+                          .map((u) => (
+                            <option key={u.id} value={u.id}>
+                              {map.organizations.find((o) => o.id === u.organizationId)?.name} /{' '}
+                              {u.label}
+                            </option>
+                          ))}
+                      </select>
+                    )}
+                    <Button disabled={busy} onClick={() => void continueToCreate(draft)}>
+                      Review team draft
+                    </Button>
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+          {!turns.length && !busy && (
+            <div className="space-y-2">
+              <p className="text-xs text-[var(--color-text-muted)]">
+                {t('setup.templateHint', { defaultValue: 'Start from a ready-made layout' })}
+              </p>
+              <Select
+                value=""
+                onValueChange={(id) => {
+                  const template = TEAM_TEMPLATES.find((entry) => entry.id === id);
+                  if (!template) return;
+                  const applied = applyTeamTemplate(template);
+                  void continueToCreate({
+                    description: applied.description ?? template.description,
+                    teamPrompt: applied.prompt ?? template.teamPrompt,
+                    members: template.members.map((m) => ({ ...m })),
+                  });
+                }}
+              >
+                <SelectTrigger aria-label={t('templates.label')}>
+                  <SelectValue placeholder={t('templates.placeholder')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {TEAM_TEMPLATES.map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {t(`templates.names.${template.id}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           )}
         </DialogContent>

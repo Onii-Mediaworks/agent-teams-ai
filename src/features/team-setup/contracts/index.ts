@@ -8,7 +8,19 @@ export interface TeamDraftMember {
   workflow: string;
 }
 
+export interface TeamLayout {
+  description: string;
+  teamPrompt: string;
+  members: TeamDraftMember[];
+  organization?: string;
+  rationale?: string;
+  handoffs?: string;
+}
+
 export interface TeamDraftRequest {
+  previous?: TeamLayout;
+  history?: { question: string; answer: string }[];
+  context?: string;
   goal: string;
   /** Explicit: the draft never falls back to another model source. */
   providerId: TeamProviderId;
@@ -16,10 +28,10 @@ export interface TeamDraftRequest {
 }
 
 export type TeamDraftResult =
-  | { ok: true; description: string; teamPrompt: string; members: TeamDraftMember[] }
+  | { ok: true; answer: string; layout?: TeamLayout }
   | { ok: false; error: string };
 
 export interface TeamSetupApi {
-  /** Desktop only; absent in the browser client. */
+  /** Available on desktop and through the authenticated operator bridge. */
   draftTeamWithModel?: (request: TeamDraftRequest) => Promise<TeamDraftResult>;
 }
