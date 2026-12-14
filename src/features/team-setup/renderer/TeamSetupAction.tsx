@@ -27,7 +27,7 @@ import { MAX_HISTORY, suggestTeamName } from '../core';
 
 import { planningContext } from './planningContext';
 
-import type { TeamLayout, TeamDraftRequest } from '../contracts';
+import type { TeamDraftRequest,TeamLayout } from '../contracts';
 import type { OrganizationStructurePayload } from '@features/organizations/contracts';
 import type { TeamProviderId } from '@shared/types';
 

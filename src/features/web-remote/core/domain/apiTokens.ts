@@ -149,7 +149,9 @@ export function validTeamBinding(value: unknown): value is string {
 }
 
 export function isExpired(record: Pick<ApiTokenRecord, 'expiresAt'>, now: number): boolean {
-  return record.expiresAt !== null && !(Date.parse(record.expiresAt) > now);
+  if (record.expiresAt === null) return false;
+  const expiresAt = Date.parse(record.expiresAt);
+  return Number.isNaN(expiresAt) || Number.isNaN(now) || expiresAt <= now;
 }
 
 /** The permission a scope needs its creator to have. */

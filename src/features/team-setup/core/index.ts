@@ -1,4 +1,4 @@
-import type { TeamDraftMember, TeamLayout, TeamDraftRequest } from '../contracts';
+import type { TeamDraftMember, TeamDraftRequest,TeamLayout } from '../contracts';
 
 export const MAX_GOAL_CHARS = 2000;
 export const MAX_DRAFT_MEMBERS = 6;

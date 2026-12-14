@@ -1,4 +1,4 @@
-import { permissionsRequestedBy, type ApiTokenRecord } from './apiTokens';
+import { type ApiTokenRecord,permissionsRequestedBy } from './apiTokens';
 import { resolvePrincipal } from './roles';
 
 import type { WebUiSettings } from './authSettings';

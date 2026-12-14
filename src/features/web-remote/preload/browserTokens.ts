@@ -1,8 +1,8 @@
 import {
-  WEB_REMOTE_ROUTES,
   type ApiTokensApi,
   type ApiTokenView,
   type CreatedApiToken,
+  WEB_REMOTE_ROUTES,
 } from '../contracts';
 
 /** Named browser sessions use the web server's own token routes. Desktop IPC stays closed. */
