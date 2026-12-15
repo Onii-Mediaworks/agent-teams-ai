@@ -1,2 +1,2 @@
-export { createDesktopChat } from './desktopChat';
+export { registerDesktopMemoryChat } from './desktopIpc';
 export { registerTeamMemoryHttp } from './teamMemoryHttp';

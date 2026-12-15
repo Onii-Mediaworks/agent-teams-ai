@@ -1,8 +1,6 @@
 import { pathToFileURL } from 'node:url';
 
-import { ORGANIZATIONS_MEMORY_CHAT } from '@features/organizations/contracts';
-import { isTrustedRenderer } from '@features/pr-monitor/main';
-import { createDesktopChat } from '@features/scoped-memory/main';
+import { registerDesktopMemoryChat } from '@features/scoped-memory/main';
 // Increase the shared UV thread pool before async I/O to avoid Windows startup stalls.
 process.env.UV_THREADPOOL_SIZE ??= '16';
 // Stabilize userData before Electron storage and early Sentry initialization.
@@ -2911,23 +2909,11 @@ async function initializeServices(): Promise<void> {
   registerTeamImportIpc(ipcMain, teamImportFeature);
   teamMemberSettings.registerTeamMemberSettingsIpc(ipcMain, teamMemberSettingsFeature);
   registerOrganizationsIpc(ipcMain, organizationsFeature);
-  const desktopChat = createDesktopChat(join(getAppDataPath(), 'scoped-memory'), {
-    organizationFor: (team) =>
-      organizationsFeature.configuredOrganizationForTeam?.(team) ?? Promise.resolve(null),
-    tasks: async (team) => (await teamDataService.getTeamData(team)).tasks,
-    createTask: (team, subject) => teamDataService.createTask(team, { subject }),
-  });
-  ipcMain.handle(ORGANIZATIONS_MEMORY_CHAT, (event, team: string, input: string) => {
-    if (
-      contextRegistry.getActiveContextId() !== 'local' ||
-      sshConnectionManager.isRemote() ||
-      event.sender !== mainWindow?.webContents ||
-      event.senderFrame !== event.sender.mainFrame ||
-      !isTrustedRenderer(event.senderFrame?.url ?? '', prMonitorRendererUrl)
-    ) {
-      throw new Error('Open memory chat in the desktop window.');
-    }
-    return desktopChat(team, input);
+  registerDesktopMemoryChat(ipcMain, organizationsFeature, teamDataService, {
+    contents: () => mainWindow?.webContents,
+    rendererUrl: () => prMonitorRendererUrl,
+    local: () =>
+      contextRegistry.getActiveContextId() === 'local' && !sshConnectionManager.isRemote(),
   });
   registerRuntimeProviderManagementIpc(ipcMain, runtimeProviderManagementFeature);
   registerTerminalWorkspaceIpc(ipcMain, terminalWorkspaceFeature);

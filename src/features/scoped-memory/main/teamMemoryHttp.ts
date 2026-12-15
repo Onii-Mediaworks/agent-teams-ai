@@ -16,6 +16,7 @@ export function registerTeamMemoryHttp(
   app.post<{ Params: { teamName: string }; Body: Record<string, unknown> }>(
     TEAM_MEMORY_ROUTE,
     async (request, reply) => {
+      // eslint-disable-next-line sonarjs/no-hardcoded-ip -- exact loopback peers, including IPv4-mapped IPv6
       if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress ?? '')) {
         return reply.code(403).send();
       }
