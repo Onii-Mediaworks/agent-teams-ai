@@ -1,0 +1,118 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+export interface MemoryActor {
+  organization: string;
+  team: string;
+  agent: string;
+  mayPublish: boolean;
+}
+
+export type Visibility = 'scratch' | 'team' | 'organization' | 'global';
+export type MemoryKind = 'note' | 'decision' | 'evidence' | 'handoff';
+
+export interface MemoryScope {
+  visibility: Visibility;
+  organization?: string;
+  team?: string;
+  agent?: string;
+}
+
+function authorize(actor: MemoryActor, scope: MemoryScope, write: boolean): string {
+  const { organization, team, agent } = actor;
+  if (![organization, team, agent].every((id) => typeof id === 'string' && id.trim())) {
+    throw new Error('Missing authenticated identity');
+  }
+  const identities = {
+    scratch: [organization, team, agent],
+    team: [organization, team],
+    organization: [organization],
+    global: [],
+  };
+  if (!Object.hasOwn(identities, scope.visibility)) throw new Error('Unknown visibility');
+  const ids = identities[scope.visibility];
+  if (
+    [scope.organization, scope.team, scope.agent].some((id, i) => id !== ids[i]) ||
+    (write && scope.visibility === 'global' && actor.mayPublish !== true)
+  )
+    throw new Error('Access denied');
+  return createHash('sha256')
+    .update(JSON.stringify([scope.visibility, ...ids]))
+    .digest('hex');
+}
+
+/** Construct only inside the host, using identity resolved by the host. */
+export class ScopedMemoryStore {
+  constructor(private readonly root: string) {}
+
+  private access<T>(
+    actor: MemoryActor,
+    scope: MemoryScope,
+    write: boolean,
+    run: (db: DatabaseSync) => T
+  ): T {
+    const key = authorize(actor, scope, write);
+    mkdirSync(this.root, { recursive: true, mode: 0o700 });
+    const db = new DatabaseSync(join(this.root, key + '.sqlite'));
+    try {
+      db.exec(`CREATE TABLE IF NOT EXISTS memory (
+        id TEXT PRIMARY KEY, kind TEXT NOT NULL, body TEXT NOT NULL, provenance TEXT NOT NULL,
+        created_at TEXT NOT NULL, author_org TEXT NOT NULL, author_team TEXT NOT NULL,
+        author_agent TEXT NOT NULL, visibility TEXT NOT NULL)`);
+      return run(db);
+    } finally {
+      db.close();
+    }
+  }
+
+  append(
+    actor: MemoryActor,
+    scope: MemoryScope,
+    kind: MemoryKind,
+    body: string,
+    provenance: string
+  ): string {
+    return this.access(actor, scope, true, (db) => {
+      if (
+        !['note', 'decision', 'evidence', 'handoff'].includes(kind) ||
+        !body?.trim() ||
+        body.length > 32000 ||
+        !provenance?.trim() ||
+        provenance.length > 2048
+      ) {
+        throw new Error('Invalid memory record');
+      }
+      const id = randomUUID();
+      db.prepare('INSERT INTO memory VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+        id,
+        kind,
+        body,
+        provenance,
+        new Date().toISOString(),
+        actor.organization,
+        actor.team,
+        actor.agent,
+        scope.visibility
+      );
+      return id;
+    });
+  }
+
+  read(actor: MemoryActor, scope: MemoryScope, id: string) {
+    return this.access(actor, scope, false, (db) =>
+      db.prepare('SELECT * FROM memory WHERE id = ?').get(id)
+    );
+  }
+
+  search(actor: MemoryActor, scope: MemoryScope, query: string) {
+    return this.access(actor, scope, false, (db) =>
+      db
+        .prepare(
+          'SELECT * FROM memory WHERE instr(lower(body), lower(?)) > 0 ORDER BY created_at DESC, id LIMIT 100'
+        )
+        .all(query)
+    );
+  }
+}
