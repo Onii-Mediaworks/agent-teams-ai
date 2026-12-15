@@ -181,6 +181,7 @@ export const ToolApprovalSheet: React.FC = () => {
   // Clear error + selection when current approval changes
   useEffect(() => {
     setError(null);
+    setSettingsExpanded(false);
     setSelectedOptions(new Set());
   }, [current?.requestId]);
 
@@ -305,6 +306,8 @@ export const ToolApprovalSheet: React.FC = () => {
       {/* Backdrop overlay */}
       <div className="fixed inset-0 z-[54] bg-black/40 duration-200 animate-in fade-in" />
 
+      {/* The modal handles Tab solely to keep focus inside. Native buttons own decisions. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={containerRef}
         role="alertdialog"
