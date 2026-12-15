@@ -6,6 +6,7 @@
  */
 import { constants } from 'node:fs';
 import { access } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { readRegisteredMcpToolNames, registerControlApiHttp } from '@features/control-api/main';
 import {
@@ -25,6 +26,7 @@ import {
   type RecentProjectsFeatureFacade,
   registerRecentProjectsHttp,
 } from '@features/recent-projects/main';
+import { registerTeamMemoryHttp } from '@features/scoped-memory/main';
 import {
   registerTeamGroupChatsHttp,
   type TeamGroupChatsFeature,
@@ -151,6 +153,10 @@ export function registerHttpRoutes(
   }
   if (services.organizationsFeature) {
     registerOrganizationsHttp(app, services.organizationsFeature);
+    const resolveOrganization = services.organizationsFeature.configuredOrganizationForTeam;
+    if (resolveOrganization) {
+      registerTeamMemoryHttp(app, join(getAppDataPath(), 'scoped-memory'), resolveOrganization);
+    }
   }
   if (services.tokenUsageFeature) {
     registerTokenUsageHttp(app, services.tokenUsageFeature);

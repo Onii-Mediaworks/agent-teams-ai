@@ -15,6 +15,8 @@ import {
 import { useOrganizationInspectorTasks } from '../hooks/useOrganizationInspectorTasks';
 import { getNodeDisplayLabel } from '../view-models/organizationMapViewModel';
 
+import { TeamMemoryChat } from './TeamMemoryChat';
+
 import type { OrganizationNodeDto } from '../../contracts';
 import type { KanbanColumnId, TeamTaskWithKanban } from '@shared/types';
 
@@ -210,6 +212,7 @@ export const OrgInspector = ({
         </div>
       </div>
 
+      <TeamMemoryChat key={team.teamName} team={team.teamName} />
       <div className="mt-4 flex gap-2">
         <Button size="sm" className="h-8 flex-1" onClick={() => onOpenTeam(node)}>
           <ExternalLink size={13} />

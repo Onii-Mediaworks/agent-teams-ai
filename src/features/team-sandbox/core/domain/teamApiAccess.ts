@@ -4,6 +4,7 @@
  * Routes are matched on the pattern the server routed to, never on the raw URL.
  */
 const OWN_TEAM_ROUTES: readonly (readonly [method: 'GET' | 'POST', route: string])[] = [
+  ['POST', '/api/teams/:teamName/memory'],
   ['GET', '/api/teams/:teamName'],
   ['GET', '/api/teams/:teamName/runtime'],
   ['GET', '/api/teams/:teamName/board-target'],

@@ -4,6 +4,7 @@ import {
   ORGANIZATIONS_DELETE_RELATION,
   ORGANIZATIONS_GET_MAP,
   ORGANIZATIONS_GET_STRUCTURE,
+  ORGANIZATIONS_MEMORY_CHAT,
   ORGANIZATIONS_MOVE_UNIT,
   ORGANIZATIONS_REMOVE_TEAM,
   ORGANIZATIONS_REMOVE_UNIT,
@@ -16,11 +17,10 @@ import type { IpcRenderer } from 'electron';
 
 export function createOrganizationsBridge(ipcRenderer: IpcRenderer): OrganizationsElectronApi {
   return {
+    memoryChat: (team, input) => ipcRenderer.invoke(ORGANIZATIONS_MEMORY_CHAT, team, input),
     getOrganizationMap: (request) => ipcRenderer.invoke(ORGANIZATIONS_GET_MAP, request),
-    getOrganizationStructure: (request) =>
-      ipcRenderer.invoke(ORGANIZATIONS_GET_STRUCTURE, request),
-    createOrganization: (request) =>
-      ipcRenderer.invoke(ORGANIZATIONS_CREATE_ORGANIZATION, request),
+    getOrganizationStructure: (request) => ipcRenderer.invoke(ORGANIZATIONS_GET_STRUCTURE, request),
+    createOrganization: (request) => ipcRenderer.invoke(ORGANIZATIONS_CREATE_ORGANIZATION, request),
     upsertOrganizationUnit: (request) => ipcRenderer.invoke(ORGANIZATIONS_UPSERT_UNIT, request),
     moveOrganizationUnit: (request) => ipcRenderer.invoke(ORGANIZATIONS_MOVE_UNIT, request),
     removeOrganizationUnit: (request) => ipcRenderer.invoke(ORGANIZATIONS_REMOVE_UNIT, request),

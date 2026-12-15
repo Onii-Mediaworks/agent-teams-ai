@@ -1,9 +1,11 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { afterEach, expect, it } from 'vitest';
 
 import { ScopedMemoryStore } from '../../../src/features/scoped-memory/main/infrastructure/ScopedMemoryStore';
+
 import type { MemoryScope } from '../../../src/features/scoped-memory/main/infrastructure/ScopedMemoryStore';
 
 const root = mkdtempSync(join(tmpdir(), 'synthetic-memory-'));
@@ -80,4 +82,28 @@ it('shares team and organization records only inside their explicit scope', () =
       expect(store.read(neighbor, scope, id)).toBeDefined();
     }
   }
+});
+
+it('rebuilds a scope-local synthetic index and rechecks indexed hits in canonical storage', () => {
+  const store = new ScopedMemoryStore(root);
+  const own = { visibility: 'team', organization: media.organization, team: media.team } as const;
+  const other = { ...own, organization: personal.organization };
+  const id = store.append(media, own, 'note', 'synthetic vehicle', 'fixture');
+  const foreign = store.append(personal, other, 'note', 'private fixture', 'fixture');
+  const byScope = new Map<string, readonly string[]>();
+  const index = {
+    replace(key: string, records: readonly { id: string; body: string }[]) {
+      byScope.set(
+        key,
+        records.filter((record) => record.body.includes('vehicle')).map((record) => record.id)
+      );
+    },
+    rank(key: string, query: string) {
+      return query === 'car' ? [...(byScope.get(key) ?? []), foreign] : [];
+    },
+  };
+  store.rebuildIndex(media, own, index);
+  expect(store.searchIndex(media, own, 'car', index).map((record) => record.id)).toEqual([id]);
+  expect(() => store.searchIndex(personal, own, 'car', index)).toThrow('Access denied');
+  expect(() => store.rebuildIndex(personal, own, index)).toThrow('Access denied');
 });

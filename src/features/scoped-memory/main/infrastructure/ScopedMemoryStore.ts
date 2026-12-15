@@ -43,6 +43,11 @@ function authorize(actor: MemoryActor, scope: MemoryScope, write: boolean): stri
     .digest('hex');
 }
 
+export interface ScopeSemanticIndex {
+  replace(scopeKey: string, records: readonly { id: string; body: string }[]): void;
+  rank(scopeKey: string, query: string): readonly string[];
+}
+
 /** Construct only inside the host, using identity resolved by the host. */
 export class ScopedMemoryStore {
   constructor(private readonly root: string) {}
@@ -97,6 +102,31 @@ export class ScopedMemoryStore {
         scope.visibility
       );
       return id;
+    });
+  }
+
+  rebuildIndex(actor: MemoryActor, scope: MemoryScope, index: ScopeSemanticIndex): void {
+    const key = authorize(actor, scope, false);
+    this.access(actor, scope, false, (db) => {
+      const rows = db.prepare('SELECT id, body FROM memory ORDER BY id').all();
+      index.replace(
+        key,
+        rows.map((row) => ({ id: String(row.id), body: String(row.body) }))
+      );
+    });
+  }
+
+  searchIndex(actor: MemoryActor, scope: MemoryScope, query: string, index: ScopeSemanticIndex) {
+    const key = authorize(actor, scope, false);
+    return this.access(actor, scope, false, (db) => {
+      const lookup = db.prepare('SELECT * FROM memory WHERE id = ?');
+      return index
+        .rank(key, query)
+        .slice(0, 100)
+        .flatMap((id) => {
+          const record = lookup.get(id);
+          return record ? [record] : [];
+        });
     });
   }
 

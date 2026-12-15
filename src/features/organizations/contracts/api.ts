@@ -13,12 +13,17 @@ import type {
 } from './dto';
 
 export interface OrganizationsElectronApi {
+  memoryChat?(team: string, input: string): Promise<string>;
   getOrganizationMap(request?: OrganizationMapRequest): Promise<OrganizationMapPayload>;
   getOrganizationStructure(request?: OrganizationMapRequest): Promise<OrganizationStructurePayload>;
   createOrganization(request: CreateOrganizationRequest): Promise<OrganizationStructurePayload>;
-  upsertOrganizationUnit(request: UpsertOrganizationUnitRequest): Promise<OrganizationStructurePayload>;
+  upsertOrganizationUnit(
+    request: UpsertOrganizationUnitRequest
+  ): Promise<OrganizationStructurePayload>;
   moveOrganizationUnit(request: MoveOrganizationUnitRequest): Promise<OrganizationStructurePayload>;
-  removeOrganizationUnit(request: RemoveOrganizationUnitRequest): Promise<OrganizationStructurePayload>;
+  removeOrganizationUnit(
+    request: RemoveOrganizationUnitRequest
+  ): Promise<OrganizationStructurePayload>;
   assignTeamToUnit(request: AssignOrganizationTeamRequest): Promise<OrganizationStructurePayload>;
   removeTeamFromOrganization(
     request: RemoveOrganizationTeamRequest

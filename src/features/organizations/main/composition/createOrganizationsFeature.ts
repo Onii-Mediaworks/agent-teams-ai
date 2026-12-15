@@ -28,6 +28,7 @@ import type { CrossTeamService } from '@main/services/team/CrossTeamService';
 import type { TeamDataService } from '@main/services/team/TeamDataService';
 
 export interface OrganizationsFeatureFacade {
+  configuredOrganizationForTeam?(team: string): Promise<string | null>;
   getOrganizationMap(request: NormalizedOrganizationMapRequest): Promise<OrganizationMapPayload>;
   getOrganizationStructure(
     request?: Pick<NormalizedOrganizationMapRequest, 'organizationId'>
@@ -36,9 +37,7 @@ export interface OrganizationsFeatureFacade {
   upsertOrganizationUnit(
     request: UpsertOrganizationUnitRequest
   ): Promise<OrganizationStructurePayload>;
-  moveOrganizationUnit(
-    request: MoveOrganizationUnitRequest
-  ): Promise<OrganizationStructurePayload>;
+  moveOrganizationUnit(request: MoveOrganizationUnitRequest): Promise<OrganizationStructurePayload>;
   removeOrganizationUnit(
     request: RemoveOrganizationUnitRequest
   ): Promise<OrganizationStructurePayload>;
@@ -80,6 +79,18 @@ export function createOrganizationsFeature(deps: {
   });
 
   return {
+    configuredOrganizationForTeam: async (team) => {
+      const structure = await structureRepository.loadStructure();
+      const memberships = new Set(
+        structure?.units
+          .filter((unit) => unit.kind === 'team' && unit.teamName === team)
+          .map((unit) => unit.organizationId)
+      );
+      const [id] = memberships;
+      return memberships.size === 1 && structure?.organizations.some((org) => org.id === id)
+        ? id
+        : null;
+    },
     getOrganizationMap: (request) => mapUseCase.execute(request),
     getOrganizationStructure: (request) => structureUseCase.getStructure(request),
     createOrganization: (request) => structureUseCase.createOrganization(request),

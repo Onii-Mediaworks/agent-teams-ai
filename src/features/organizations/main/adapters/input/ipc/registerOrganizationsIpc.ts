@@ -17,6 +17,7 @@ import {
   ORGANIZATIONS_DELETE_RELATION,
   ORGANIZATIONS_GET_MAP,
   ORGANIZATIONS_GET_STRUCTURE,
+  ORGANIZATIONS_MEMORY_CHAT,
   ORGANIZATIONS_MOVE_UNIT,
   ORGANIZATIONS_REMOVE_TEAM,
   ORGANIZATIONS_REMOVE_UNIT,
@@ -148,6 +149,7 @@ export function registerOrganizationsIpc(
 }
 
 export function removeOrganizationsIpc(ipcMain: IpcMain): void {
+  ipcMain.removeHandler(ORGANIZATIONS_MEMORY_CHAT);
   ipcMain.removeHandler(ORGANIZATIONS_GET_MAP);
   ipcMain.removeHandler(ORGANIZATIONS_GET_STRUCTURE);
   ipcMain.removeHandler(ORGANIZATIONS_CREATE_ORGANIZATION);

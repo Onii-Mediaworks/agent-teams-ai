@@ -1,3 +1,4 @@
+export const ORGANIZATIONS_MEMORY_CHAT = 'organizations:memoryChat';
 export const ORGANIZATIONS_GET_MAP = 'organizations:getMap';
 export const ORGANIZATIONS_GET_STRUCTURE = 'organizations:getStructure';
 export const ORGANIZATIONS_CREATE_ORGANIZATION = 'organizations:createOrganization';
