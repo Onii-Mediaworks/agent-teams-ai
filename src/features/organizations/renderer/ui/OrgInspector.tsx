@@ -15,6 +15,7 @@ import {
 import { useOrganizationInspectorTasks } from '../hooks/useOrganizationInspectorTasks';
 import { getNodeDisplayLabel } from '../view-models/organizationMapViewModel';
 
+import { MemoryWorkspace } from './MemoryWorkspace';
 import { TeamMemoryChat } from './TeamMemoryChat';
 
 import type { OrganizationNodeDto } from '../../contracts';
@@ -212,6 +213,7 @@ export const OrgInspector = ({
         </div>
       </div>
 
+      <MemoryWorkspace key={'workspace-' + team.teamName} team={team.teamName} />
       <TeamMemoryChat key={team.teamName} team={team.teamName} />
       <div className="mt-4 flex gap-2">
         <Button size="sm" className="h-8 flex-1" onClick={() => onOpenTeam(node)}>

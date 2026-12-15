@@ -3,6 +3,10 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import { workspaceRecords } from './workspaceRecords';
+
+import type { WorkspaceRequest } from '../../contracts';
+
 export interface MemoryActor {
   organization: string;
   team: string;
@@ -103,6 +107,45 @@ export class ScopedMemoryStore {
       );
       return id;
     });
+  }
+
+  workspace(actor: MemoryActor, scope: MemoryScope, req: WorkspaceRequest) {
+    if (scope.visibility !== req.scope) throw new Error('Scope mismatch.');
+    if (req.action === 'share') {
+      if (
+        (req.target !== 'organization' && req.target !== 'global') ||
+        req.target === req.scope ||
+        req.scope === 'global'
+      )
+        throw new Error('Invalid sharing destination.');
+      const record = this.access(
+        actor,
+        scope,
+        false,
+        (db) => workspaceRecords(db, actor, { scope: req.scope, action: 'history', id: req.id })[0]
+      );
+      if (record.version !== req.version) throw new Error('Record changed. Reopen before sharing.');
+      const destination: MemoryScope =
+        req.target === 'global'
+          ? { visibility: 'global' }
+          : { visibility: 'organization', organization: actor.organization };
+      this.append(
+        actor,
+        destination,
+        record.kind as MemoryKind,
+        record.body,
+        'Explicitly shared from ' +
+          req.scope +
+          ' record ' +
+          record.id +
+          ' version ' +
+          record.version
+      );
+      return [record];
+    }
+    return this.access(actor, scope, req.action === 'save', (db) =>
+      workspaceRecords(db, actor, req)
+    );
   }
 
   rebuildIndex(actor: MemoryActor, scope: MemoryScope, index: ScopeSemanticIndex): void {

@@ -1,3 +1,5 @@
+import { KNOWLEDGE_LOOKUP, MEMORY_WORKSPACE } from '@features/scoped-memory/contracts';
+
 import {
   ORGANIZATIONS_ASSIGN_TEAM,
   ORGANIZATIONS_CREATE_ORGANIZATION,
@@ -17,6 +19,8 @@ import type { IpcRenderer } from 'electron';
 
 export function createOrganizationsBridge(ipcRenderer: IpcRenderer): OrganizationsElectronApi {
   return {
+    memoryWorkspace: (team, request) => ipcRenderer.invoke(MEMORY_WORKSPACE, team, request),
+    knowledgeLookup: (team, request) => ipcRenderer.invoke(KNOWLEDGE_LOOKUP, team, request),
     memoryChat: (team, input) => ipcRenderer.invoke(ORGANIZATIONS_MEMORY_CHAT, team, input),
     getOrganizationMap: (request) => ipcRenderer.invoke(ORGANIZATIONS_GET_MAP, request),
     getOrganizationStructure: (request) => ipcRenderer.invoke(ORGANIZATIONS_GET_STRUCTURE, request),

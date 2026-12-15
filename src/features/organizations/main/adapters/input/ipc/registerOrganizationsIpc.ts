@@ -1,3 +1,4 @@
+import { KNOWLEDGE_LOOKUP, MEMORY_WORKSPACE } from '@features/scoped-memory/contracts';
 import { createLogger } from '@shared/utils/logger';
 
 import {
@@ -149,6 +150,8 @@ export function registerOrganizationsIpc(
 }
 
 export function removeOrganizationsIpc(ipcMain: IpcMain): void {
+  ipcMain.removeHandler(MEMORY_WORKSPACE);
+  ipcMain.removeHandler(KNOWLEDGE_LOOKUP);
   ipcMain.removeHandler(ORGANIZATIONS_MEMORY_CHAT);
   ipcMain.removeHandler(ORGANIZATIONS_GET_MAP);
   ipcMain.removeHandler(ORGANIZATIONS_GET_STRUCTURE);

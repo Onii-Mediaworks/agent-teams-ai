@@ -11,8 +11,16 @@ import type {
   UpsertOrganizationRelationRequest,
   UpsertOrganizationUnitRequest,
 } from './dto';
+import type {
+  KnowledgeRequest,
+  KnowledgeResult,
+  WorkspaceRecord,
+  WorkspaceRequest,
+} from '@features/scoped-memory/contracts';
 
 export interface OrganizationsElectronApi {
+  memoryWorkspace?(team: string, request: WorkspaceRequest): Promise<WorkspaceRecord[]>;
+  knowledgeLookup?(team: string, request: KnowledgeRequest): Promise<KnowledgeResult>;
   memoryChat?(team: string, input: string): Promise<string>;
   getOrganizationMap(request?: OrganizationMapRequest): Promise<OrganizationMapPayload>;
   getOrganizationStructure(request?: OrganizationMapRequest): Promise<OrganizationStructurePayload>;
