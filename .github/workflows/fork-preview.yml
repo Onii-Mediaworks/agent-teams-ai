@@ -52,7 +52,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: |
           if [ "$GITHUB_REF_NAME" = "preview/dashboard-layout-deb" ]; then
-            pnpm pack:linux --publish never --x64 deb
+            node ./scripts/electron-builder/dist.mjs --linux deb --x64 --publish never
             dpkg-deb -f release/*.deb Package Version Architecture
           else
             pnpm pack:linux --publish never --dir
