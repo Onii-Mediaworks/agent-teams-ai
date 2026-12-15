@@ -315,7 +315,7 @@ const ActiveTeamCard = ({
               {canLaunch ? (
                 <button
                   type="button"
-                  className="shrink-0 rounded p-1 text-[var(--color-text-muted)] opacity-0 transition-opacity hover:bg-emerald-500/10 hover:text-emerald-300 disabled:opacity-50 group-hover:opacity-100"
+                  className="shrink-0 rounded p-1 text-[var(--color-text-muted)] opacity-0 transition-opacity hover:bg-emerald-500/10 hover:text-emerald-300 focus-visible:opacity-100 disabled:opacity-50 group-hover:opacity-100"
                   onClick={(event) =>
                     onLaunchTeam(team.teamName, targetProjectPath ?? undefined, launchMode, event)
                   }
@@ -368,6 +368,14 @@ const ActiveTeamCard = ({
         <div className="mt-2 flex min-h-10 items-start gap-2">
           <p className="line-clamp-2 min-w-0 flex-1 text-xs text-[var(--color-text-muted)]">
             {team.description || t('list.noDescription')}
+            {team.leadName && (
+              <span className="block">
+                {t('list.teamLeadName', {
+                  defaultValue: 'Team lead · {{name}}',
+                  name: team.leadName,
+                })}
+              </span>
+            )}
           </p>
         </div>
         {team.teamLaunchState === 'partial_pending' ? (

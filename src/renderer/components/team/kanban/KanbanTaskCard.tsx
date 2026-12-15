@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 
 import { KanbanTaskAttachmentMosaic } from './KanbanTaskAttachmentMosaic';
+import { PendingTaskApproval } from './PendingTaskApproval';
 import { useTaskCommentPulse } from './useTaskCommentPulse';
 
 import type { KanbanColumnId, KanbanTaskState, TeamTask, TeamTaskWithKanban } from '@shared/types';
@@ -841,6 +842,7 @@ export const KanbanTaskCard = memo(
           ) : !compact ? (
             <TruncatedTitle text={task.subject} className="min-w-0" />
           ) : null}
+          <PendingTaskApproval teamName={teamName} taskId={task.id} />
           {task.needsClarification ? (
             <span
               className={`mt-1 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${

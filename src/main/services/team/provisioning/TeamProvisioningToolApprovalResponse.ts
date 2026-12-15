@@ -98,7 +98,7 @@ export async function respondToToolApprovalResponse<
 
   // The lead boundary transfers its response claim with a non-lead redirect. Keep that
   // claim for the whole teammate response, then release it on every exit below.
-  // Teammate permission requests: apply permission_suggestions to project settings.
+  // This decision covers one tool invocation. Runtime suggestions can grant future access.
   try {
     await respondToTeammatePermission(
       {
@@ -107,7 +107,6 @@ export async function respondToToolApprovalResponse<
         requestId,
         allow,
         message,
-        permissionSuggestions: approval.permissionSuggestions,
         toolName: approval.toolName,
         toolInput: approval.toolInput,
       },

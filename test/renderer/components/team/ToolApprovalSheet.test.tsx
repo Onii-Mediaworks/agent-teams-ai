@@ -48,7 +48,7 @@ vi.mock('@renderer/constants/teamColors', () => ({
 vi.mock('@renderer/utils/syntaxHighlighter', () => ({ highlightLines: () => ['command'] }));
 vi.mock('@renderer/components/team/dialogs/ToolApprovalSettingsPanel', () => ({
   ToolApprovalSettingsContent: () => null,
-  ToolApprovalSettingsToggle: () => null,
+  ToolApprovalSettingsToggle: ({ onToggle }: { onToggle: () => void }) => <button onClick={onToggle}>Settings</button>,
 }));
 vi.mock('@renderer/components/team/ToolApprovalDiffPreview', () => ({
   ToolApprovalDiffPreview: () => null,
@@ -78,11 +78,13 @@ describe('ToolApprovalSheet keyboard handling', () => {
     mocks.respond.mockClear();
     mocks.updateSettings.mockClear();
     host = document.createElement('div');
+    document.body.append(host);
     root = createRoot(host);
   });
 
   afterEach(async () => {
     await act(async () => root.unmount());
+    host.remove();
     vi.unstubAllGlobals();
   });
 
@@ -99,24 +101,21 @@ describe('ToolApprovalSheet keyboard handling', () => {
     }
   );
 
-  it.each([
-    ['Enter', true],
-    ['Escape', false],
-  ])('keeps active approval %s handling', async (key, allow) => {
+  it.each(['Enter', 'Escape'])('requires a focused decision for %s', async (key) => {
     mocks.pendingApprovals = [approval];
     await act(async () => root.render(<ToolApprovalSheet />));
+    expect(document.activeElement).toBe(host.querySelector('[role="alertdialog"]'));
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    expect(mocks.respond).not.toHaveBeenCalled();
+  });
 
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-    await act(async () => document.dispatchEvent(event));
-
-    expect(event.defaultPrevented).toBe(true);
-    expect(mocks.respond).toHaveBeenCalledWith(
-      approval.teamName,
-      approval.runId,
-      approval.requestId,
-      allow,
-      undefined
-    );
+  it.each([['toolApproval.allow', true], ['toolApproval.deny', false]])('sends the selected decision %s', async (label, allow) => {
+    mocks.pendingApprovals = [approval];
+    await act(async () => root.render(<ToolApprovalSheet />));
+    const action = Array.from(host.querySelectorAll('button')).find(button => button.textContent?.trim() === label);
+    expect(action).toBeDefined();
+    await act(async () => action!.click());
+    expect(mocks.respond).toHaveBeenCalledWith(approval.teamName, approval.runId, approval.requestId, allow, undefined);
   });
 
   it.each([
@@ -127,6 +126,8 @@ describe('ToolApprovalSheet keyboard handling', () => {
     mocks.confirm.mockResolvedValue(answer);
     await act(async () => root.render(<ToolApprovalSheet />));
 
+    const settings = Array.from(host.querySelectorAll('button')).find(item => item.textContent === 'Settings');
+    await act(async () => settings?.click());
     const button = Array.from(host.querySelectorAll('button')).find(
       (item) => item.textContent === 'toolApproval.allowAll'
     );

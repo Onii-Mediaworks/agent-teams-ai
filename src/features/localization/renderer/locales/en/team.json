@@ -1677,9 +1677,9 @@
       "createScheduleForTeam": "Schedule automatic runs for team \"{{team}}\"",
       "editSchedule": "Editing schedule for team \"{{team}}\"",
       "launchPrefix": "Start team",
-      "launchSuffix": "using its configured agent runtimes.",
+      "launchSuffix": "in the selected project. Review the saved runtime settings below. Launching saves your lead model selection.",
       "relaunchPrefix": "Stop the current run for",
-      "relaunchSuffix": "and start it again using its configured agent runtimes."
+      "relaunchSuffix": "and start a new run in the selected project. Review the roster and runtime settings before restarting."
     },
     "prepare": {
       "action": {

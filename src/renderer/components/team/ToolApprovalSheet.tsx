@@ -18,6 +18,7 @@ import {
   ToolApprovalSettingsToggle,
 } from './dialogs/ToolApprovalSettingsPanel';
 import { FileIcon } from './editor/FileIcon';
+import { approvalTaskId } from './approvalTaskId';
 import { MemberBadge } from './MemberBadge';
 import { ToolApprovalDiffPreview } from './ToolApprovalDiffPreview';
 
@@ -260,47 +261,28 @@ export const ToolApprovalSheet: React.FC = () => {
     });
   }, []);
 
-  // While the "Always allow" question is open, Enter and Escape answer it, not the request.
-  const confirmingAll = useRef(false);
   const handleAllowAll = useCallback(
     async (teamName: string) => {
-      confirmingAll.current = true;
-      try {
-        const accepted = await confirm({
-          title: t('toolApproval.allowAllConfirm.title'),
-          message: t('toolApproval.allowAllConfirm.message', { team: teamName }),
-          confirmLabel: t('toolApproval.allowAllConfirm.confirm'),
-          variant: 'danger',
-        });
-        if (accepted) await updateToolApprovalSettings({ autoAllowAll: true }, teamName);
-      } finally {
-        // The key press that closed the question is still being delivered.
-        setTimeout(() => (confirmingAll.current = false), 0);
-      }
+      const accepted = await confirm({
+        title: t('toolApproval.allowAllConfirm.title'),
+        message: t('toolApproval.allowAllConfirm.message', { team: teamName }),
+        confirmLabel: t('toolApproval.allowAllConfirm.confirm'),
+        variant: 'danger',
+      });
+      if (accepted) await updateToolApprovalSettings({ autoAllowAll: true }, teamName);
     },
     [t, updateToolApprovalSettings]
   );
 
+  const requestId = current?.requestId;
   useEffect(() => {
-    if (!current) return;
-
-    const handleKeyDown = (e: KeyboardEvent): void => {
-      if (confirmingAll.current) return;
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === 'Enter') {
-        if (isAskQuestion && !hasSelection) return;
-        e.preventDefault();
-        handleRespond(true);
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        handleRespond(false);
-      }
+    if (!requestId) return;
+    const previous = document.activeElement;
+    containerRef.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [current, handleRespond, isAskQuestion, hasSelection]);
+  }, [requestId]);
 
   // Resolve teammate color for MemberBadge (when source !== 'lead')
   const sourceColor = useMemo(() => {
@@ -325,6 +307,31 @@ export const ToolApprovalSheet: React.FC = () => {
 
       <div
         ref={containerRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="tool-request-title"
+        aria-describedby="tool-request-context"
+        tabIndex={-1}
+        onKeyDown={(event) => {
+          if (event.key !== 'Tab' || !event.currentTarget.contains(event.target as Node)) return;
+          const buttons = Array.from(
+            event.currentTarget.querySelectorAll<HTMLElement>(
+              'button:not(:disabled),[tabindex="0"]'
+            )
+          ).filter((el) => el.tabIndex >= 0);
+          const first = buttons[0],
+            last = buttons.at(-1);
+          if (
+            event.shiftKey &&
+            (document.activeElement === first || document.activeElement === event.currentTarget)
+          ) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
+          }
+        }}
         className={`fixed bottom-4 left-1/2 z-[55] w-full -translate-x-1/2 rounded-lg border shadow-xl outline-none transition-all duration-200 animate-in fade-in slide-in-from-bottom-4 ${diffExpanded ? 'max-w-screen-sm' : 'max-w-[480px]'}`}
         style={{
           backgroundColor: 'var(--color-surface-overlay)',
@@ -341,8 +348,15 @@ export const ToolApprovalSheet: React.FC = () => {
               <MemberBadge name={current.source} color={sourceColor} size="xs" disableHoverCard />
             )}
             {getToolIcon(current.toolName)}
-            <span className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
-              {getToolDisplayName(current.toolName)}
+            <span
+              id="tool-request-title"
+              className="text-sm font-semibold"
+              style={{ color: 'var(--color-text)' }}
+            >
+              {isAskQuestion
+                ? t('toolApproval.questionHeading', { defaultValue: 'Answer requested' })
+                : t('toolApproval.reviewHeading', { defaultValue: 'Review tool request' })}{' '}
+              · {getToolDisplayName(current.toolName)}
             </span>
           </div>
           <div className="flex items-center gap-2.5">
@@ -362,11 +376,45 @@ export const ToolApprovalSheet: React.FC = () => {
           </div>
         </div>
 
+        <div
+          id="tool-request-context"
+          className="space-y-1 px-4 pt-2 text-xs text-[var(--color-text-secondary)]"
+        >
+          <p>
+            {displayName} ·{' '}
+            {current.source === 'lead'
+              ? t('toolApproval.leadRequester', { defaultValue: 'Team lead' })
+              : current.source}
+          </p>
+          {typeof current.toolInput.description === 'string' &&
+            current.toolInput.description.trim() && <p>{current.toolInput.description}</p>}
+          {approvalTaskId(current) && (
+            <p>
+              {t('toolApproval.taskTarget', {
+                defaultValue: 'Task #{{id}}',
+                id: approvalTaskId(current),
+              })}
+            </p>
+          )}
+          {!isAskQuestion && (
+            <p>
+              {t('toolApproval.outcomeHint', {
+                defaultValue:
+                  'Allow once lets this request proceed. Deny sends a refusal to the requester.',
+              })}
+            </p>
+          )}
+        </div>
+
         {/* Tool input preview (syntax-highlighted) */}
         <ToolInputPreview
           toolName={current.toolName}
           toolInput={current.toolInput}
-          projectPath={selectedTeamData?.config?.projectPath}
+          projectPath={
+            selectedTeamName === current.teamName
+              ? selectedTeamData?.config?.projectPath
+              : undefined
+          }
           selectedOptions={isAskQuestion ? selectedOptions : undefined}
           onOptionSelect={isAskQuestion ? handleOptionSelect : undefined}
         />
@@ -448,9 +496,24 @@ export const ToolApprovalSheet: React.FC = () => {
             >
               {t('toolApproval.deny')}
             </button>
+          </div>
+          <div className="flex items-center gap-2">
+            {pendingApprovals.length > 1 && (
+              <span className="text-[11px] text-[var(--color-text-muted)]">
+                {t('toolApproval.pendingCount', { count: pendingApprovals.length - 1 })}
+              </span>
+            )}
+            <ToolApprovalSettingsToggle
+              expanded={settingsExpanded}
+              onToggle={() => setSettingsExpanded((v) => !v)}
+            />
+          </div>
+        </div>
 
-            <div className="mx-1 h-4 w-px" style={{ backgroundColor: 'var(--color-border)' }} />
-
+        {/* Settings expanded content — below actions row */}
+        {settingsExpanded && (
+          <div className="px-4 py-2">
+            {' '}
             <button
               type="button"
               onClick={() => void handleAllowAll(current.teamName)}
@@ -475,20 +538,7 @@ export const ToolApprovalSheet: React.FC = () => {
               {t('toolApproval.allowAll')}
             </button>
           </div>
-          <div className="flex items-center gap-2">
-            {pendingApprovals.length > 1 && (
-              <span className="text-[11px] text-[var(--color-text-muted)]">
-                {t('toolApproval.pendingCount', { count: pendingApprovals.length - 1 })}
-              </span>
-            )}
-            <ToolApprovalSettingsToggle
-              expanded={settingsExpanded}
-              onToggle={() => setSettingsExpanded((v) => !v)}
-            />
-          </div>
-        </div>
-
-        {/* Settings expanded content — below actions row */}
+        )}
         <ToolApprovalSettingsContent expanded={settingsExpanded} teamName={current.teamName} />
 
         {/* Timeout progress bar */}

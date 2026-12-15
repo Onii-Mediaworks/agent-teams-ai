@@ -93,49 +93,19 @@ describe('tool approval response boundary', () => {
         permissionSuggestions: [{ type: 'addRules', rules: [{ toolName: 'Edit' }] }],
       })
     );
-    let releaseConfigRead: (() => void) | undefined;
-    const configRead = new Promise<void>((resolve) => {
-      releaseConfigRead = resolve;
-    });
-    const ports = createResponsePorts({
-      run,
-      teammatePorts: {
-        readConfigForStrictDecision: vi.fn(async () => {
-          await configRead;
-          return null;
-        }),
-      },
-    });
-
-    const firstResponse = respondToToolApprovalResponse(
-      {
-        teamName: 'alpha',
-        runId: 'run-1',
-        requestId: 'req-worker',
-        allow: true,
-      },
-      ports
-    );
-    await vi.waitFor(() => {
-      expect(ports.leadToolApprovalResponsePorts.inFlightResponses.has('req-worker')).toBe(true);
-    });
-
-    await expect(
-      respondToToolApprovalResponse(
-        {
-          teamName: 'alpha',
-          runId: 'run-1',
-          requestId: 'req-worker',
-          allow: false,
-        },
-        ports
-      )
-    ).resolves.toBeUndefined();
-    expect(run.pendingApprovals.has('req-worker')).toBe(true);
-
-    releaseConfigRead?.();
-    await firstResponse;
-
+    const ports = createResponsePorts({ run });
+    const request = { teamName: 'alpha', runId: 'run-1', requestId: 'req-worker', allow: true };
+    await Promise.all([
+      respondToToolApprovalResponse(request, ports),
+      respondToToolApprovalResponse(request, ports),
+    ]);
+    expect(ports.teammatePermissionResponsePorts.persistInboxMessage).toHaveBeenCalledTimes(1);
+    expect(
+      ports.teammatePermissionResponsePorts.addPermissionRulesToSettings
+    ).not.toHaveBeenCalled();
+    expect(
+      ports.teammatePermissionResponsePorts.readConfigForStrictDecision
+    ).not.toHaveBeenCalled();
     expect(run.pendingApprovals.has('req-worker')).toBe(false);
     expect(ports.leadToolApprovalResponsePorts.inFlightResponses.has('req-worker')).toBe(false);
   });
