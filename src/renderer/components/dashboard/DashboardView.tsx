@@ -131,7 +131,7 @@ export const DashboardView = ({ isActive = true }: DashboardViewProps): React.JS
         <WindowsAdministratorBanner />
         <DashboardUpdateBanner />
         <AttentionInboxView variant="compact" />
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-stretch">
+        <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-3">
           {isElectronMode() && (
             <button
               type="button"

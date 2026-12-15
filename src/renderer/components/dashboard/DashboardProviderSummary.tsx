@@ -81,7 +81,7 @@ export const DashboardProviderSummary = ({
           </p>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => openTab({ type: 'token-usage', label: 'Usage' })}
