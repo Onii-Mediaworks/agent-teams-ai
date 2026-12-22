@@ -2515,7 +2515,7 @@ export default interface Resources {
         "title": "About",
         "version": "Version {{version}}"
       },
-      "appName": "Agent Teams AI",
+      "appName": "Working Accord",
       "configuration": {
         "editConfig": "Edit Config",
         "exportConfig": "Export Config",

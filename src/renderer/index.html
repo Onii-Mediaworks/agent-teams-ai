@@ -7,7 +7,7 @@
       content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; font-src 'self' data:; connect-src 'self' data: blob: sentry-ipc: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https:; media-src 'self' data: blob: http: https:; frame-src 'self' document-preview: http: https:; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:;"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="./assets/working-accord-mark.svg" />
     <link rel="preload" as="image" type="image/png" fetchpriority="low" href="./assets/participant-avatars/01.png" />
     <link rel="preload" as="image" type="image/png" fetchpriority="low" href="./assets/participant-avatars/02.png" />
     <link rel="preload" as="image" type="image/png" fetchpriority="low" href="./assets/participant-avatars/03.png" />
@@ -20,7 +20,7 @@
     <link rel="preload" as="image" type="image/png" fetchpriority="low" href="./assets/participant-avatars/10.png" />
     <link rel="preload" as="image" type="image/png" fetchpriority="low" href="./assets/participant-avatars/11.png" />
     <link rel="preload" as="image" type="image/png" fetchpriority="low" href="./assets/participant-avatars/12.png" />
-    <title>Agent Teams AI</title>
+    <title>Working Accord</title>
     <style>
       /* Splash: animated gradient background */
       #splash {
@@ -414,6 +414,32 @@
           clip-path: inset(0 0 0 0);
         }
       }
+      /* Working Accord brand tokens: the startup surface, not theme identity. */
+      :root {
+        --accord-canvas: #191522;
+        --accord-surface: #272033;
+        --accord-text: #F2EAF8;
+        --accord-purple: #BA9AF5;
+        --accord-pink: #F18AB9;
+        --accord-cyan: #79D0E8;
+      }
+      :root.light {
+        --accord-canvas: #F8F5FC;
+        --accord-surface: #FFFFFF;
+        --accord-text: #30243F;
+        --accord-purple: #7250B5;
+        --accord-pink: #B43D77;
+        --accord-cyan: #267D9D;
+      }
+      #splash, :root.light #splash {
+        background: linear-gradient(180deg, var(--accord-canvas), var(--accord-surface), var(--accord-canvas));
+        background-size: 100% 300%;
+      }
+      #splash-text, :root.light #splash-text { color: var(--accord-text); }
+      #splash-tagline, :root.light #splash-tagline { color: var(--accord-purple); }
+      #splash-progress-bar, :root.light #splash-progress-bar {
+        background: linear-gradient(90deg, var(--accord-purple), var(--accord-pink), var(--accord-cyan));
+      }
     </style>
     <script>
       // Flash prevention: Apply cached theme before React loads
@@ -456,104 +482,10 @@
         </filter>
         <rect width="100%" height="100%" filter="url(#noiseFilter)" />
       </svg>
-      <!-- Logo with animated agent nodes -->
-      <svg
-        id="splash-logo"
-        viewBox="0 0 56 56"
-        width="56"
-        height="56"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <rect class="splash-logo-bg" width="56" height="56" rx="14" fill="#151620" />
-        <!-- Edges connecting nodes -->
-        <line
-          class="splash-edge"
-          x1="19"
-          y1="19"
-          x2="37"
-          y2="19"
-          stroke="#818cf8"
-          stroke-width="2"
-          stroke-linecap="round"
-          opacity="0.35"
-        />
-        <line
-          class="splash-edge"
-          x1="37"
-          y1="19"
-          x2="28"
-          y2="37"
-          stroke="#a78bfa"
-          stroke-width="2"
-          stroke-linecap="round"
-          opacity="0.35"
-        />
-        <line
-          class="splash-edge"
-          x1="28"
-          y1="37"
-          x2="19"
-          y2="19"
-          stroke="#c084fc"
-          stroke-width="2"
-          stroke-linecap="round"
-          opacity="0.35"
-        />
-        <!-- Agent nodes -->
-        <circle
-          class="splash-node splash-node-fill"
-          style="animation-delay: 0s"
-          cx="19"
-          cy="19"
-          r="5.5"
-          fill="#818cf8"
-        />
-        <circle
-          class="splash-node splash-node-fill"
-          style="animation-delay: 1s"
-          cx="37"
-          cy="19"
-          r="5.5"
-          fill="#a78bfa"
-        />
-        <circle
-          class="splash-node splash-node-fill"
-          style="animation-delay: 2s"
-          cx="28"
-          cy="37"
-          r="6"
-          fill="#c084fc"
-        />
-        <!-- Core highlights -->
-        <circle
-          class="splash-node splash-core-fill"
-          style="animation-delay: 0s"
-          cx="19"
-          cy="19"
-          r="2"
-          fill="#e0e7ff"
-        />
-        <circle
-          class="splash-node splash-core-fill"
-          style="animation-delay: 1s"
-          cx="37"
-          cy="19"
-          r="2"
-          fill="#ede9fe"
-        />
-        <circle
-          class="splash-node splash-core-fill"
-          style="animation-delay: 2s"
-          cx="28"
-          cy="37"
-          r="2.2"
-          fill="#f3e8ff"
-        />
-      </svg>
+      <img id="splash-logo" src="./assets/working-accord-mark.svg" width="56" height="56" alt="" />
       <div id="splash-copy">
-        <div id="splash-text">Agent Teams AI</div>
-        <div id="splash-tagline"><span>Get more done by doing less.</span></div>
+        <div id="splash-text">Working Accord</div>
+        <div id="splash-tagline"><span>Different capabilities. Shared purpose.</span></div>
         <div id="splash-loading">
           <div id="splash-progress" aria-hidden="true"><div id="splash-progress-bar"></div></div>
           <div id="splash-status-row">

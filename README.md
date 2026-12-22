@@ -1,4 +1,10 @@
-# You're the boss - give your teams a goal
+# Working Accord
+
+**Different capabilities. Shared purpose.**
+
+Working Accord is Onii Mediaworks’ fork of [Agent Teams AI](https://github.com/777genius/agent-teams-ai). Its direction is a unified workflow interface for people, intelligence, and automation. Today it builds on the upstream team workspace; broader deterministic and infrastructure integrations are a roadmap, not a claim of shipped functionality.
+
+## Upstream project overview
 
 **Fork documentation** · [Web UI and sign-in](docs/fork/WEB_UI.md) · [API, tokens and automation](docs/fork/API.md) · [Implementation status](docs/fork/CONTROL-API-DELIVERY.md)
 
