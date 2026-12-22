@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" fill="none">
+  <defs>
+    <linearGradient id="accord-pride" x1="0" y1="10" x2="56" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF778C"/>
+      <stop offset="20%" stop-color="#FFAE78"/>
+      <stop offset="40%" stop-color="#FFDF7A"/>
+      <stop offset="60%" stop-color="#8ADD9B"/>
+      <stop offset="80%" stop-color="#79D0E8"/>
+      <stop offset="100%" stop-color="#BA9AF5"/>
+    </linearGradient>
+  </defs>
+  <rect width="56" height="56" rx="14" fill="#272033"/>
+  <g stroke-width="4" stroke-linecap="round">
+    <path d="M12 23c7-1 8-10 15-10 6 0 8 7 14 9" stroke="url(#accord-pride)"/>
+    <path d="M44 29c-1 7-8 7-12 11-2 2-4 4-9 3" stroke="url(#accord-pride)"/>
+    <path d="M17 40c-5-4-6-8-3-12 3-3 9-2 11-5" stroke="url(#accord-pride)"/>
+  </g>
+  <circle cx="28" cy="30" r="3" fill="#F2EAF8"/>
+</svg>

@@ -5,29 +5,21 @@
 /* Theme CSS Custom Properties */
 
 :root {
-  /* Dark theme (default) - Midnight Slate palette (cool indigo undertone) */
-  --color-surface: #12131a;
-  /* Main background — deep midnight */
-  --color-surface-raised: #1c1d26;
-  /* Active/Selected items — cool slate */
-  --color-surface-overlay: #1c1d26;
-  /* Overlay surfaces */
-  --color-surface-sidebar: #0c0d13;
-  /* Sidebar — deepest navy-black */
-  --color-border: rgba(148, 163, 184, 0.07);
-  /* Borders — slate-tinted */
-  --color-border-subtle: rgba(148, 163, 184, 0.05);
-  /* Subtle borders */
-  --color-border-emphasis: rgba(148, 163, 184, 0.12);
-  /* Emphasis borders */
+  /* Working Accord defaults (dark) */
+  --color-surface: #191522;
+  --color-surface-raised: #272033;
+  --color-surface-overlay: #272033;
+  --color-surface-sidebar: #15111d;
+  --color-border: #3C324A;
+  --color-border-subtle: #30273D;
+  --color-border-emphasis: #574861;
   --kanban-task-card-hover-shadow:
     0 0 0 1px rgba(129, 140, 248, 0.28), 0 10px 30px rgba(37, 99, 235, 0.24),
     0 0 22px rgba(129, 140, 248, 0.16);
-  --color-text: #f1f5f9;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
-  --color-accent: #818cf8;
-  /* Accent — indigo-400, visible on dark surfaces */
+  --color-text: #F2EAF8;
+  --color-text-secondary: #C5B8D1;
+  --color-text-muted: #A99AB8;
+  --color-accent: #BA9AF5;
   /* Scrollbar colors */
   --scrollbar-thumb: rgba(148, 163, 184, 0.15);
   --scrollbar-thumb-hover: rgba(148, 163, 184, 0.25);
@@ -107,17 +99,17 @@
   --diff-expand-all-hover-bg: rgba(255, 255, 255, 0.04);
   --diff-expand-all-active-bg: rgba(255, 255, 255, 0.08);
   /* Markdown prose */
-  --prose-heading: #f8fafc;
-  --prose-body: #f1f5f9;
-  --prose-muted: #94a3b8;
-  --prose-link: #818cf8;
+  --prose-heading: var(--color-text);
+  --prose-body: var(--color-text);
+  --prose-muted: var(--color-text-secondary);
+  --prose-link: var(--color-accent);
   --prose-code-bg: rgba(148, 163, 184, 0.08);
   --prose-code-text: #e2e8f0;
   --prose-pre-bg: #171822;
   --prose-pre-border: rgba(148, 163, 184, 0.1);
   --prose-blockquote-border: rgba(148, 163, 184, 0.1);
   --prose-table-border: rgba(148, 163, 184, 0.06);
-  --prose-table-header-bg: #1c1d26;
+  --prose-table-header-bg: var(--color-surface-raised);
   /* Thinking blocks — slightly more vibrant purple */
   --thinking-bg: rgba(88, 28, 135, 0.22);
   --thinking-border: rgba(107, 33, 168, 0.4);
@@ -259,6 +251,8 @@
   /* Compact boundary — phase badge */
   --compact-phase-bg: rgba(99, 102, 241, 0.15);
   --compact-phase-text: #818cf8;
+  --color-accent-pink: #F18AB9;
+  --color-accent-cyan: #79D0E8;
 }
 
 .kanban-grid-layout {
@@ -535,34 +529,23 @@
   --runtime-provider-brand-image-filter: none;
 }
 
-/* Light theme overrides - Warm neutral palette for eye comfort */
+/* Working Accord defaults (light) */
 
 :root.light {
-  --color-surface: #f9f9f7;
-  /* Warm off-white (not pure white) */
-  --color-surface-raised: #e8e6e3;
-  /* Warm raised surface — stronger contrast for visible hover */
-  --color-surface-overlay: #e8e7e4;
-  /* Warm overlay */
-  --color-surface-sidebar: #f1f0ee;
-  /* Warm sidebar, distinct from main */
-  --color-border: #d5d3cf;
-  /* Warm neutral border */
-  --color-border-subtle: #e3e1dd;
-  /* Warm subtle border */
-  --color-border-emphasis: #a8a5a0;
-  /* Warm emphasis border */
+  --color-surface: #F8F5FC;
+  --color-surface-raised: #FFFFFF;
+  --color-surface-overlay: #FFFFFF;
+  --color-surface-sidebar: #EEE7F7;
+  --color-border: #D5C8E5;
+  --color-border-subtle: #E5DAEF;
+  --color-border-emphasis: #AA98BF;
   --kanban-task-card-hover-shadow:
     0 0 0 1px rgba(37, 99, 235, 0.28), 0 10px 26px rgba(37, 99, 235, 0.18),
     0 0 18px rgba(79, 70, 229, 0.12);
-  --color-text: #1c1b19;
-  /* Warm near-black text */
-  --color-text-secondary: #4d4b46;
-  /* Warm secondary text */
-  --color-text-muted: #6d6b65;
-  /* Warm muted text */
-  --color-accent: #4f46e5;
-  /* Accent — indigo-600, visible on light surfaces */
+  --color-text: #30243F;
+  --color-text-secondary: #574664;
+  --color-text-muted: #6E5A7C;
+  --color-accent: #7250B5;
   /* Assessment severity colors - darker for light backgrounds */
   --assess-good: #16a34a;
   --assess-warning: #d97706;
@@ -647,17 +630,17 @@
   --diff-expand-all-hover-bg: rgba(0, 0, 0, 0.03);
   --diff-expand-all-active-bg: rgba(0, 0, 0, 0.06);
   /* Markdown prose - Warm tones */
-  --prose-heading: #1c1b19;
-  --prose-body: #2a2925;
-  --prose-muted: #6d6b65;
-  --prose-link: #2563eb;
+  --prose-heading: var(--color-text);
+  --prose-body: var(--color-text);
+  --prose-muted: var(--color-text-secondary);
+  --prose-link: var(--color-accent);
   --prose-code-bg: rgba(0, 0, 0, 0.05);
   --prose-code-text: #3a3935;
   --prose-pre-bg: #f0efed;
   --prose-pre-border: #d5d3cf;
   --prose-blockquote-border: #d5d3cf;
   --prose-table-border: #e3e1dd;
-  --prose-table-header-bg: #eae9e6;
+  --prose-table-header-bg: var(--color-surface-raised);
   /* Thinking blocks - Warm purple */
   --thinking-bg: #f9f5fe;
   --thinking-border: #d8b4fe;
@@ -794,6 +777,8 @@
   /* Compact boundary — phase badge */
   --compact-phase-bg: rgba(67, 56, 202, 0.12);
   --compact-phase-text: #4338ca;
+  --color-accent-pink: #B43D77;
+  --color-accent-cyan: #267D9D;
 }
 
 /* rehype-highlight (highlight.js) — map hljs classes to app theme variables */

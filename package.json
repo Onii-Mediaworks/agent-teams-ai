@@ -373,6 +373,11 @@
     ],
     "extraResources": [
       {
+        "from": "resources",
+        "to": "resources",
+        "filter": ["icon.png", "tray*.png"]
+      },
+      {
         "from": "resources/pricing.json",
         "to": "pricing.json"
       },
