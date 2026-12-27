@@ -77,3 +77,34 @@ history tip:
 - `review/hosted-web-pr317-exact-d2a6993` — `d2a6993b151ced4963c6ce243d9b103473d5f7f1`
 - `review/hosted-web-pr317-exact-d6ae60c90` — `d6ae60c9012bdf514f73272c4d6b65b107b26485`
 - `review/hosted-web-pr317-exact-db1eb8d8b` — `db1eb8d8b0dfdb49849f998b6945ab2e878f1495`
+
+## Phase 0 remediation and exact fallback coverage
+
+The July Phase 0 evidence tip
+`5c2288686f6ac4f5d1f8a961634563a1994d41c6` (see exact parent below) is
+retained as history, not as a replacement hosted-web design.
+
+The 15 unique commits contain historical documents, experimental backup
+spikes, and four committed product/test changes. Their dispositions in
+the current fork:
+
+- `ebf710b97f` enabled the pinned SQLite native dependency. Current pnpm
+  11 workspace uses explicit `allowBuilds.better-sqlite3: true`; the old
+  pnpm 10 `onlyBuiltDependencies` field must not be reinstated.
+- `b0118cd9c5` removed redundant provisioning non-null assertions.
+  Current API test already uses the typed required API values without
+  assertions.
+- `e1dfff43f7` preserved approval timeout rejection handling. Current
+  synchronous-capture + Promise rejection path retains the same failure
+  handling and retry semantics, with regression tests for synchronous
+  rejection/claim release.
+- `c1b8e3fe69` corrected an environment-dependent SQLite fallback test.
+  The actual test is recovered in this branch: native worker availability
+  and initialization rejection are injected explicitly while keeping
+  current journal-replication assertions. Both injections are verified.
+
+Current focused editor, fallback, approval timeout and API tests passed
+137/137 on pinned Node 26.12.1 and frozen pnpm 11.22.0 dependency graph.
+Old phase-specific docs, handoffs and backup research tools remain
+recoverable via Git history; they are not reintroduced into the active
+web-remote/control-API architecture or treated as current acceptance.
