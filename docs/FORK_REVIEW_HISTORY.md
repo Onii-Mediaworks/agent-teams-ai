@@ -39,3 +39,41 @@ provider implementation alternatives remain under source-aware inspection.
 No wholesale merge of the removed legacy agent Host, old pinned vendor
 catalog, WorkSync SQL import architecture, or alternative hosted-web
 activation flow is implied by retaining this evidence.
+
+## PR317 exact architecture-review revisions
+
+The 18 temporary PR317 exact tips form a single history chain whose maximal
+tip is `c5c40f914f8854602beda855b981aac34ee3736b`. From the earliest review
+tip `8b51916a11` through this maximal tip, all 31 review commits modify
+only the then-current `scripts/ci/feature-*` AST analysis and
+`test/architecture/` fixtures, not product runtime code. None of the
+18 individual tip changes' paths remain in the 15 December tree. The
+current fork uses `check-team-provisioning-architecture.mjs`,
+`team-provisioning-architecture-baseline.json` and ESLint feature
+boundaries; the old generic analyzer is a separate obsolete architecture
+implementation, not a safe current CI graft. Its exact source and tests
+remain recoverable as history, without claiming the current, narrower
+guard provides every old analysis guarantee.
+
+The later PR317 team provisioning source alternatives remain under review.
+The following exact intermediate refs are preserved through the maximal
+history tip:
+
+- `review/hosted-web-pr317-exact-16affc558` — `16affc55895ae15a0d5773f9bdfe9c32250e2df5`
+- `review/hosted-web-pr317-exact-288ccb904` — `288ccb9046c83d4ec6fb331b56865e8f63bf7e67`
+- `review/hosted-web-pr317-exact-45dda8239` — `45dda82396b05d9ffc5af4f9f5944bedcfc631a5`
+- `review/hosted-web-pr317-exact-474410a4d` — `474410a4daa11e2f132c1ba9728d5ef028429023`
+- `review/hosted-web-pr317-exact-4a74eed` — `4a74eed09611c22303926a4d16f6b0949ff1d9d4`
+- `review/hosted-web-pr317-exact-4bc854141` — `4bc8541416005f8638c48d27ac677f0c29937ed5`
+- `review/hosted-web-pr317-exact-6dcf16704` — `6dcf167041834e9a82ca4aaffa3dad9fd159851d`
+- `review/hosted-web-pr317-exact-8b51916` — `8b51916a116b5502d849e55348c324682146938f`
+- `review/hosted-web-pr317-exact-a5c411509` — `a5c4115091cd806f30d3d0adb80d5de3538d6de4`
+- `review/hosted-web-pr317-exact-a7dd7e533` — `a7dd7e5338cb78f0dd3e96b3cb4779a60a2fb6e0`
+- `review/hosted-web-pr317-exact-bab1c43f3` — `bab1c43f33df6a4093550100fabfa24b6f02cb17`
+- `review/hosted-web-pr317-exact-bbb8bfe` — `bbb8bfe6f386a56a152c7d6b752684778ecd161a`
+- `review/hosted-web-pr317-exact-c5c40f914` — `c5c40f914f8854602beda855b981aac34ee3736b`
+- `review/hosted-web-pr317-exact-c8928c7` — `c8928c7dcd59914807842caf4630879d77089fde`
+- `review/hosted-web-pr317-exact-cc6bb2d` — `cc6bb2db8205b9d4785965ed48a42c1e5a2005eb`
+- `review/hosted-web-pr317-exact-d2a6993` — `d2a6993b151ced4963c6ce243d9b103473d5f7f1`
+- `review/hosted-web-pr317-exact-d6ae60c90` — `d6ae60c9012bdf514f73272c4d6b65b107b26485`
+- `review/hosted-web-pr317-exact-db1eb8d8b` — `db1eb8d8b0dfdb49849f998b6945ab2e878f1495`
