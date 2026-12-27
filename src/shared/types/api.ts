@@ -122,6 +122,7 @@ import type { TeamDefinitionEditApi, TeamDefinitionEditsTransport } from './team
 import type { TeamMemberRestartResult } from './teamMemberRestart';
 import type { TerminalAPI } from './terminal';
 import type { TmuxAPI } from './tmux';
+import type { ToolApprovalFileReadRequest } from './toolApprovalPreview';
 import type { WaterfallData } from './visualization';
 import type { AnnouncementsApi } from '@features/announcements/contracts';
 import type { AppCloseCoordinationElectronApi } from '@features/app-close-coordination/contracts';
@@ -613,7 +614,7 @@ export interface TeamsAPI
   validateCliArgs: (rawArgs: string) => Promise<CliArgsValidationResult>;
   onToolApprovalEvent: (callback: (event: unknown, data: ToolApprovalEvent) => void) => () => void;
   updateToolApprovalSettings: (teamName: string, settings: ToolApprovalSettings) => Promise<void>;
-  readFileForToolApproval: (filePath: string) => Promise<ToolApprovalFileContent>;
+  readFileForToolApproval: (request: ToolApprovalFileReadRequest) => Promise<ToolApprovalFileContent>;
 }
 
 export interface MemberWorkSyncElectronApi {

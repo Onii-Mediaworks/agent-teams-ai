@@ -423,6 +423,7 @@ import type {
   TeamWorktreeGitStatus,
   ToolApprovalEvent,
   ToolApprovalFileContent,
+  ToolApprovalFileReadRequest,
   ToolApprovalSettings,
   TriggerTestResult,
   UpdateKanbanPatch,
@@ -1398,8 +1399,8 @@ const electronAPI: ElectronAPI = {
     updateToolApprovalSettings: async (teamName: string, settings: ToolApprovalSettings) => {
       return invokeIpcWithResult<void>(TEAM_TOOL_APPROVAL_SETTINGS, teamName, settings);
     },
-    readFileForToolApproval: async (filePath: string) => {
-      return invokeIpcWithResult<ToolApprovalFileContent>(TEAM_TOOL_APPROVAL_READ_FILE, filePath);
+    readFileForToolApproval: async (request: ToolApprovalFileReadRequest) => {
+      return invokeIpcWithResult<ToolApprovalFileContent>(TEAM_TOOL_APPROVAL_READ_FILE, request);
     },
   },
   crossTeam: {

@@ -37,6 +37,7 @@ import type {
   TeamProviderId,
   TeamProvisioningProgress,
   TeamViewSnapshot,
+  ToolApprovalRequest,
 } from '@shared/types/team';
 
 const resolveInputDeclaration = vi.fn<ResolveOpenCodeInputDeclaration>();
@@ -664,6 +665,7 @@ describe('ipc teams handlers', () => {
     pushLiveLeadProcessMessage: vi.fn(),
     respondToToolApproval: vi.fn(() => resolvedUndefined()),
     updateToolApprovalSettings: vi.fn(),
+    listPendingToolApprovals: vi.fn<() => ToolApprovalRequest[]>(() => []),
     relayLeadInboxMessages: vi.fn(() => resolved(0)),
     resolveRuntimeRecipientProviderId: vi.fn(
       (): Promise<TeamProviderId | undefined> => resolved(undefined)
@@ -797,7 +799,7 @@ describe('ipc teams handlers', () => {
     toolApproval: {
       respondToToolApproval: teamHandlerMocks.respondToToolApproval,
       updateToolApprovalSettings: teamHandlerMocks.updateToolApprovalSettings,
-      listPendingToolApprovals: () => [],
+      listPendingToolApprovals: teamHandlerMocks.listPendingToolApprovals,
     },
   } satisfies TeamIpcHandlerApis;
   const boardTaskActivityService = {
@@ -840,6 +842,7 @@ describe('ipc teams handlers', () => {
     resetTeamWatchScopeForTests();
     handlers.clear();
     vi.clearAllMocks();
+    teamHandlerMocks.listPendingToolApprovals.mockReset().mockReturnValue([]);
     service.listTeams.mockReset();
     service.getTeamData.mockReset();
     service.getAllTasks.mockReset();
@@ -1255,6 +1258,37 @@ describe('ipc teams handlers', () => {
 
     expect(result).toEqual({ success: true, data: { 'task-1': 'has_changes' } });
     expect(service.getTaskChangePresence).toHaveBeenCalledWith('my-team');
+  });
+
+  it('binds the registered approval file read to a currently pending exact target', async () => {
+    const handler = handlers.get(TEAM_TOOL_APPROVAL_READ_FILE)!;
+    const filePath = path.join(await fs.promises.realpath(attachmentTestRoot), 'approval.txt');
+    await fs.promises.writeFile(filePath, 'synthetic approval content');
+    const request = { teamName: 'my-team', runId: 'run-2', requestId: 'approval-1', filePath };
+    const pending: ToolApprovalRequest = {
+      ...request,
+      source: 'lead',
+      toolName: 'Edit',
+      toolInput: { file_path: filePath },
+      receivedAt: '2026-12-27T00:00:00.000Z',
+    };
+    await expect(handler({} as never, filePath)).resolves.toMatchObject({ success: false });
+    await expect(handler({} as never, request)).resolves.toMatchObject({ success: false });
+    teamHandlerMocks.listPendingToolApprovals.mockReturnValue([pending]);
+    await expect(handler({} as never, request)).resolves.toMatchObject({
+      success: true,
+      data: { content: 'synthetic approval content', exists: true, isBinary: false },
+    });
+    for (const changed of [
+      { ...request, teamName: 'other-team' },
+      { ...request, runId: 'old-run' },
+      { ...request, requestId: 'other-approval' },
+      { ...request, filePath: path.join(path.dirname(filePath), 'different.txt') },
+    ]) {
+      await expect(handler({} as never, changed)).resolves.toMatchObject({ success: false });
+    }
+    teamHandlerMocks.listPendingToolApprovals.mockReturnValue([]);
+    await expect(handler({} as never, request)).resolves.toMatchObject({ success: false });
   });
 
   it('returns stored task attachments with source-code MIME types', async () => {

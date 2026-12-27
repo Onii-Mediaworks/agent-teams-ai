@@ -13,6 +13,8 @@ interface ToolApprovalDiffPreviewProps {
   toolName: string;
   toolInput: Record<string, unknown>;
   requestId: string;
+  teamName: string;
+  runId: string;
   onExpandedChange?: (expanded: boolean) => void;
 }
 
@@ -58,11 +60,13 @@ export const ToolApprovalDiffPreview: React.FC<ToolApprovalDiffPreviewProps> = (
   toolName,
   toolInput,
   requestId,
+  teamName,
+  runId,
   onExpandedChange,
 }) => {
   const { t } = useAppTranslation('team');
   const [expanded, setExpanded] = useState(loadExpandedPref);
-  const diff = useToolApprovalDiff(toolName, toolInput, requestId, expanded);
+  const diff = useToolApprovalDiff(toolName, toolInput, requestId, expanded, teamName, runId);
 
   // Stats from actual diff data (after IPC), using the same algorithm as DiffViewer
   const diffStats = useMemo(() => {

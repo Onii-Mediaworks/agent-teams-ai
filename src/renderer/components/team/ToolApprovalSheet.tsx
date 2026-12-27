@@ -427,6 +427,8 @@ export const ToolApprovalSheet: React.FC = () => {
           toolName={current.toolName}
           toolInput={current.toolInput}
           requestId={current.requestId}
+          teamName={current.teamName}
+          runId={current.runId}
           onExpandedChange={setDiffExpanded}
         />
 

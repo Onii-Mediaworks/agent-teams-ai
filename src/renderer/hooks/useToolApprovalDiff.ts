@@ -92,10 +92,12 @@ export function useToolApprovalDiff(
   toolName: string,
   toolInput: Record<string, unknown>,
   requestId: string,
-  enabled: boolean
+  enabled: boolean,
+  teamName: string,
+  runId: string
 ): ToolApprovalDiffData {
   const [state, setState] = useState<ToolApprovalDiffData>(INITIAL_STATE);
-  const activeRef = useRef<string | null>(null);
+  const activeRef = useRef<symbol | null>(null);
 
   const hasDiff = DIFF_TOOLS.has(toolName);
   const filePath = getFilePath(toolInput);
@@ -104,7 +106,7 @@ export function useToolApprovalDiff(
     // Reset when approval changes
     setState(INITIAL_STATE);
     activeRef.current = null;
-  }, [requestId]);
+  }, [requestId, teamName, runId]);
 
   useEffect(() => {
     if (!hasDiff || !enabled || !filePath) return;
@@ -127,7 +129,7 @@ export function useToolApprovalDiff(
     }
 
     // Write / Edit: need to read current file from disk
-    const currentRequestId = requestId;
+    const currentRequestId = Symbol();
     activeRef.current = currentRequestId;
 
     setState((prev) => ({ ...prev, hasDiff: true, loading: true, error: null }));
@@ -135,7 +137,7 @@ export function useToolApprovalDiff(
     void (async () => {
       let result: ToolApprovalFileContent;
       try {
-        result = await api.teams.readFileForToolApproval(filePath);
+        result = await api.teams.readFileForToolApproval({ filePath, requestId, teamName, runId });
       } catch (err) {
         if (activeRef.current !== currentRequestId) return;
         setState((prev) => ({
@@ -204,7 +206,7 @@ export function useToolApprovalDiff(
       activeRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- toolInput is a fresh object each render, use requestId for identity
-  }, [hasDiff, enabled, filePath, requestId, toolName]);
+  }, [hasDiff, enabled, filePath, requestId, toolName, teamName, runId]);
 
   if (!hasDiff) return INITIAL_STATE;
 

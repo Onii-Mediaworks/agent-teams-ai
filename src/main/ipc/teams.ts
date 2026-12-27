@@ -27,6 +27,8 @@ import {
 import { addMainBreadcrumb } from '@main/sentry';
 import { setCurrentMainOp } from '@main/services/infrastructure/EventLoopLagMonitor';
 import { markTeamEngaged } from '@main/services/infrastructure/teamWatchScope';
+import { NodeToolApprovalFileReader } from '@main/services/team/approvals/preview/NodeToolApprovalFileReader';
+import { isToolApprovalFileReadRequest, readPendingApprovalFile } from '@main/services/team/approvals/preview/readPendingApprovalFile';
 import { OpenCodeRetainedPrimaryRestartError } from '@main/services/team/provisioning/OpenCodeRetainedPrimaryRestartError';
 import {
   getTeamDataWorkerClient,
@@ -4790,75 +4792,23 @@ async function handleToolApprovalSettings(
   return { success: true, data: undefined };
 }
 
-/** Max file size for tool approval diff preview (2MB). */
-const TOOL_APPROVAL_MAX_FILE_SIZE = 2 * 1024 * 1024;
+const toolApprovalFileReader = new NodeToolApprovalFileReader();
 
 async function handleToolApprovalReadFile(
   _event: IpcMainInvokeEvent,
-  filePath: unknown
+  request: unknown
 ): Promise<IpcResult<ToolApprovalFileContent>> {
-  if (typeof filePath !== 'string' || filePath.trim().length === 0) {
-    return { success: false, error: 'filePath must be a non-empty string' };
+  if (!isToolApprovalFileReadRequest(request)) {
+    return { success: false, error: 'A pending approval identity and file path are required' };
   }
-  if (!path.isAbsolute(filePath)) {
-    return { success: false, error: 'filePath must be an absolute path' };
-  }
-
-  try {
-    let stats: fs.Stats;
-    try {
-      stats = await fs.promises.stat(filePath);
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
-        return {
-          success: true,
-          data: { content: '', exists: false, truncated: false, isBinary: false },
-        };
-      }
-      throw err;
-    }
-
-    if (!stats.isFile()) {
-      return {
-        success: true,
-        data: { content: '', exists: true, truncated: false, isBinary: false, error: 'Not a file' },
-      };
-    }
-
-    const truncated = stats.size > TOOL_APPROVAL_MAX_FILE_SIZE;
-    const readSize = truncated ? TOOL_APPROVAL_MAX_FILE_SIZE : stats.size;
-
-    // Read file (potentially truncated)
-    const fd = await fs.promises.open(filePath, 'r');
-    try {
-      const buffer = Buffer.alloc(readSize);
-      await fd.read(buffer, 0, readSize, 0);
-
-      // Binary detection: check first 8KB for null bytes
-      const checkSize = Math.min(readSize, 8192);
-      for (let i = 0; i < checkSize; i++) {
-        if (buffer[i] === 0) {
-          return {
-            success: true,
-            data: { content: '', exists: true, truncated: false, isBinary: true },
-          };
-        }
-      }
-
-      return {
-        success: true,
-        data: { content: buffer.toString('utf-8'), exists: true, truncated, isBinary: false },
-      };
-    } finally {
-      await fd.close();
-    }
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return {
-      success: true,
-      data: { content: '', exists: true, truncated: false, isBinary: false, error: msg },
-    };
-  }
+  const data = await readPendingApprovalFile(
+    request,
+    () => getTeamToolApprovalApi().listPendingToolApprovals(),
+    toolApprovalFileReader
+  );
+  return data
+    ? { success: true, data }
+    : { success: false, error: 'File preview is not authorized by a current pending approval' };
 }
 
 async function handleGetSavedRequest(
