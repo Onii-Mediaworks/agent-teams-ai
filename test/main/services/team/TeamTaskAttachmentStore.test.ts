@@ -1,6 +1,8 @@
+import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 
 import { TeamTaskAttachmentStore } from '@main/services/team/TeamTaskAttachmentStore';
 import { getAppDataPath, setAppDataBasePath } from '@main/utils/pathDecoder';
@@ -27,7 +29,7 @@ describe('native task attachment publication', () => {
     await save(store, 'original.txt', 'original');
     await expect(save(store, 'original.txt', 'replacement')).rejects.toThrow('already exists');
     await expect(save(store, 'renamed.txt', 'replacement')).rejects.toThrow('already exists');
-    expect(await fs.promises.readdir(dir())).toEqual(['attachment--original.txt']);
+    expect(await fs.promises.readdir(dir())).toEqual(['attachment--attachment']);
     expect(await store.getAttachment('team', 'task', 'attachment', 'text/plain')).toBe(
       encoded('original')
     );
@@ -41,6 +43,45 @@ describe('native task attachment publication', () => {
     expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
     expect(await fs.promises.readdir(dir())).toHaveLength(1);
   });
+  it('serializes actual separate processes racing the same ID with different filenames', async () => {
+    const execFileAsync = promisify(execFile);
+    const workerPath = path.join(
+      process.cwd(),
+      'test/main/services/team/fixtures/teamTaskAttachmentStoreProcessWorker.ts'
+    );
+    const outcomes = await Promise.all(
+      ['first', 'second'].map(async (participant) => {
+        const { stdout } = await execFileAsync(process.execPath, ['--import', 'tsx', workerPath], {
+          cwd: process.cwd(),
+          env: {
+            ...process.env,
+            TASK_ATTACHMENT_STORE_RACE_ROOT: root,
+            TASK_ATTACHMENT_STORE_RACE_PARTICIPANT: participant,
+          },
+          timeout: 20_000,
+        });
+        const line = stdout
+          .split('\n')
+          .find((entry) => entry.startsWith('TASK_ATTACHMENT_RACE_RESULT:'));
+        expect(line).toBeDefined();
+        return JSON.parse(line!.slice('TASK_ATTACHMENT_RACE_RESULT:'.length)) as {
+          filePath?: string;
+          errorMessage?: string;
+        };
+      })
+    );
+    expect(outcomes.filter((result) => result.filePath)).toHaveLength(1);
+    expect(
+      outcomes.filter((result) => result.errorMessage?.includes('already exists'))
+    ).toHaveLength(1);
+    const winner = outcomes.find((result) => result.filePath)!;
+    const contents = await fs.promises.readFile(winner.filePath!, 'utf8');
+    expect(['first', 'second']).toContain(contents);
+    expect(await fs.promises.readdir(path.dirname(winner.filePath!))).toEqual([
+      '11111111-1111-4111-8111-111111111111--attachment',
+    ]);
+  }, 25_000);
+
   it('does not clobber a different process publishing the exact filename first', async () => {
     const link = fs.promises.link.bind(fs.promises);
     vi.spyOn(fs.promises, 'link').mockImplementationOnce(async (source, target) => {
@@ -50,8 +91,8 @@ describe('native task attachment publication', () => {
     await expect(
       save(new TeamTaskAttachmentStore(), 'original.txt', 'our-data')
     ).rejects.toMatchObject({ code: 'EEXIST' });
-    expect(await fs.promises.readdir(dir())).toEqual(['attachment--original.txt']);
-    expect(await fs.promises.readFile(path.join(dir(), 'attachment--original.txt'), 'utf8')).toBe(
+    expect(await fs.promises.readdir(dir())).toEqual(['attachment--attachment']);
+    expect(await fs.promises.readFile(path.join(dir(), 'attachment--attachment'), 'utf8')).toBe(
       'other-process'
     );
   });

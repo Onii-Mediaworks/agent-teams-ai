@@ -1,4 +1,3 @@
-import { KeyedMutex } from '@features/internal-storage/main';
 import {
   atomicCreateAsync,
   type DurablePathRemovalProofHooks,
@@ -9,10 +8,12 @@ import { createLogger } from '@shared/utils/logger';
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { NodeTaskAttachmentMutationCoordinator } from './TaskAttachmentMutationCoordinator';
+
 import type { AttachmentMediaType, TaskAttachmentMeta } from '@shared/types';
 
 const logger = createLogger('Service:TeamTaskAttachmentStore');
-const taskAttachmentMutations = new KeyedMutex();
+const taskAttachmentMutations = new NodeTaskAttachmentMutationCoordinator();
 
 const MAX_ATTACHMENT_SIZE = 20 * 1024 * 1024; // 20 MB
 const TEAM_TASK_ATTACHMENT_DELETE_OPTIONS = {
@@ -62,29 +63,16 @@ export class TeamTaskAttachmentStore {
     return proofHooks ? removal === 'deleted' : removal !== 'changed';
   }
 
-  private sanitizeStoredFilename(original: string): string {
-    const raw = String(original ?? '').trim();
-    const base = raw ? (raw.split(/[\\/]/).pop() ?? raw) : '';
-    const cleaned = base
-      .replace(/\0/g, '')
-      .replace(/[\r\n\t]/g, ' ')
-      .replace(/[\\/]/g, '_')
-      .trim();
-    if (!cleaned) return 'attachment';
-    // Keep filenames bounded to avoid OS/path length issues.
-    return cleaned.length > 180 ? cleaned.slice(0, 180) : cleaned;
+  /** Stable ID-only target prevents different filenames racing to create the same identity. */
+  private getStoredFilePath(teamName: string, taskId: string, attachmentId: string): string {
+    this.assertSafePathSegment('attachmentId', attachmentId);
+    return path.join(this.getTaskDir(teamName, taskId), `${attachmentId}--attachment`);
   }
 
-  /** Returns the file path for a stored attachment (new format). */
-  private getStoredFilePath(
-    teamName: string,
-    taskId: string,
-    attachmentId: string,
-    filename: string
-  ): string {
-    this.assertSafePathSegment('attachmentId', attachmentId);
-    const safeName = this.sanitizeStoredFilename(filename);
-    return path.join(this.getTaskDir(teamName, taskId), `${attachmentId}--${safeName}`);
+  private getTaskMutationKey(teamName: string, taskId: string): string {
+    this.assertSafePathSegment('teamName', teamName);
+    this.assertSafePathSegment('taskId', taskId);
+    return path.join(getAppDataPath(), 'task-attachment-mutation-locks', teamName, taskId);
   }
 
   private async findAttachmentFilePath(
@@ -145,14 +133,15 @@ export class TeamTaskAttachmentStore {
       );
     }
 
-    const dir = this.getTaskDir(teamName, taskId);
-    const filePath = this.getStoredFilePath(teamName, taskId, attachmentId, filename);
-    return taskAttachmentMutations.run(dir, async () => {
+    const filePath = this.getStoredFilePath(teamName, taskId, attachmentId);
+    return taskAttachmentMutations.run(this.getTaskMutationKey(teamName, taskId), async (guard) => {
       if (await this.findAttachmentFilePath(teamName, taskId, attachmentId)) {
         throw new Error(`Task attachment already exists: ${attachmentId}`);
       }
       // Publish a fully written, synced file without overwriting any existing target.
+      guard.assertHealthy();
       await atomicCreateAsync(filePath, buffer);
+      guard.markCommitted();
       const meta: TaskAttachmentMeta = {
         id: attachmentId,
         filename,
@@ -199,11 +188,13 @@ export class TeamTaskAttachmentStore {
     mimeType: AttachmentMediaType
   ): Promise<void> {
     const dir = this.getTaskDir(teamName, taskId);
-    await taskAttachmentMutations.run(dir, async () => {
+    await taskAttachmentMutations.run(this.getTaskMutationKey(teamName, taskId), async (guard) => {
       const filePath = await this.findAttachmentFilePath(teamName, taskId, attachmentId, mimeType);
       if (!filePath) return;
       try {
+        guard.assertHealthy();
         await fs.promises.unlink(filePath);
+        guard.markCommitted();
         logger.debug(`[${teamName}] Deleted task attachment ${attachmentId} for task #${taskId}`);
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -215,7 +206,9 @@ export class TeamTaskAttachmentStore {
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code;
         if (code !== 'ENOENT' && code !== 'ENOTEMPTY' && code !== 'EEXIST') {
-          logger.warn(`[${teamName}] Failed to clean task attachment directory for task #${taskId}`);
+          logger.warn(
+            `[${teamName}] Failed to clean task attachment directory for task #${taskId}`
+          );
         }
       }
     });
