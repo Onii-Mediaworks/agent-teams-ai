@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -6,6 +7,7 @@ import { KeyedMutex } from '@features/internal-storage/main';
 import { InternalStorageBackendSelector } from '@features/internal-storage/main/composition/InternalStorageBackendSelector';
 import { InternalStorageJsonReplica } from '@features/internal-storage/main/infrastructure/InternalStorageJsonReplica';
 import { InternalStorageWorkerCore } from '@features/internal-storage/main/infrastructure/worker/InternalStorageWorkerCore';
+import { buildMemberWorkSyncNudgePayloadHash } from '@features/member-work-sync/core/domain/MemberWorkSyncNudge';
 import { createMemberWorkSyncRestoreParticipant } from '@features/member-work-sync/main/composition/createMemberWorkSyncRestoreParticipant';
 import { BackendSelectingMemberWorkSyncStore } from '@features/member-work-sync/main/infrastructure/BackendSelectingMemberWorkSyncStore';
 import { HmacMemberWorkSyncReportTokenAdapter } from '@features/member-work-sync/main/infrastructure/HmacMemberWorkSyncReportTokenAdapter';
@@ -25,7 +27,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InProcessGateway } from '../../internal-storage/helpers/InProcessGateway';
 import { createTestWorkSyncIdentity } from '../helpers/createTestWorkSyncIdentity';
 
-import type { MemberWorkSyncStatus } from '@features/member-work-sync/contracts';
+import type { MemberWorkSyncOutboxEnsureInput, MemberWorkSyncStatus } from '@features/member-work-sync/contracts';
 import type { MemberWorkSyncStoreSnapshot } from '@features/member-work-sync/main/infrastructure/JsonMemberWorkSyncStore';
 
 const identity = { teamName: 'sandbox', incarnation: 'inc-1', mutation: false };
@@ -841,6 +843,107 @@ describe('prepared backend production storage path', () => {
     expect(clean).not.toHaveBeenCalled();
     expect(importSpy).not.toHaveBeenCalled();
   });
+
+  it.each(['before claim', 'after commit'] as const)(
+    'does not implicitly claim pending work during a cold read after failure %s',
+    async (failure) => {
+      const h = await setup();
+      const payload: MemberWorkSyncOutboxEnsureInput['payload'] = {
+        from: 'system',
+        to: member.memberName,
+        messageKind: 'member_work_sync_nudge',
+        source: 'member-work-sync',
+        actionMode: 'do',
+        workSyncIntent: 'agenda_sync',
+        text: 'TEST original nudge',
+        taskRefs: [],
+      };
+      const input = {
+        ...member,
+        id: 'TEST-original-nudge',
+        agendaFingerprint: 'f',
+        payload,
+        payloadHash: buildMemberWorkSyncNudgePayloadHash(
+          { sha256Hex: (value) => createHash('sha256').update(value).digest('hex') },
+          payload
+        ),
+        nowIso: status().evaluatedAt,
+      };
+      await h.store.ensurePending(input);
+      const originalClaim = h.sqlite.claimDue.bind(h.sqlite);
+      const oldClaims = vi.spyOn(h.sqlite, 'claimDue');
+      const gatewayClaims = vi.spyOn(h.gateway, 'outboxClaimDue');
+      const error = new Error('TEST transient claim failure');
+      if (failure === 'before claim') oldClaims.mockRejectedValueOnce(error);
+      else {
+        oldClaims.mockImplementationOnce(async (request) => {
+          await originalClaim(request);
+          throw error;
+        });
+      }
+      const claim = {
+        teamName: identity.teamName,
+        claimedBy: 'TEST-first-dispatch',
+        nowIso: '2026-09-10T00:01:00.000Z',
+        limit: 1,
+      };
+      await expect(h.store.claimDue(claim)).rejects.toBe(error);
+      const before = recordsToSnapshot(
+        identity.teamName,
+        await h.gateway.listTeamSnapshot(identity.teamName)
+      ).outboxItems;
+      expect(before).toMatchObject([
+        {
+          id: input.id,
+          status: failure === 'before claim' ? 'pending' : 'claimed',
+          attemptGeneration: failure === 'before claim' ? 0 : 1,
+        },
+      ]);
+      const json = new JsonMemberWorkSyncStore(h.paths);
+      const sqlite = new SqliteMemberWorkSyncStore({
+        gateway: h.gateway,
+        buildReportIntentId: buildPendingReportIntentId,
+        importer: new MemberWorkSyncSqliteImporter({ gateway: h.gateway, jsonStore: json }),
+      });
+      const cold = new BackendSelectingMemberWorkSyncStore(
+        new InternalStorageBackendSelector(() =>
+          Promise.resolve({
+            driver: 'better-sqlite3',
+            databasePath: join(h.root, 'app.db'),
+            schemaVersion: 4,
+            integrity: 'ok',
+          })
+        ),
+        sqlite,
+        json,
+        { gateway: h.gateway, paths: h.paths, fallbackRequiresReplica: false }
+      );
+      const coldClaims = vi.spyOn(sqlite, 'claimDue');
+      const claimsBeforeRecovery = gatewayClaims.mock.calls.length;
+      await cold.readTeamMetrics(identity.teamName);
+      expect(oldClaims).toHaveBeenCalledTimes(1);
+      expect(coldClaims).not.toHaveBeenCalled();
+      expect(gatewayClaims).toHaveBeenCalledTimes(claimsBeforeRecovery);
+      expect(
+        recordsToSnapshot(identity.teamName, await h.gateway.listTeamSnapshot(identity.teamName))
+          .outboxItems
+      ).toEqual(before);
+      const retry = await cold.claimDue({ ...claim, claimedBy: 'TEST-next-dispatch' });
+      expect(coldClaims).toHaveBeenCalledTimes(1);
+      expect(gatewayClaims).toHaveBeenCalledTimes(claimsBeforeRecovery + 1);
+      if (failure === 'before claim') {
+        expect(retry).toMatchObject([
+          { id: input.id, attemptGeneration: 1, claimedBy: 'TEST-next-dispatch' },
+        ]);
+      } else {
+        expect(retry).toEqual([]);
+        expect(
+          recordsToSnapshot(identity.teamName, await h.gateway.listTeamSnapshot(identity.teamName))
+            .outboxItems
+        ).toEqual(before);
+      }
+    }
+  );
 
   it('uses one capped merge for preparation and read-back', async () => {
     const h = await setup();
