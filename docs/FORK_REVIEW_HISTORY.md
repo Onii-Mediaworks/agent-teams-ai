@@ -271,3 +271,15 @@ all nine current TypeScript configurations, scoped lint, file-size and
 provisioning architecture passed. These are process/filesystem fault
 fixtures, not a claim of power-loss safety across an unqualified platform
 or current controller's preexisting best-effort metadata fsync.
+
+The final July change-review remount/selection fixes were not obsolete.
+The original four decision-replay/selection tests failed against the current
+fork (stale file decisions, stale hunk/hash refs, cross-file selection clear).
+The current duplicate-entry renderer retains its newer per-entry identity
+and draft guard but now synchronizes decisions before passive editor setup,
+reads latest refs at replay, and scopes selection cleanup to the actual entry.
+History remount paths now resolve scoped bulk descriptors, deduplicate
+current slash aliases and preserve case-sensitive path identities. Recovered
+actual keyed CodeMirror cleanup regression and new same-disk-path duplicate
+coverage; all 15 current renderer tests passed, all nine TypeScript configs,
+scoped lint and architectural/file-size gates passed. Commit `fcc7ed9dec3f72784379fd80ca665d82b15aeee1`.
