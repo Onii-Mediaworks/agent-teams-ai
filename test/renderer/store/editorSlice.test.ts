@@ -214,7 +214,9 @@ describe('editorSlice', () => {
       store.getState().closeEditor();
       const restarted = createTestStore();
       await restarted.getState().openEditor('/a');
-      expect(restarted.getState().editorOpenTabs.map((tab) => tab.filePath)).toEqual(['/a/new.txt']);
+      expect(restarted.getState().editorOpenTabs.map((tab) => tab.filePath)).toEqual([
+        '/a/new.txt',
+      ]);
       expect(restarted.getState().editorActiveTabId).toBe('/a/new.txt');
     });
 
@@ -223,9 +225,11 @@ describe('editorSlice', () => {
       store.getState().openFile('/a/old.txt');
       store.getState().closeEditor();
       let rejectTree!: (error: Error) => void;
-      mockEditorAPI.readDir.mockReturnValueOnce(new Promise<ReadDirResult>((_resolve, reject) => {
-        rejectTree = reject;
-      }));
+      mockEditorAPI.readDir.mockReturnValueOnce(
+        new Promise<ReadDirResult>((_resolve, reject) => {
+          rejectTree = reject;
+        })
+      );
       const opening = store.getState().openEditor('/a');
       await Promise.resolve();
       await Promise.resolve();
@@ -238,7 +242,9 @@ describe('editorSlice', () => {
       store.getState().closeEditor();
       const restarted = createTestStore();
       await restarted.getState().openEditor('/a');
-      expect(restarted.getState().editorOpenTabs.map((tab) => tab.filePath)).toEqual(['/a/new.txt']);
+      expect(restarted.getState().editorOpenTabs.map((tab) => tab.filePath)).toEqual([
+        '/a/new.txt',
+      ]);
     });
 
     it('does not restore stale project A into B and preserves user actions during tree loading', async () => {
