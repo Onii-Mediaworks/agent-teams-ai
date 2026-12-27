@@ -248,3 +248,26 @@ Cross-process different-filename uniqueness, metadata+bytes transactions,
 durable deletion intent and compensation remain outstanding. No review
 ref containing those missing behaviors should be discarded on the basis
 of this partial recovery.
+
+Cross-process task-attachment stage `94cb2be2ea` restored the exact
+historical pinned locking coordinator and ID-only publication target.
+Frozen pnpm verified all integrity entries; two actual independent Node
+processes racing the same ID with different filenames produced one winner.
+The final transactional attachment recovery `4535384cff70e38bc609e73818a1dce0de390f19` restores strict
+new UUID/base64 admission with legacy reads, file generation receipts,
+no-clobber publication, metadata-failure compensation (including whole
+comment batches), deletion intent/pin lifecycle, owner-fenced backup
+settlement and internal generation-artifact refusal during restore.
+Recovered 46 original native storage/crash/race tests. One exposed a
+current shared removal regression: rename may have detached the exact
+transaction target despite reporting ENOENT. The fix resumes only an
+existing transaction-owned detached path after its exact validation and
+records durable removal proof; original test now passes without a waiver.
+Actual registered save/delete/comment IPC failure fixtures and configured
+startup/ordinary backup tests prove current task metadata and attachment
+bytes are reconciled before journal completion. Foreign or unavailable
+reference authority fails closed. Combined 11 native suites **486/486**;
+all nine current TypeScript configurations, scoped lint, file-size and
+provisioning architecture passed. These are process/filesystem fault
+fixtures, not a claim of power-loss safety across an unqualified platform
+or current controller's preexisting best-effort metadata fsync.
