@@ -108,3 +108,22 @@ Current focused editor, fallback, approval timeout and API tests passed
 Old phase-specific docs, handoffs and backup research tools remain
 recoverable via Git history; they are not reintroduced into the active
 web-remote/control-API architecture or treated as current acceptance.
+
+## Intermediate inherited refs
+
+These remaining historical names now point to commits already reachable
+from the preceding explicitly retained histories. They add no new source
+or commit objects when retained as independent branches. The commit SHA
+continues to identify the complete original source. Alternative old
+hosted-web/provider-host runtime behavior is unqualified on the current
+fork, and later maximal source candidates still require separate review.
+
+- `review/frontend-parity-e2e-r1-20261115-105552` — `9acd65ba51c0b3059a3056ad4ea5f149fae9454e` (docs: plan three bounded E2E follow-ups)
+- `review/hosted-web-phase-00-remediation-fastgate-w3-v1` — `5c2288686f6ac4f5d1f8a961634563a1994d41c6` (docs(hosted-web): add Phase 0 W1 W2 review evidence)
+- `review/hosted-web-phase-02-canonical-source-v17-r1` — `11db7aea9ba9c7c4c6eabc777a4aa75e4cf302dc` (fix(hosted-web): run node:test architecture suites in CI and de-stale doc entry points)
+- `review/hosted-web-phase-02-foundation-arch-security-v17-r1` — `39f98d62089a345c58f10bead0e5610b5c2a0b2d` (docs(hosted-web): plan phase 2 identity lanes)
+- `review/hosted-web-router-policy-51685` — `51685f6331ba73c106f067ba194e05b188eb430e` (docs(hosted-web): unblock agent onboarding through the phase router)
+- `review/hosted-web-runtime-ingress-merge-v52-r1` — `cbe3958fb92355b00837cc77cea3828dc08280df` (feat(hosted-web): integrate guarded runtime ingress)
+- `review/hosted-web-unaudited-drift-4e18-source-v18-r1` — `4e18a1e1f55e4ae11d4248c0ebd5ce787c5b06c6` (docs(hosted-web): add the built-code context map and align router prose)
+- `review/provider-host-h6-integrated-main-20261124` — `17e7a17970724f0d2e9173face4b1b8a648049e6` (merge(host): integrate checked V2 probe fixes with current frontend parity tree)
+- `review/provider-host-main-integration-20261123` — `048d12870a38781fb3b893c4b127b25c537e8cbf` (test: preserve string types in team-scoped cleanup fixture)
