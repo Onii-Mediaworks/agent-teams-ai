@@ -170,3 +170,38 @@ These five historical review names are now ancestors of the current
 branch without reviving old Host dependencies or qualifying old runtime
 claims. The other PR1220 source recovery/merge and hosted lifecycle
 alternatives remain source-specific inspection work.
+
+## PR1220 provider recovery and integration
+
+The last seven commits of `776a38e5f665475d3a09e7c9abf23b30f10d46de`
+were inspected against current fork source, not simply discarded:
+
+- The editor classifier extraction is recovered in `95211c0358`, with
+  formatting in `b8d6c4a43c`; pure classifier parity across 126 inputs
+  and the 98 current editor/CodeMirror tests passed.
+- `39d9c31dfe` strengthens the old cold store read regression with actual
+  gateway claim counters. The compatible regression now executes both
+  pre-claim and post-commit failures through the **current** public storage
+  methods with a real isolated native SQLite gateway. A cold metrics read
+  makes no implicit claim and leaves the durable outbox intact; an explicit
+  retry issues one actual gateway claim. The native file passed 49/49. Its
+  obsolete primary-incarnation reset fixture is not revived: current
+  prepared authority rejects foreign ownership and fresh-primary recovery,
+  with these cases exercised in the same native suite.
+- `03173dc063`, `422b577fdc`, `627e3c17c6`, `a39aac4846`, and
+  `c15af0dbf5` optimize or instrument the removed legacy-agent-host provider,
+  its native model probe, registered process and old driver lifecycle tests.
+  Current OpenCode readiness is handled by the native readiness bridge,
+  handshake and runtime policy under `src/main/services/team/opencode/`.
+  The old path and its directly imported fixtures no longer exist. These
+  are retained as source history only; no claim is made that the obsolete
+  process/ownership performance observations qualify current behavior.
+
+`5f002cfee5fb9319a1c996346447bfc1bbae4660` is an old two-parent
+review integration. Both its parents are already retained; its tree is
+byte-identical to parent `15deedada01348d9ed838d580ff5316726baae05`.
+Re-merge diff is 60 lines removed in three old
+`scripts/legacy-agent-host/` UI test/control files, none present in current
+fork. Therefore this last merge adds exact source ancestry but no missing
+live product delta. The old deadline evidence is historical, not a current
+qualification result.
