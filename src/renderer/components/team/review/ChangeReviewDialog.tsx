@@ -127,6 +127,7 @@ import {
 } from './reviewEntryNavigation';
 import { resolveReviewFilePath } from './reviewFilePathResolution';
 import { ReviewFileTree } from './ReviewFileTree';
+import { getReviewHistoryRemountPaths } from './reviewHistoryRemountPaths';
 import {
   buildForwardDiskMutationSteps,
   buildRedoDiskMutationSteps,
@@ -3482,12 +3483,7 @@ export const ChangeReviewDialog = ({
         void fetchFileContent(teamName, memberName, snapshot.filePath);
       }
 
-      const affectedPaths =
-        action.kind === 'bulk'
-          ? (activeChangeSet?.files.map((file) => file.filePath) ?? [])
-          : action.kind === 'disk'
-            ? [action.action.snapshot.filePath]
-            : [action.action.filePath];
+      const affectedPaths = getReviewHistoryRemountPaths([action], activeChangeSet?.files ?? []);
       setDiscardCounters((previous) => {
         const next = { ...previous };
         for (const filePath of affectedPaths) {
@@ -3648,12 +3644,7 @@ export const ChangeReviewDialog = ({
 
     const redoAction = await commitUndoMutation(action, hunkDecisions, fileDecisions);
     if (!redoAction || !completeReviewUndoAction(action, redoAction)) return;
-    const affectedPaths =
-      action.kind === 'bulk'
-        ? (activeChangeSet?.files.map((file) => file.filePath) ?? [])
-        : action.kind === 'disk'
-          ? [action.action.snapshot.filePath]
-          : [action.action.filePath];
+    const affectedPaths = getReviewHistoryRemountPaths([action], activeChangeSet?.files ?? []);
     setDiscardCounters((previous) => {
       const next = { ...previous };
       for (const filePath of affectedPaths) next[filePath] = (next[filePath] ?? 0) + 1;
@@ -3850,13 +3841,7 @@ export const ChangeReviewDialog = ({
       } else if (direction === 'redo') {
         for (const action of orderedActions) refreshAfterDurableRedo(action);
       }
-      const affectedPaths = orderedActions.flatMap((action) =>
-        action.kind === 'bulk'
-          ? (activeChangeSet?.files.map((file) => file.filePath) ?? [])
-          : action.kind === 'disk'
-            ? [action.action.snapshot.filePath]
-            : [action.action.filePath]
-      );
+      const affectedPaths = getReviewHistoryRemountPaths(orderedActions, activeChangeSet?.files ?? []);
       setDiscardCounters((previous) => {
         const next = { ...previous };
         for (const filePath of affectedPaths) next[filePath] = (next[filePath] ?? 0) + 1;

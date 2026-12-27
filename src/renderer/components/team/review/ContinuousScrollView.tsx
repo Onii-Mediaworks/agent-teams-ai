@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { useAppTranslation } from '@features/localization/renderer';
 import { useLazyFileContent } from '@renderer/hooks/useLazyFileContent';
@@ -149,6 +149,19 @@ export const ContinuousScrollView = ({
   const fileChunkCounts = useStore((s) => s.fileChunkCounts);
   const [localCollapsedFiles, setLocalCollapsedFiles] = useState<Set<string>>(() => new Set());
   const collapsedFiles = collapsedFilesProp ?? localCollapsedFiles;
+  const activeSelectionEntryRef = useRef<string | null>(null);
+  const handleEntrySelectionChange = useCallback(
+    (entryKey: string, diskPath: string, info: EditorSelectionInfo | null) => {
+      if (info) {
+        activeSelectionEntryRef.current = entryKey;
+        onSelectionChange?.({ ...info, filePath: diskPath });
+      } else if (activeSelectionEntryRef.current === entryKey) {
+        activeSelectionEntryRef.current = null;
+        onSelectionChange?.(null);
+      }
+    },
+    [onSelectionChange]
+  );
 
   const handleToggleCollapse = useCallback(
     (filePath: string) => {
@@ -222,7 +235,8 @@ export const ContinuousScrollView = ({
   const hunkDecisionsRef = useRef(hunkDecisions);
   const hunkHashesRef = useRef(hunkContextHashesByFile);
   const editedContentsRef = useRef(editedContents);
-  useEffect(() => {
+  // Publish current decisions before the recreated child editor can replay them.
+  useLayoutEffect(() => {
     fileDecisionsRef.current = fileDecisions;
     hunkDecisionsRef.current = hunkDecisions;
     hunkHashesRef.current = hunkContextHashesByFile;
@@ -256,49 +270,35 @@ export const ContinuousScrollView = ({
 
         // A recovered/manual draft is authoritative for the editor document. Replaying
         // decisions into it would mutate only the visual buffer and corrupt native Undo.
-        if (diskPath in editedContents) return;
+        if (diskPath in editedContentsRef.current) return;
 
-        const replayIfUnedited = (replay: () => void): void => {
-          requestAnimationFrame(() => {
-            if (
-              editorViewMapRef.current.get(filePath) !== view ||
-              diskPath in editedContentsRef.current
-            ) {
-              return;
-            }
-            replay();
-          });
-        };
-
-        const fileDecision =
-          fileDecisionsRef.current[reviewKey] ?? fileDecisionsRef.current[filePath];
-        if (fileDecision === 'accepted' || fileDecision === 'rejected') {
-          // Sync file-level "Accept All" / "Reject All" decisions
-          replayIfUnedited(() => {
-            if (fileDecision === 'accepted') {
-              acceptAllChunks(view);
-            } else {
-              rejectAllChunks(view);
-            }
-          });
-        } else {
-          // Replay individual per-hunk decisions persisted from previous session
-          replayIfUnedited(() => {
+        requestAnimationFrame(() => {
+          if (
+            editorViewMapRef.current.get(filePath) !== view ||
+            diskPath in editedContentsRef.current
+          )
+            return;
+          // Decisions can change between view creation and the next animation frame.
+          // Read the current commit, not the render that scheduled the replay.
+          const decision =
+            fileDecisionsRef.current[reviewKey] ?? fileDecisionsRef.current[filePath];
+          if (decision === 'accepted') acceptAllChunks(view);
+          else if (decision === 'rejected') rejectAllChunks(view);
+          else
             replayHunkDecisionsSmart(
               view,
               reviewKey,
               hunkDecisionsRef.current,
               hunkHashesRef.current[reviewKey] ?? hunkHashesRef.current[filePath]
             );
-          });
-        }
+        });
       } else {
         editorViewMapRef.current.delete(filePath);
         // Don't clean replayedViewsRef — stale entries are harmless (WeakSet-like behavior
         // is not needed since view instances are unique and old ones get GC'd)
       }
     },
-    [editedContents, editorViewMapRef, files, setFileChunkCount]
+    [editorViewMapRef, files, setFileChunkCount]
   );
 
   if (files.length === 0) {
@@ -399,7 +399,11 @@ export const ContinuousScrollView = ({
                 discardCounter={discardCounters[filePath] ?? 0}
                 autoViewed={autoViewed}
                 isViewed={isViewed}
-                onSelectionChange={onSelectionChange}
+                onSelectionChange={
+                  onSelectionChange
+                    ? (info) => handleEntrySelectionChange(entryKey, filePath, info)
+                    : undefined
+                }
                 globalHunkOffset={globalHunkOffsets?.[entryKey] ?? 0}
                 totalReviewHunks={totalReviewHunks}
               />
