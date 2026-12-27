@@ -205,3 +205,31 @@ Re-merge diff is 60 lines removed in three old
 fork. Therefore this last merge adds exact source ancestry but no missing
 live product delta. The old deadline evidence is historical, not a current
 qualification result.
+
+## July PR317 final r45 partial admission
+
+Unlike the removed old Hosted provider package, the approval preview
+security work has a real live equivalent. The current desktop IPC used
+an unbound absolute path and opened it without pending-request authority,
+allowing a call unrelated to an active approval. The old r45 preview
+policy and platform readers are recovered with current preload/renderer
+contract and pending authority maps in commit `c67319a122316888a096b34fd1e002898ce4d3cd`.
+A caller must supply exact pending team/run/request/path, only Edit/Write
+are admitted, and the approval identity is checked again after reading.
+The recovered native reader refuses symlinks, hard links, traversal,
+non-files, and changed path identity; short reads and size are bounded.
+Actual Linux native and registered IPC plus renderer tests passed 330/330
+executed; eight Windows-native tests skipped on Linux. Windows helper
+source and its transport/mock checks are preserved, not a Windows native
+qualification. Existing nine native TypeScript configurations, scoped
+lint, source-size and team provisioning architecture gates passed.
+Browser preview remains unsupported by the current HTTP client.
+
+The r45 branch is **not** fully admitted: its attachment generation,
+transactional metadata/rollback, and hosted authority histories remain
+under review. Current task attachment save writes directly to the final
+path and metadata later in the IPC caller; current deletion still unlinks
+then checks and recursively removes an apparently empty directory. Old r45
+has separate generation, deletion journal and mutation coordinator.
+These are genuine outstanding deltas requiring source-aware qualification,
+not grounds to claim that all r45 behavior was already implemented.
