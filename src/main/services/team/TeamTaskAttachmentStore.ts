@@ -1,4 +1,6 @@
+import { KeyedMutex } from '@features/internal-storage/main';
 import {
+  atomicCreateAsync,
   type DurablePathRemovalProofHooks,
   removePathWithIdentityFenceAsync,
 } from '@main/utils/atomicWrite';
@@ -10,6 +12,7 @@ import * as path from 'path';
 import type { AttachmentMediaType, TaskAttachmentMeta } from '@shared/types';
 
 const logger = createLogger('Service:TeamTaskAttachmentStore');
+const taskAttachmentMutations = new KeyedMutex();
 
 const MAX_ATTACHMENT_SIZE = 20 * 1024 * 1024; // 20 MB
 const TEAM_TASK_ATTACHMENT_DELETE_OPTIONS = {
@@ -97,7 +100,10 @@ export class TeamTaskAttachmentStore {
       const entries = await fs.promises.readdir(dir);
       const prefix = `${attachmentId}--`;
       const matches = entries.filter((e) => e.startsWith(prefix));
-      if (matches.length > 0) {
+      if (matches.length > 1) {
+        throw new Error(`Ambiguous task attachment ID: ${attachmentId}`);
+      }
+      if (matches.length === 1) {
         return path.join(dir, matches[0]);
       }
     } catch (error) {
@@ -140,22 +146,24 @@ export class TeamTaskAttachmentStore {
     }
 
     const dir = this.getTaskDir(teamName, taskId);
-    await fs.promises.mkdir(dir, { recursive: true });
-
     const filePath = this.getStoredFilePath(teamName, taskId, attachmentId, filename);
-    await fs.promises.writeFile(filePath, buffer);
-
-    const meta: TaskAttachmentMeta = {
-      id: attachmentId,
-      filename,
-      mimeType,
-      size: buffer.length,
-      addedAt: new Date().toISOString(),
-      filePath,
-    };
-
-    logger.debug(`[${teamName}] Saved task attachment ${attachmentId} for task #${taskId}`);
-    return meta;
+    return taskAttachmentMutations.run(dir, async () => {
+      if (await this.findAttachmentFilePath(teamName, taskId, attachmentId)) {
+        throw new Error(`Task attachment already exists: ${attachmentId}`);
+      }
+      // Publish a fully written, synced file without overwriting any existing target.
+      await atomicCreateAsync(filePath, buffer);
+      const meta: TaskAttachmentMeta = {
+        id: attachmentId,
+        filename,
+        mimeType,
+        size: buffer.length,
+        addedAt: new Date().toISOString(),
+        filePath,
+      };
+      logger.debug(`[${teamName}] Saved task attachment ${attachmentId} for task #${taskId}`);
+      return meta;
+    });
   }
 
   /**
@@ -190,27 +198,26 @@ export class TeamTaskAttachmentStore {
     attachmentId: string,
     mimeType: AttachmentMediaType
   ): Promise<void> {
-    const filePath = await this.findAttachmentFilePath(teamName, taskId, attachmentId, mimeType);
-    if (!filePath) return;
-
-    try {
-      await fs.promises.unlink(filePath);
-      logger.debug(`[${teamName}] Deleted task attachment ${attachmentId} for task #${taskId}`);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        throw error;
-      }
-    }
-
-    // Clean up empty directory
     const dir = this.getTaskDir(teamName, taskId);
-    try {
-      const entries = await fs.promises.readdir(dir);
-      if (entries.length === 0) {
-        await fs.promises.rm(dir, { recursive: true });
+    await taskAttachmentMutations.run(dir, async () => {
+      const filePath = await this.findAttachmentFilePath(teamName, taskId, attachmentId, mimeType);
+      if (!filePath) return;
+      try {
+        await fs.promises.unlink(filePath);
+        logger.debug(`[${teamName}] Deleted task attachment ${attachmentId} for task #${taskId}`);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       }
-    } catch {
-      // ignore cleanup errors
-    }
+      // A writer in another process can create a file before cleanup. Let the
+      // filesystem decide emptiness atomically; never delete the entire tree.
+      try {
+        await fs.promises.rmdir(dir);
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code !== 'ENOENT' && code !== 'ENOTEMPTY' && code !== 'EEXIST') {
+          logger.warn(`[${teamName}] Failed to clean task attachment directory for task #${taskId}`);
+        }
+      }
+    });
   }
 }
