@@ -233,3 +233,18 @@ then checks and recursively removes an apparently empty directory. Old r45
 has separate generation, deletion journal and mutation coordinator.
 These are genuine outstanding deltas requiring source-aware qualification,
 not grounds to claim that all r45 behavior was already implemented.
+
+A further bounded task-attachment recovery landed in `c938ef249327efca9375be59adc8410194e88c74`:
+current atomic-create publication preserves a concurrent exact-path
+winner rather than overwriting it, the existing process-wide keyed mutex
+serializes same-task ID admission within the current process, ambiguous
+existing identities are refused, and empty-directory cleanup uses atomic
+nonrecursive removal. Five direct native filesystem regressions plus 289
+registered IPC tests passed (294/294); scoped lint, nine TypeScript
+configurations, file-size and architecture guards passed. The test for
+an external exact-path winner simulates its publication at the filesystem
+link boundary, rather than claiming a full multi-process stress run.
+Cross-process different-filename uniqueness, metadata+bytes transactions,
+durable deletion intent and compensation remain outstanding. No review
+ref containing those missing behaviors should be discarded on the basis
+of this partial recovery.
