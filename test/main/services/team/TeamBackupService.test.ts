@@ -45,12 +45,14 @@ vi.mock(
 import { TeamPermanentDeletionLock } from '../../../../src/main/services/team/permanent-deletion/TeamPermanentDeletionLock';
 import { TeamBackupService } from '../../../../src/main/services/team/TeamBackupService';
 import { TeamLaunchStateStore } from '../../../../src/main/services/team/TeamLaunchStateStore';
+import { TeamTaskAttachmentStore } from '../../../../src/main/services/team/TeamTaskAttachmentStore';
 import { removePathWithIdentityFenceAsync } from '../../../../src/main/utils/atomicWrite';
 
 import type {
   PermanentDeletionTarget,
   TeamPermanentDeletionIntent,
 } from '../../../../src/main/services/team/TeamBackupService';
+import type { TeamTaskWithKanban } from '@shared/types';
 
 async function removePreparedDeletionTargets(
   service: TeamBackupService,
@@ -641,6 +643,48 @@ describe('TeamBackupService', () => {
     if (tempDir) {
       await fs.rm(tempDir, { recursive: true, force: true });
     }
+  });
+
+  it.each(['periodic backup', 'startup recovery'] as const)('settles the real attachment deletion intent under the current team identity during %s', async (mode) => {
+    const name = 'sandbox-attachment-deletion';
+    const task = 'task-1';
+    const id = '11111111-1111-4111-8111-111111111111';
+    const raw = Buffer.from('synthetic original attachment bytes');
+    const rel = `task-attachments/${task}/${id}--attachment`;
+    const taskPath = path.join(hoisted.tasksBase, name, `${task}.json`);
+    const backupDir = path.join(hoisted.backupsBase, 'teams', name);
+    const manifestPath = path.join(backupDir, 'manifest.json');
+    const store = new TeamTaskAttachmentStore();
+    const configuration = {
+      setConfigurationIdentityFence: vi.fn(),
+      getTask: async (): Promise<TeamTaskWithKanban> => JSON.parse(await fs.readFile(taskPath, 'utf8')) as TeamTaskWithKanban,
+    };
+    let service = new TeamBackupService(configuration);
+    try {
+      await fs.mkdir(path.join(hoisted.teamsBase, name));
+      await fs.writeFile(path.join(hoisted.teamsBase, name, 'config.json'), JSON.stringify({ name, members: [] }));
+      await fs.mkdir(path.dirname(taskPath), { recursive: true });
+      const attachment = await store.saveAttachment(name, task, id, 'receipt.txt', 'text/plain', raw.toString('base64'));
+      await fs.writeFile(taskPath, JSON.stringify({ id: task, subject: 'TEST', status: 'pending', attachments: [attachment] }));
+      await service.initialize();
+      await service.backupTeam(name);
+      expect(await fs.readFile(path.join(backupDir, rel))).toEqual(raw);
+      if (mode === 'startup recovery') service.dispose();
+      await store.runTaskTransaction(name, task, async (transaction) => {
+        expect(await transaction.prepareAttachmentDeletion(id, 'text/plain')).not.toBeNull();
+        await fs.writeFile(taskPath, JSON.stringify({ id: task, subject: 'TEST', status: 'pending', attachments: [] }));
+        // Simulate termination between the metadata publication and journal finalization.
+      });
+      if (mode === 'startup recovery') {
+        service = new TeamBackupService(configuration);
+        await service.initialize();
+      } else await service.backupTeam(name);
+      await expect(fs.readFile(attachment.filePath!)).rejects.toMatchObject({ code: 'ENOENT' });
+      await expect(fs.readFile(path.join(backupDir, rel))).rejects.toMatchObject({ code: 'ENOENT' });
+      expect(JSON.parse(await fs.readFile(manifestPath, 'utf8')).fileStats).not.toHaveProperty(rel);
+      expect(await store.getPendingTaskAttachmentDeletionTeams()).toEqual(new Set());
+      expect(JSON.parse(await fs.readFile(path.join(backupDir, 'tasks', `${task}.json`), 'utf8')).attachments).toEqual([]);
+    } finally { service.dispose(); }
   });
 
   // Catches an async child retaining a released identity permit and overtaking a new owner.

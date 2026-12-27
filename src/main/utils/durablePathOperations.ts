@@ -377,35 +377,42 @@ export async function removePathWithIdentityFenceAsync(
     }
   };
 
-  try {
-    if (options.proofHooks) {
-      let resumedStats: fs.Stats | null = null;
-      try {
-        resumedStats = await fs.promises.lstat(detachedPath);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      }
-      if (resumedStats) {
-        const resumedIdentity = getDurablePathIdentity(resumedStats);
-        if (
-          options.validateDetached &&
-          !(await options.validateDetached(detachedPath, resumedIdentity))
-        ) {
-          return 'changed';
-        }
-        await options.proofHooks.onDetachedValidated(detachedPath, resumedIdentity);
-        await fs.promises.rm(detachedPath, removalOptions);
-        await syncDirectory(dir, options.durability === 'strict');
-        await options.proofHooks.onRemovalDurable(detachedPath, resumedIdentity);
-        return 'deleted';
-      }
+  const resumeProvenDetached = async (): Promise<AtomicPathRemovalResult | null> => {
+    if (!options.proofHooks) return null;
+    let resumedStats: fs.Stats;
+    try {
+      resumedStats = await fs.promises.lstat(detachedPath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
     }
+    const resumedIdentity = getDurablePathIdentity(resumedStats);
+    if (
+      options.validateDetached &&
+      !(await options.validateDetached(detachedPath, resumedIdentity))
+    ) {
+      return 'changed';
+    }
+    await options.proofHooks.onDetachedValidated(detachedPath, resumedIdentity);
+    await fs.promises.rm(detachedPath, removalOptions);
+    await syncDirectory(dir, options.durability === 'strict');
+    await options.proofHooks.onRemovalDurable(detachedPath, resumedIdentity);
+    return 'deleted';
+  };
 
+  try {
+    const resumed = await resumeProvenDetached();
+    if (resumed !== null) return resumed;
     try {
       await renameWithTransientRetry(targetPath, detachedPath);
       detached = true;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'missing';
+      // Some filesystems can complete the rename and then report ENOENT.
+      // A stable transaction-owned detached path still needs exact validation
+      // and a durable removal receipt; absence alone never proves deletion.
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        return (await resumeProvenDetached()) ?? 'missing';
+      }
       throw error;
     }
 

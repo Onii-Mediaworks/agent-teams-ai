@@ -4493,8 +4493,9 @@ async function handleAddTaskComment(
     };
   }
 
-  return wrapTeamHandler('addTaskComment', async () => {
+  return wrapTeamHandler('addTaskComment', () => taskAttachmentStore.runTaskTransaction(vTeam.value!, vTask.value!, async (transaction) => {
     // Save comment attachments (images). Done inside wrapTeamHandler so failures return IpcResult.
+    const receipts = [];
     let savedAttachments: TaskAttachmentMeta[] | undefined;
     if (rawAttachments.length > 0) {
       savedAttachments = [];
@@ -4516,19 +4517,18 @@ async function handleAddTaskComment(
         if (safeId.includes('/') || safeId.includes('\\') || safeId.includes('..')) {
           throw new Error('Invalid attachment ID');
         }
-        const meta = await taskAttachmentStore.saveAttachment(
-          vTeam.value!,
-          vTask.value!,
+        const receipt = await transaction.saveAttachmentWithReceipt(
           safeId,
           a.filename,
           a.mimeType.trim(),
           a.base64Data
         );
-        savedAttachments.push(meta);
+        receipts.push(receipt);
+        savedAttachments.push(receipt.metadata);
       }
     }
 
-    return getTeamDataService().addTaskComment(
+    const result = await getTeamDataService().addTaskComment(
       vTeam.value!,
       vTask.value!,
       text.trim(),
@@ -4536,7 +4536,10 @@ async function handleAddTaskComment(
       validatedTaskRefs.value,
       answerId
     );
-  });
+    transaction.markCommitted();
+    for (const receipt of receipts) await transaction.finalizeAttachment(receipt);
+    return result;
+  }));
 }
 
 const VALID_RELATIONSHIP_TYPES = ['blockedBy', 'blocks', 'related'] as const;
@@ -4637,19 +4640,13 @@ async function handleSaveTaskAttachment(
     return { success: false, error: 'Invalid attachmentId' };
   }
 
-  return wrapTeamHandler('saveTaskAttachment', async () => {
-    const meta = await taskAttachmentStore.saveAttachment(
-      vTeam.value!,
-      vTask.value!,
-      safeAttId,
-      filename,
-      mimeType.trim(),
-      base64Data
-    );
-    // Write metadata into the task JSON
-    await getTeamDataService().addTaskAttachment(vTeam.value!, vTask.value!, meta);
-    return meta;
-  });
+  return wrapTeamHandler('saveTaskAttachment', () => taskAttachmentStore.runTaskTransaction(vTeam.value!, vTask.value!, async (transaction) => {
+    const receipt = await transaction.saveAttachmentWithReceipt(safeAttId, filename, mimeType.trim(), base64Data);
+    await getTeamDataService().addTaskAttachment(vTeam.value!, vTask.value!, receipt.metadata);
+    transaction.markCommitted();
+    await transaction.finalizeAttachment(receipt);
+    return receipt.metadata;
+  }));
 }
 
 async function handleGetTaskAttachment(
@@ -4701,16 +4698,12 @@ async function handleDeleteTaskAttachment(
     return { success: false, error: 'Invalid attachmentId' };
   }
 
-  return wrapTeamHandler('deleteTaskAttachment', async () => {
-    await taskAttachmentStore.deleteAttachment(
-      vTeam.value!,
-      vTask.value!,
-      safeAttId,
-      mimeType.trim()
-    );
-    // Remove metadata from task JSON
+  return wrapTeamHandler('deleteTaskAttachment', () => taskAttachmentStore.runTaskTransaction(vTeam.value!, vTask.value!, async (transaction) => {
+    const receipt = await transaction.prepareAttachmentDeletion(safeAttId, mimeType.trim());
     await getTeamDataService().removeTaskAttachment(vTeam.value!, vTask.value!, safeAttId);
-  });
+    transaction.markCommitted();
+    if (receipt) await transaction.finalizeAttachmentDeletion(receipt);
+  }));
 }
 
 async function handleToolApprovalRespond(

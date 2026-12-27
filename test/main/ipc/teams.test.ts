@@ -595,6 +595,8 @@ describe('ipc teams handlers', () => {
     updateKanbanColumnOrder: vi.fn(() => resolvedUndefined()),
     updateTaskStatus: vi.fn(() => resolvedUndefined()),
     startTask: vi.fn(() => resolvedUndefined()),
+    addTaskAttachment: vi.fn(() => resolvedUndefined()),
+    removeTaskAttachment: vi.fn(() => resolvedUndefined()),
     addTaskComment: vi.fn(() =>
       resolved({
         id: 'c1',
@@ -1289,6 +1291,54 @@ describe('ipc teams handlers', () => {
     }
     teamHandlerMocks.listPendingToolApprovals.mockReturnValue([]);
     await expect(handler({} as never, request)).resolves.toMatchObject({ success: false });
+  });
+
+  it('rolls back a pinned task attachment when metadata publication fails', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const save = handlers.get(TEAM_SAVE_TASK_ATTACHMENT)!;
+    const read = handlers.get(TEAM_GET_TASK_ATTACHMENT)!;
+    service.addTaskAttachment.mockRejectedValueOnce(new Error('TEST metadata write failure'));
+    const encoded = Buffer.from('synthetic attachment').toString('base64');
+    await expect(save({} as never, 'my-team', 'task-1', id, 'proof.txt', 'text/plain', encoded)).resolves.toMatchObject({ success: false });
+    await expect(read({} as never, 'my-team', 'task-1', id, 'text/plain')).resolves.toMatchObject({ success: true, data: null });
+    await expect(save({} as never, 'my-team', 'task-1', id, 'proof.txt', 'text/plain', encoded)).resolves.toMatchObject({ success: true });
+    await expect(read({} as never, 'my-team', 'task-1', id, 'text/plain')).resolves.toMatchObject({ success: true, data: encoded });
+    expect(vi.mocked(console.error).mock.calls.flat().join(' ')).toContain('TEST metadata write failure');
+    vi.mocked(console.error).mockClear();
+  });
+
+  it('keeps the published attachment readable when metadata deletion fails', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const save = handlers.get(TEAM_SAVE_TASK_ATTACHMENT)!;
+    const read = handlers.get(TEAM_GET_TASK_ATTACHMENT)!;
+    const remove = handlers.get(TEAM_DELETE_TASK_ATTACHMENT)!;
+    const encoded = Buffer.from('synthetic delete').toString('base64');
+    await expect(save({} as never, 'my-team', 'task-1', id, 'proof.txt', 'text/plain', encoded)).resolves.toMatchObject({ success: true });
+    service.removeTaskAttachment.mockRejectedValueOnce(new Error('TEST metadata deletion failure'));
+    await expect(remove({} as never, 'my-team', 'task-1', id, 'text/plain')).resolves.toMatchObject({ success: false });
+    await expect(read({} as never, 'my-team', 'task-1', id, 'text/plain')).resolves.toMatchObject({ success: true, data: encoded });
+    await expect(remove({} as never, 'my-team', 'task-1', id, 'text/plain')).resolves.toMatchObject({ success: true });
+    await expect(read({} as never, 'my-team', 'task-1', id, 'text/plain')).resolves.toMatchObject({ success: true, data: null });
+    expect(vi.mocked(console.error).mock.calls.flat().join(' ')).toContain('TEST metadata deletion failure');
+    vi.mocked(console.error).mockClear();
+  });
+
+  it('compensates all previously pinned comment attachments after a later invalid attachment or failed comment write', async () => {
+    const add = handlers.get(TEAM_ADD_TASK_COMMENT)!;
+    const read = handlers.get(TEAM_GET_TASK_ATTACHMENT)!;
+    const first = { id: '11111111-1111-4111-8111-111111111111', filename: 'first.txt', mimeType: 'text/plain', base64Data: Buffer.from('first').toString('base64') };
+    const second = { id: '22222222-2222-4222-8222-222222222222', filename: 'second.txt', mimeType: 'text/plain', base64Data: Buffer.from('second').toString('base64') };
+    await expect(add({} as never, 'my-team', 'task-1', { text: 'test comment', attachments: [first, { ...second, base64Data: 'not canonical' }] })).resolves.toMatchObject({ success: false });
+    await expect(read({} as never, 'my-team', 'task-1', first.id, 'text/plain')).resolves.toMatchObject({ success: true, data: null });
+    service.addTaskComment.mockRejectedValueOnce(new Error('TEST comment write failure'));
+    await expect(add({} as never, 'my-team', 'task-1', { text: 'test comment', attachments: [first, second] })).resolves.toMatchObject({ success: false });
+    for (const attachment of [first, second]) {
+      await expect(read({} as never, 'my-team', 'task-1', attachment.id, 'text/plain')).resolves.toMatchObject({ success: true, data: null });
+    }
+    await expect(add({} as never, 'my-team', 'task-1', { text: 'test comment', attachments: [first, second] })).resolves.toMatchObject({ success: true });
+    expect(vi.mocked(console.error).mock.calls.flat().join(' ')).toContain('Invalid attachment base64 data');
+    expect(vi.mocked(console.error).mock.calls.flat().join(' ')).toContain('TEST comment write failure');
+    vi.mocked(console.error).mockClear();
   });
 
   it('returns stored task attachments with source-code MIME types', async () => {

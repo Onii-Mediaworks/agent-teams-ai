@@ -2,7 +2,10 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-import { backupProjectTeamDefinitionSafely, recoverMissingProjectTeamDefinitions } from '@features/team-project-context/main';
+import {
+  backupProjectTeamDefinitionSafely,
+  recoverMissingProjectTeamDefinitions,
+} from '@features/team-project-context/main';
 import {
   atomicWriteAsync,
   atomicWriteSync,
@@ -27,8 +30,9 @@ import {
   createTeamProfileOwnership,
   type TeamProfileOwnership,
 } from './provisioning/TeamProvisioningProfileOwnership';
+import { createTaskAttachmentBackupSource } from './createTaskAttachmentBackupSource';
+import { settleTaskAttachmentBackup } from './settleTaskAttachmentBackup';
 import {
-  APP_DATA_DEEP_SUBDIRS,
   APP_DATA_SUBDIRS,
   type BackupFileDescriptor,
   collectRecursiveFiles,
@@ -52,6 +56,7 @@ import { TeamBackupWorkSyncRestoreCoordinator } from './TeamBackupWorkSyncRestor
 import { TEAM_LAUNCH_STOPPED_MARKER_FILE } from './TeamLaunchStateStore';
 
 import type { PermanentDeletionLock } from './permanent-deletion/TeamPermanentDeletionLock';
+import type { TaskAttachmentBackupSource } from './TaskAttachmentBackupSource';
 import type { BackupRegistry, BackupRegistryEntry } from './TeamBackupStartupRegistry';
 import type { TeamDataService } from './TeamDataService';
 import type { TeamWorkSyncRestoreAttemptPorts } from './TeamWorkSyncRestoreAttemptOwner';
@@ -87,6 +92,7 @@ export class TeamBackupService {
   private isShuttingDown = false;
   private backupGeneration = 0;
   private periodicBackupActive = false;
+  private readonly taskAttachmentBackupSource: TaskAttachmentBackupSource;
   private readonly permanentDeletion = new TeamPermanentDeletionCoordinator({
     awaitInitialization: () => this.awaitInitialization(),
     isInitialized: () => this.initialized,
@@ -115,9 +121,18 @@ export class TeamBackupService {
       this.permanentDeletion.isPermanentDeletionFenced(name, identity),
     withIdentityFence: (name, operation) => this.withTeamIdentityFence(name, operation),
     withTeamMutex: (name, operation) => this.withTeamMutex(name, operation),
-    restoreLegacy: (name) => this.restoreTeam(name),
-    restoreGeneric: (name) => this.restoreService.restoreGenericTeamPrivileged(name),
-    restoreGenericHoles: (name) => this.restoreService.restoreMissingGenericFromManifest(name),
+    restoreLegacy: async (name) =>
+      (await this.taskAttachmentBackupSource.getPendingTeams()).has(name)
+        ? false
+        : this.restoreTeam(name),
+    restoreGeneric: async (name) =>
+      (await this.taskAttachmentBackupSource.getPendingTeams()).has(name)
+        ? false
+        : this.restoreService.restoreGenericTeamPrivileged(name),
+    restoreGenericHoles: async (name) =>
+      (await this.taskAttachmentBackupSource.getPendingTeams()).has(name)
+        ? false
+        : this.restoreService.restoreMissingGenericFromManifest(name),
     isManagedByThisProfile: (name) => this.ownership.isManagedByThisProfile(name),
   });
 
@@ -128,11 +143,16 @@ export class TeamBackupService {
    * service's view a team is this profile's only when its owner marker says so.
    */
   constructor(
-    configuration?: Pick<TeamDataService, 'setConfigurationIdentityFence'>,
+    configuration?: Pick<TeamDataService, 'setConfigurationIdentityFence'> &
+      Partial<Pick<TeamDataService, 'getTask'>>,
     private readonly ownership: TeamProfileOwnership = createTeamProfileOwnership({
       isTrackedInThisProcess: () => false,
     })
   ) {
+    this.taskAttachmentBackupSource = createTaskAttachmentBackupSource(
+      configuration?.getTask?.bind(configuration),
+      (name) => this.ownership.isManagedByThisProfile(name)
+    );
     configuration?.setConfigurationIdentityFence((name, operation) =>
       this.withTeamIdentityFence(name, operation)
     );
@@ -168,6 +188,16 @@ export class TeamBackupService {
       this.registry = registry;
     });
     await this.permanentDeletion.initialize();
+    await this.taskAttachmentBackupSource.reconcilePendingDeletions();
+    for (const name of await this.taskAttachmentBackupSource.getPendingTeams()) {
+      if (!(await this.ownership.isManagedByThisProfile(name))) continue;
+      await this.withTeamIdentityFence(name, async () => {
+        const manifest = await this.loadManifest(name);
+        if (manifest?.status === 'active' && !manifest.workSyncRestorePending) {
+          await this.withTeamMutex(name, () => this.doBackupTeam(name));
+        }
+      });
+    }
     await this.reconcileResurrectedTeams();
     await this.workSyncRestore.restoreIfNeeded(onProgress);
     await recoverMissingProjectTeamDefinitions();
@@ -408,6 +438,7 @@ export class TeamBackupService {
     if (!(await this.ownership.isManagedByThisProfile(teamName))) return;
     if (!(await this.isConfigReady(teamName))) return backupProjectTeamDefinitionSafely(teamName);
     if (await this.permanentDeletion.isPermanentDeletionFenced(teamName)) return;
+    await this.taskAttachmentBackupSource.reconcilePendingDeletions(teamName);
 
     const { files: sourceFiles, hasErrors } = await this.enumerateTeamFilesWithErrors(teamName);
     if (sourceFiles.length === 0) return;
@@ -533,6 +564,18 @@ export class TeamBackupService {
       if (this.backupGeneration !== gen) return;
       await this.saveRegistryEntry(teamName, registryEntry, false, assertPublicationCurrent);
     }
+    await settleTaskAttachmentBackup({
+      source: this.taskAttachmentBackupSource,
+      teamName,
+      backupDirectory: backupDir,
+      fileStats: manifest.fileStats,
+      current: () => !this.isShuttingDown && this.backupGeneration === gen,
+      assertPublicationCurrent,
+      persistManifest: async (assertCurrent) => {
+        manifest.lastBackupAt = nowIso();
+        await this.saveManifest(teamName, manifest, false, assertCurrent);
+      },
+    });
   }
 
   private doBackupTeamSync(teamName: string): void {
@@ -825,32 +868,9 @@ export class TeamBackupService {
       }
     }
 
-    // Deep subdirs under app data dir (task-attachments/)
-    for (const subdir of APP_DATA_DEEP_SUBDIRS) {
-      const dirPath = path.join(appDataDir, subdir, teamName);
-      try {
-        const taskDirs = await fs.promises.readdir(dirPath, { withFileTypes: true });
-        for (const taskDir of taskDirs) {
-          if (!taskDir.isDirectory()) continue;
-          const taskDirPath = path.join(dirPath, taskDir.name);
-          try {
-            const attachments = await fs.promises.readdir(taskDirPath, { withFileTypes: true });
-            for (const att of attachments) {
-              if (att.isFile()) {
-                files.push({
-                  sourcePath: path.join(taskDirPath, att.name),
-                  relPath: `${subdir}/${taskDir.name}/${att.name}`,
-                });
-              }
-            }
-          } catch (err: unknown) {
-            if (!isEnoent(err)) hasErrors = true;
-          }
-        }
-      } catch (err: unknown) {
-        if (!isEnoent(err)) hasErrors = true;
-      }
-    }
+    const taskAttachments = await this.taskAttachmentBackupSource.collect(teamName);
+    files.push(...taskAttachments.files);
+    hasErrors ||= taskAttachments.hasErrors;
 
     // Tasks (from separate dir)
     try {
@@ -930,35 +950,7 @@ export class TeamBackupService {
       }
     }
 
-    // Deep subdirs under app data dir (task-attachments/)
-    for (const subdir of APP_DATA_DEEP_SUBDIRS) {
-      try {
-        const taskDirs = fs.readdirSync(path.join(appDataDir, subdir, teamName), {
-          withFileTypes: true,
-        });
-        for (const taskDir of taskDirs) {
-          if (!taskDir.isDirectory()) continue;
-          try {
-            const attachments = fs.readdirSync(
-              path.join(appDataDir, subdir, teamName, taskDir.name),
-              { withFileTypes: true }
-            );
-            for (const att of attachments) {
-              if (att.isFile()) {
-                files.push({
-                  sourcePath: path.join(appDataDir, subdir, teamName, taskDir.name, att.name),
-                  relPath: `${subdir}/${taskDir.name}/${att.name}`,
-                });
-              }
-            }
-          } catch {
-            // skip
-          }
-        }
-      } catch {
-        // skip
-      }
-    }
+    files.push(...this.taskAttachmentBackupSource.collectSync(teamName));
 
     try {
       const entries = fs.readdirSync(tasksDir, { withFileTypes: true });

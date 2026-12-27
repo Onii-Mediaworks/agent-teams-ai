@@ -13,6 +13,7 @@ import {
 import { getTeamsBasePath } from '@main/utils/pathDecoder';
 import { createLogger } from '@shared/utils/logger';
 
+import { isTaskAttachmentInternalArtifactBackupPath } from './TaskAttachmentArtifacts';
 import { type BackupManifest } from './teamBackupManifest';
 import { TeamConfigReader } from './TeamConfigReader';
 import {
@@ -229,6 +230,7 @@ export class TeamBackupRestoreService {
     // Restore remaining files
     const launchStateFrozen = await this.isLaunchStateFrozenByStop(teamName, backupFiles);
     for (const relPath of backupFiles) {
+      if (isTaskAttachmentInternalArtifactBackupPath(relPath)) continue;
       if (
         relPath === 'config.json' ||
         relPath === 'manifest.json' ||
@@ -312,6 +314,7 @@ export class TeamBackupRestoreService {
     let count = 0;
 
     for (const relPath of backupFiles) {
+      if (isTaskAttachmentInternalArtifactBackupPath(relPath)) continue;
       if (relPath === 'manifest.json' || relPath === TEAM_LAUNCH_FRESHNESS_FILE) continue;
       if (launchStateFrozen && LAUNCH_STATE_PUBLICATION_FILES.has(relPath)) {
         logger.info(`[Backup] Skip restore ${teamName}/${relPath}: team is stopped`);

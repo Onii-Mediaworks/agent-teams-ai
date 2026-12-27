@@ -8,10 +8,11 @@ import { TeamTaskAttachmentStore } from '@main/services/team/TeamTaskAttachmentS
 import { getAppDataPath, setAppDataBasePath } from '@main/utils/pathDecoder';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const attachmentId = '11111111-1111-4111-8111-111111111111';
 const encoded = (value: string) => Buffer.from(value).toString('base64');
 const dir = () => path.join(getAppDataPath(), 'task-attachments', 'team', 'task');
 const save = (store: TeamTaskAttachmentStore, filename: string, data: string) =>
-  store.saveAttachment('team', 'task', 'attachment', filename, 'text/plain', encoded(data));
+  store.saveAttachment('team', 'task', attachmentId, filename, 'text/plain', encoded(data));
 
 describe('native task attachment publication', () => {
   let root: string;
@@ -29,8 +30,8 @@ describe('native task attachment publication', () => {
     await save(store, 'original.txt', 'original');
     await expect(save(store, 'original.txt', 'replacement')).rejects.toThrow('already exists');
     await expect(save(store, 'renamed.txt', 'replacement')).rejects.toThrow('already exists');
-    expect(await fs.promises.readdir(dir())).toEqual(['attachment--attachment']);
-    expect(await store.getAttachment('team', 'task', 'attachment', 'text/plain')).toBe(
+    expect(await fs.promises.readdir(dir())).toEqual([`${attachmentId}--attachment`]);
+    expect(await store.getAttachment('team', 'task', attachmentId, 'text/plain')).toBe(
       encoded('original')
     );
   });
@@ -91,8 +92,8 @@ describe('native task attachment publication', () => {
     await expect(
       save(new TeamTaskAttachmentStore(), 'original.txt', 'our-data')
     ).rejects.toMatchObject({ code: 'EEXIST' });
-    expect(await fs.promises.readdir(dir())).toEqual(['attachment--attachment']);
-    expect(await fs.promises.readFile(path.join(dir(), 'attachment--attachment'), 'utf8')).toBe(
+    expect(await fs.promises.readdir(dir())).toEqual([`${attachmentId}--attachment`]);
+    expect(await fs.promises.readFile(path.join(dir(), `${attachmentId}--attachment`), 'utf8')).toBe(
       'other-process'
     );
   });
@@ -105,21 +106,21 @@ describe('native task attachment publication', () => {
       await fs.promises.writeFile(path.join(dir(), 'new--new.txt'), 'new-concurrent');
       return rmdir(target);
     });
-    await store.deleteAttachment('team', 'task', 'attachment', 'text/plain');
+    await store.deleteAttachment('team', 'task', attachmentId, 'text/plain');
     expect(await fs.promises.readFile(path.join(dir(), 'new--new.txt'), 'utf8')).toBe(
       'new-concurrent'
     );
   });
   it('fails closed rather than choosing arbitrary bytes for an already ambiguous attachment ID', async () => {
     await fs.promises.mkdir(dir(), { recursive: true });
-    await fs.promises.writeFile(path.join(dir(), 'attachment--first.txt'), 'first');
-    await fs.promises.writeFile(path.join(dir(), 'attachment--second.txt'), 'second');
+    await fs.promises.writeFile(path.join(dir(), `${attachmentId}--first.txt`), 'first');
+    await fs.promises.writeFile(path.join(dir(), `${attachmentId}--second.txt`), 'second');
     const store = new TeamTaskAttachmentStore();
-    await expect(store.getAttachment('team', 'task', 'attachment', 'text/plain')).rejects.toThrow(
+    await expect(store.getAttachment('team', 'task', attachmentId, 'text/plain')).rejects.toThrow(
       'Ambiguous'
     );
     await expect(
-      store.deleteAttachment('team', 'task', 'attachment', 'text/plain')
+      store.deleteAttachment('team', 'task', attachmentId, 'text/plain')
     ).rejects.toThrow('Ambiguous');
     expect(await fs.promises.readdir(dir())).toHaveLength(2);
   });
