@@ -127,3 +127,18 @@ fork, and later maximal source candidates still require separate review.
 - `review/hosted-web-unaudited-drift-4e18-source-v18-r1` — `4e18a1e1f55e4ae11d4248c0ebd5ce787c5b06c6` (docs(hosted-web): add the built-code context map and align router prose)
 - `review/provider-host-h6-integrated-main-20261124` — `17e7a17970724f0d2e9173face4b1b8a648049e6` (merge(host): integrate checked V2 probe fixes with current frontend parity tree)
 - `review/provider-host-main-integration-20261123` — `048d12870a38781fb3b893c4b127b25c537e8cbf` (test: preserve string types in team-scoped cleanup fixture)
+
+## Remaining H4/H5 diagnostics
+
+Two further November PR1220 review tips each add precisely two commits
+to an already retained source ancestor, modifying only their pinned
+temporary review workflow. Both preserve review-only finite E2E evidence,
+not product behavior or current qualification.
+
+- `9575ea2284cf2d9bdf6381c25e967d1c900f5879`: H4 finite lane and
+  Git index stat-cache correction; source parent `77cc9dc655` reachable.
+- `54631332767152aa91c5b6bf964b15c1621ac94a`: H5 finite concurrent-read
+  diagnostics and corrected parent assertion; source parent
+  `ae193bf191` reachable.
+
+Their obsolete review-triggered workflows are retained in history only.
