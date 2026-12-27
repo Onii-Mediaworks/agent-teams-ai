@@ -2,6 +2,7 @@ import { BackendSelectingTaskStallJournalStore } from '@features/internal-storag
 import { createInternalStorageFeature } from '@features/internal-storage/main/composition/createInternalStorageFeature';
 import { InternalStorageBackendSelector } from '@features/internal-storage/main/composition/InternalStorageBackendSelector';
 import { InternalStorageJsonReplica } from '@features/internal-storage/main/infrastructure/InternalStorageJsonReplica';
+import { InternalStorageWorkerClient } from '@features/internal-storage/main/infrastructure/InternalStorageWorkerClient';
 import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
@@ -87,6 +88,7 @@ describe('createInternalStorageFeature', () => {
   let tmpDir: string | null = null;
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     setClaudeBasePathOverride(null);
     if (tmpDir) {
       await fs.rm(tmpDir, { recursive: true, force: true });
@@ -94,7 +96,7 @@ describe('createInternalStorageFeature', () => {
     }
   });
 
-  it('keeps both journals working via JSON when sqlite is unavailable in this environment', async () => {
+  it('keeps both journals working via JSON when the native SQLite module is unavailable', async () => {
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'internal-storage-feature-'));
     setClaudeBasePathOverride(tmpDir);
     await fs.mkdir(path.join(tmpDir, 'teams', 'demo'), { recursive: true });
@@ -146,9 +148,15 @@ describe('createInternalStorageFeature', () => {
       entries: [replicatedComment],
     });
 
-    // Under vitest either the worker bundle is missing or the native module
-    // has the Electron ABI, so the feature must degrade to the JSON stores.
-    // Both degradation paths log expected warnings/errors.
+    // Exercise the actual native-module failure branch even when this host
+    // has a working SQLite worker. The worker availability is kept distinct
+    // from the rejected native initialization, rather than inferred from CI.
+    const workerAvailable = vi
+      .spyOn(InternalStorageWorkerClient.prototype, 'isAvailable')
+      .mockReturnValue(true);
+    const nativeModuleUnavailable = vi
+      .spyOn(InternalStorageWorkerClient.prototype, 'ping')
+      .mockRejectedValue(new Error('better-sqlite3: test-injected unavailable native binding'));
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const feature = createInternalStorageFeature({
@@ -192,6 +200,8 @@ describe('createInternalStorageFeature', () => {
       [expect.objectContaining({ state: 'sent', key: replicatedComment.key })]
     );
     expect(feature.memberWorkSyncBackend).not.toBeNull();
+    expect(workerAvailable).toHaveBeenCalledOnce();
+    expect(nativeModuleUnavailable).toHaveBeenCalledOnce();
 
     // Both worker-backed backends must agree on worker availability: custom
     // team templates deliberately have no JSON fallback, so they are only
