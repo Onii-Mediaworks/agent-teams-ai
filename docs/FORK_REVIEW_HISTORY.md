@@ -142,3 +142,31 @@ not product behavior or current qualification.
   `ae193bf191` reachable.
 
 Their obsolete review-triggered workflows are retained in history only.
+
+## Remaining H7/H8 and M8 qualification alternatives
+
+- `17164b9e04ea243a22d6be546d0362a0cf5a66fc` (including H7
+  `730be6f3b4537a3d2a1bc82e3520db4ecdeb842c` and H8
+  `1662084eeb9caaccbb72e758573dd8abc4f0dfb3`): the already retained H6
+  source advances only old `packages/legacy-agent-host/` credential and
+  source-read implementations/tests plus the obsolete exact review CI file.
+  The current fork has removed that package and routes runtime provider
+  management through its current feature. These are not applicable live
+  patches and do not prove current runtime performance/currentness.
+- `eff86200e06aae5c9a32ae9c7860a6315309e679` and
+  `8984a0bf6dc2ff52123a5fb3549dd9815dda0a52`: the M8 old Host
+  integration was a merge of the native main source `e876918f36` (already
+  an ancestor of current main) with the alternative retained old Host
+  branch. Its final independent runtime change at `4b26cc83a7`, moving
+  the roster-removal snapshot helper, is byte-identical in the present
+  `editTeamRuntimeChanges.ts` and imported by the live Edit Team dialog.
+  The remaining fixture changes corrected old TS/lint issues; current
+  pinned native TS7 **all nine configs passed**, current four affected
+  test files passed **55/55**, and current source-size/architecture and
+  scoped lint gates passed. The two exact pinned CI control workflows
+  are retained as history only, not restored as automatic builds.
+
+These five historical review names are now ancestors of the current
+branch without reviving old Host dependencies or qualifying old runtime
+claims. The other PR1220 source recovery/merge and hosted lifecycle
+alternatives remain source-specific inspection work.
