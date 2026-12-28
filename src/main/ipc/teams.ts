@@ -2905,24 +2905,22 @@ async function handleCreateTask(
       return { success: false, error: validatedOwner.error ?? 'Invalid owner' };
     }
   }
-  if (payload.blockedBy !== undefined) {
-    if (
-      !Array.isArray(payload.blockedBy) ||
-      payload.blockedBy.some((id) => typeof id !== 'string')
-    ) {
-      return { success: false, error: 'blockedBy must be an array of task ID strings' };
+  const relationships: { blockedBy?: string[]; related?: string[] } = {};
+  for (const field of ['blockedBy', 'related'] as const) {
+    const ids = payload[field];
+    if (ids === undefined) continue;
+    if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) {
+      return { success: false, error: `${field} must be an array of task ID strings` };
     }
-  }
-  if (payload.related !== undefined) {
-    if (!Array.isArray(payload.related) || payload.related.some((id) => typeof id !== 'string')) {
-      return { success: false, error: 'related must be an array of task ID strings' };
-    }
-    for (const id of payload.related) {
+    const validatedIds: string[] = [];
+    for (const id of ids) {
       const validated = validateTaskId(id);
       if (!validated.valid) {
-        return { success: false, error: validated.error ?? 'Invalid related task id' };
+        return { success: false, error: validated.error ?? `Invalid ${field} task id` };
       }
+      validatedIds.push(validated.value!);
     }
+    relationships[field] = validatedIds;
   }
   if (payload.prompt !== undefined) {
     if (typeof payload.prompt !== 'string') {
@@ -2946,8 +2944,8 @@ async function handleCreateTask(
       description: payload.description?.trim(),
       groupChatId: payload.groupChatId,
       owner: payload.owner?.trim() || undefined,
-      blockedBy: payload.blockedBy,
-      related: payload.related,
+      blockedBy: relationships.blockedBy,
+      related: relationships.related,
       descriptionTaskRefs: validatedDescriptionTaskRefs.value,
       prompt: payload.prompt?.trim() || undefined,
       promptTaskRefs: validatedPromptTaskRefs.value,

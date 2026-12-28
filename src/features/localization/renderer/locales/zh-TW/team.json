@@ -3135,7 +3135,7 @@
     "createTerminalTab": "建立終端機分頁",
     "terminalTabsUnavailable": "無法使用終端機分頁",
     "closeTerminalTabDialogTitle": "要關閉終端機分頁嗎？",
-    "closeTerminalTabDialogDescription": "這個分頁有終端機輸出紀錄。關閉後，分頁和可見的輸出會從這個工作區移除。",
+    "closeTerminalTabDialogDescription": "這個分頁可能包含終端機輸出或仍在執行的程序。關閉後，分頁及其可見輸出將從工作區移除。",
     "cancel": "取消",
     "closeTab": "關閉分頁",
     "commandPlaceholder": "輸入指令...",

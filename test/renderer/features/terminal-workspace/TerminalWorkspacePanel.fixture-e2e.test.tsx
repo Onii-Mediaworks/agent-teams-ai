@@ -66,7 +66,7 @@ vi.mock('@features/localization/renderer', () => ({
         'terminalWorkspace.terminalTabsUnavailable': 'Terminal tabs are unavailable',
         'terminalWorkspace.closeTerminalTabDialogTitle': 'Close terminal tab?',
         'terminalWorkspace.closeTerminalTabDialogDescription':
-          'This tab has terminal output history. Closing it will remove the tab and its visible output from this workspace.',
+          'This tab may contain terminal output or running processes. Closing it will remove the tab and its visible output from this workspace.',
         'terminalWorkspace.cancel': 'Cancel',
         'terminalWorkspace.closeTab': 'Close tab',
         'terminalWorkspace.commandPlaceholder': 'Type a command...',
@@ -629,7 +629,7 @@ describe('terminal workspace panel fixture-e2e', () => {
     expect(document.body.textContent).toContain('mux gateway unavailable');
     expect(kernel.commands.dispatchMuxCommand).toHaveBeenCalledTimes(1);
 
-    kernel.commands.dispatchMuxCommand.mockResolvedValue(undefined);
+    kernel.commands.dispatchMuxCommand.mockResolvedValue({ changed: true });
     await clickButton('Create terminal tab');
 
     expect(
@@ -733,7 +733,7 @@ describe('terminal workspace panel fixture-e2e', () => {
     });
   });
 
-  it('closes empty tabs immediately and asks for confirmation before dropping tab history', async () => {
+  it('requires confirmation even if terminal screen and history appear empty', async () => {
     nextSnapshot = createWorkspaceSnapshot({
       historicalPanes: {
         'pane-2': {
@@ -766,10 +766,118 @@ describe('terminal workspace panel fixture-e2e', () => {
 
     kernel.commands.dispatchMuxCommand.mockClear();
     await clickButton('Close terminal tab Terminal UI Smoke');
+    expect(kernel.commands.dispatchMuxCommand).not.toHaveBeenCalledWith('session-1', {
+      kind: 'close_tab',
+      tab_id: 'tab-1',
+    });
+    await clickTextButton('Close tab');
     expect(kernel.commands.dispatchMuxCommand).toHaveBeenCalledWith('session-1', {
       kind: 'close_tab',
       tab_id: 'tab-1',
     });
+  });
+
+  it('does not focus another tab if the backend reports that close changed nothing', async () => {
+    nextSnapshot = createWorkspaceSnapshot({
+      focusedTabId: 'tab-2',
+      tabs: [
+        createTab('tab-1', 'Build', 'pane-build'),
+        createTab('tab-2', 'Tests', 'pane-tests'),
+        createTab('tab-prewarmed', '__tp_prewarmed_shell__', 'pane-prewarmed'),
+      ],
+    });
+    await renderPanel();
+    const kernel = currentKernel();
+    kernel.commands.dispatchMuxCommand.mockClear();
+    kernel.commands.dispatchMuxCommand.mockResolvedValueOnce({ changed: false });
+    await clickButton('Close terminal tab Tests');
+    if (document.body.textContent?.includes('Close terminal tab?'))
+      await clickTextButton('Close tab');
+    expect(kernel.commands.dispatchMuxCommand.mock.calls.map(([, command]) => command)).toEqual([
+      { kind: 'close_tab', tab_id: 'tab-2' },
+    ]);
+  });
+
+  it('does not dispatch a stale close confirmation into a newly selected session', async () => {
+    const tabs = [
+      createTab('tab-1', 'Build', 'pane-build'),
+      createTab('tab-2', 'Tests', 'pane-tests'),
+      createTab('tab-prewarmed', '__tp_prewarmed_shell__', 'pane-prewarmed'),
+    ];
+    nextSnapshot = createWorkspaceSnapshot({
+      tabs,
+      historicalPanes: { 'pane-tests': { lines: ['old output'] } },
+    });
+    await renderPanel();
+    const kernel = currentKernel();
+    kernel.commands.dispatchMuxCommand.mockClear();
+    await clickButton('Close terminal tab Tests');
+    expect(document.body.textContent).toContain('Close terminal tab?');
+    kernel.__snapshot = createWorkspaceSnapshot({
+      tabs,
+      controls: { activeSessionId: 'session-2' },
+    });
+    await renderPanel();
+    if (document.body.textContent?.includes('Close terminal tab?'))
+      await clickTextButton('Close tab');
+    expect(kernel.commands.dispatchMuxCommand).not.toHaveBeenCalledWith('session-2', {
+      kind: 'close_tab',
+      tab_id: 'tab-2',
+    });
+    kernel.__snapshot = createWorkspaceSnapshot({
+      tabs,
+      controls: { activeSessionId: 'session-1' },
+    });
+    await renderPanel();
+    expect(document.body.textContent).not.toContain('Close terminal tab?');
+  });
+
+  it('cancels the old focus follow-up when a confirmed close settles after switching session', async () => {
+    const tabs = [
+      createTab('tab-1', 'Build', 'pane-build'),
+      createTab('tab-2', 'Tests', 'pane-tests'),
+      createTab('tab-prewarmed', '__tp_prewarmed_shell__', 'pane-prewarmed'),
+    ];
+    nextSnapshot = createWorkspaceSnapshot({ tabs, focusedTabId: 'tab-2' });
+    await renderPanel();
+    const kernel = currentKernel();
+    kernel.commands.dispatchMuxCommand.mockClear();
+    const pendingClose = createDeferred<{ changed: boolean }>();
+    kernel.commands.dispatchMuxCommand.mockImplementationOnce(() => pendingClose.promise);
+    await clickButton('Close terminal tab Tests');
+    await clickTextButton('Close tab');
+    expect(kernel.commands.dispatchMuxCommand).toHaveBeenCalledWith('session-1', {
+      kind: 'close_tab',
+      tab_id: 'tab-2',
+    });
+    kernel.__snapshot = createWorkspaceSnapshot({
+      tabs,
+      controls: { activeSessionId: 'session-2' },
+    });
+    await renderPanel();
+    await act(async () => {
+      pendingClose.resolve({ changed: true });
+      await flushMicrotasks();
+    });
+    expect(kernel.commands.dispatchMuxCommand.mock.calls.map(([, command]) => command)).toEqual([
+      { kind: 'close_tab', tab_id: 'tab-2' },
+    ]);
+  });
+
+  it('restores selected Settings focus when a confirmed close removes a terminal tab', async () => {
+    const first = createTab('tab-1', 'Build', 'pane-build');
+    const second = createTab('tab-2', 'Tests', 'pane-tests');
+    const prewarmed = createTab('tab-prewarmed', '__tp_prewarmed_shell__', 'pane-prewarmed');
+    nextSnapshot = createWorkspaceSnapshot({ tabs: [first, second, prewarmed] });
+    await renderPanel({ settingsOpen: true });
+    await clickButton('Close terminal tab Tests');
+    await clickTextButton('Close tab');
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    currentKernel().__snapshot = createWorkspaceSnapshot({ tabs: [first, prewarmed] });
+    await renderPanel({ settingsOpen: true });
+    expect(document.activeElement).toBe(
+      document.querySelector('[data-testid="agent-team-terminal-settings-tab"] button[role="tab"]')
+    );
   });
 
   it('focuses the visible tab on the left after closing the active terminal tab', async () => {
@@ -788,6 +896,7 @@ describe('terminal workspace panel fixture-e2e', () => {
     kernel.commands.dispatchMuxCommand.mockClear();
 
     await clickButton('Close terminal tab Deploy');
+    await clickTextButton('Close tab');
 
     expect(kernel.commands.dispatchMuxCommand.mock.calls.map(([, command]) => command)).toEqual([
       {
@@ -957,6 +1066,7 @@ describe('terminal workspace panel fixture-e2e', () => {
       closeButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
       await flushMicrotasks();
     });
+    await clickTextButton('Close tab');
 
     expect(getVisibleTabLabels()).toEqual(['Terminal UI Smoke', 'Logs']);
     expect(document.querySelector('[data-testid="agent-team-terminal-tab-drop-indicator"]')).toBe(
@@ -980,7 +1090,7 @@ describe('terminal workspace panel fixture-e2e', () => {
     await renderPanel();
 
     const kernel = currentKernel();
-    const pendingFocus = createDeferred<void>();
+    const pendingFocus = createDeferred<{ changed: boolean }>();
     kernel.commands.dispatchMuxCommand.mockImplementationOnce(() => pendingFocus.promise);
 
     await act(async () => {
@@ -992,7 +1102,7 @@ describe('terminal workspace panel fixture-e2e', () => {
     expect(getTabButton('Logs').querySelector('.animate-spin')).toBeNull();
 
     await act(async () => {
-      pendingFocus.resolve();
+      pendingFocus.resolve({ changed: true });
       await flushMicrotasks();
     });
 
@@ -1810,7 +1920,7 @@ interface MockKernel {
     attachSession: ReturnType<typeof vi.fn<(sessionId: string) => Promise<void>>>;
     bootstrap: ReturnType<typeof vi.fn<() => Promise<void>>>;
     dispatchMuxCommand: ReturnType<
-      typeof vi.fn<(sessionId: string, command: MockMuxCommand) => Promise<void>>
+      typeof vi.fn<(sessionId: string, command: MockMuxCommand) => Promise<{ changed: boolean }>>
     >;
     refreshSessions: ReturnType<typeof vi.fn<() => Promise<void>>>;
     setActiveSession: ReturnType<typeof vi.fn<(sessionId: string) => void>>;
@@ -1917,7 +2027,7 @@ function createMockKernel(
     commands: {
       attachSession: vi.fn().mockResolvedValue(undefined),
       bootstrap: vi.fn().mockResolvedValue(undefined),
-      dispatchMuxCommand: vi.fn().mockResolvedValue(undefined),
+      dispatchMuxCommand: vi.fn().mockResolvedValue({ changed: true }),
       refreshSessions: vi.fn().mockResolvedValue(undefined),
       setActiveSession: vi.fn(),
       setTerminalFontScale: vi.fn(),

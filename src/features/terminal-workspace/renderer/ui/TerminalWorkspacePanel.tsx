@@ -77,6 +77,9 @@ import {
   X,
 } from 'lucide-react';
 
+import { useScopedTerminalMuxCommands } from '../hooks/useScopedTerminalMuxCommands';
+import { type TerminalCloseScope,useTerminalCloseState } from '../hooks/useTerminalCloseState';
+
 import type {
   TerminalWorkspaceBootstrap,
   TerminalWorkspaceBootstrapRequest,
@@ -126,7 +129,6 @@ type TeamTFunction = ReturnType<typeof useAppTranslation>['t'];
 type TerminalMuxTab = NonNullable<
   TerminalWorkspaceSnapshot['attachedSession']
 >['topology']['tabs'][number];
-type TerminalMuxPaneTreeNode = TerminalMuxTab['root'];
 type TerminalTabColorId = (typeof TERMINAL_TAB_COLOR_OPTIONS)[number]['id'];
 
 interface TerminalTabColorOption {
@@ -1409,7 +1411,6 @@ const TerminalMuxTabs = ({
   const { t } = useAppTranslation('team');
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [closeCandidate, setCloseCandidate] = useState<TerminalMuxTab | null>(null);
   const [tabPreferences, setTabPreferences] = useState<TerminalTabPreferences>(() =>
     readStoredTerminalTabPreferences(teamName)
   );
@@ -1447,6 +1448,18 @@ const TerminalMuxTabs = ({
   const busy = pendingAction !== null;
   const headerPlacement = placement === 'sheet-header';
   const canCloseVisibleTabs = controls.canCloseTab && visibleTabs.length > 1;
+  const { closeCandidate, setCloseCandidate, setCloseFocus, closeScopeCurrent } =
+    useTerminalCloseState({
+      kernel,
+      activeSessionId,
+      teamName,
+      ready: snapshot.connection.state === 'ready',
+      visibleTabIdsKey,
+      activeVisibleTabId,
+      settingsOpen,
+      tabListElementRef,
+      tabElementRefs,
+    });
 
   const setTabPointerDragState = useCallback((nextDrag: TerminalTabPointerDrag | null): void => {
     tabPointerDragRef.current = nextDrag;
@@ -1536,35 +1549,15 @@ const TerminalMuxTabs = ({
     });
   }, [draggingTabId, orderedVisibleTabIdsKey, prefersReducedMotion]);
 
-  const runMuxCommands = async (
-    actionId: string,
-    commands: readonly TerminalMuxCommand[]
-  ): Promise<void> => {
-    if (busy || !activeSessionId) {
-      return;
-    }
-
-    const tabContentPending =
-      actionId.startsWith('focus-tab:') || actionId === 'activate-prewarmed-tab';
-    setPendingAction(actionId);
-    setError(null);
-    if (tabContentPending) {
-      onTabContentPendingChange?.(true);
-    }
-    try {
-      for (const command of commands) {
-        await kernel.commands.dispatchMuxCommand(activeSessionId, command);
-      }
-      await kernel.commands.attachSession(activeSessionId);
-    } catch (reason: unknown) {
-      setError(getErrorMessage(reason));
-    } finally {
-      setPendingAction(null);
-      if (tabContentPending) {
-        onTabContentPendingChange?.(false);
-      }
-    }
-  };
+  const runMuxCommands = useScopedTerminalMuxCommands({
+    kernel,
+    sessionId: activeSessionId,
+    teamName,
+    ready: snapshot.connection.state === 'ready',
+    setPending: setPendingAction,
+    setError,
+    onContentPending: onTabContentPendingChange,
+  });
 
   const runMuxCommand = async (actionId: string, command: TerminalMuxCommand): Promise<void> => {
     await runMuxCommands(actionId, [command]);
@@ -1573,13 +1566,6 @@ const TerminalMuxTabs = ({
   useEffect(() => {
     setTabPreferences(readStoredTerminalTabPreferences(teamName));
   }, [teamName]);
-
-  useEffect(
-    () => () => {
-      onTabContentPendingChange?.(false);
-    },
-    [onTabContentPendingChange]
-  );
 
   useEffect(() => {
     if (visibleTabs.length === 0) {
@@ -1637,37 +1623,37 @@ const TerminalMuxTabs = ({
     });
   };
 
-  const closeTab = async (tab: TerminalMuxTab): Promise<void> => {
-    if (!canCloseVisibleTabs || isPrewarmedTerminalTab(tab)) {
+  const closeTab = async (scope: TerminalCloseScope): Promise<void> => {
+    if (
+      !closeScopeCurrent(scope) ||
+      !canCloseVisibleTabs ||
+      busy ||
+      !visibleTabs.some((tab) => tab.tab_id === scope.tabId)
+    )
       return;
-    }
-
-    const tabToFocusAfterClose =
-      controls.canFocusTab && tab.tab_id === activeVisibleTabId
-        ? resolveVisibleTabToFocusAfterClose(orderedVisibleTabs, tab.tab_id)
+    const preferred =
+      controls.canFocusTab && scope.tabId === activeVisibleTabId
+        ? resolveVisibleTabToFocusAfterClose(orderedVisibleTabs, scope.tabId)
         : null;
-    const commands: TerminalMuxCommand[] = [{ kind: 'close_tab', tab_id: tab.tab_id }];
-
-    if (tabToFocusAfterClose) {
-      commands.push({ kind: 'focus_tab', tab_id: tabToFocusAfterClose });
+    const commands: TerminalMuxCommand[] = [{ kind: 'close_tab', tab_id: scope.tabId }];
+    if (preferred) commands.push({ kind: 'focus_tab', tab_id: preferred });
+    const outcomes = await runMuxCommands(`close-tab:${scope.tabId}`, commands);
+    if (outcomes?.some((outcome) => outcome.changed && outcome.command.kind === 'close_tab')) {
+      setCloseFocus({
+        ...scope,
+        preferred: outcomes.some(
+          (outcome) => outcome.changed && outcome.command.kind === 'focus_tab'
+        )
+          ? preferred
+          : null,
+      });
     }
-
-    await runMuxCommands(`close-tab:${tab.tab_id}`, commands);
   };
-
-  const requestCloseTab = async (tab: TerminalMuxTab): Promise<void> => {
-    if (!canCloseVisibleTabs || busy || isPrewarmedTerminalTab(tab)) {
-      return;
-    }
-
-    if (hasTerminalTabHistory(snapshot, tab)) {
-      setCloseCandidate(tab);
-      return;
-    }
-
-    await closeTab(tab);
+  const requestCloseTab = (tab: TerminalMuxTab): void => {
+    if (!activeSessionId || !canCloseVisibleTabs || busy || isPrewarmedTerminalTab(tab)) return;
+    // A blank projection cannot establish that no PTY process is running.
+    setCloseCandidate({ kernel, sessionId: activeSessionId, teamName, tabId: tab.tab_id });
   };
-
   const startRenameTab = (tab: TerminalMuxTab, label: string): void => {
     if (!controls.canRenameTab || busy || isPrewarmedTerminalTab(tab)) {
       return;
@@ -2332,7 +2318,12 @@ const TerminalMuxTabs = ({
       </div>
 
       <AlertDialog
-        open={closeCandidate !== null}
+        open={
+          closeCandidate !== null &&
+          closeScopeCurrent(closeCandidate) &&
+          snapshot.connection.state === 'ready' &&
+          visibleTabs.some((tab) => tab.tab_id === closeCandidate.tabId)
+        }
         onOpenChange={(open) => {
           if (!open) {
             setCloseCandidate(null);
@@ -2354,9 +2345,7 @@ const TerminalMuxTabs = ({
               onClick={() => {
                 const tab = closeCandidate;
                 setCloseCandidate(null);
-                if (tab) {
-                  void closeTab(tab);
-                }
+                if (tab && closeScopeCurrent(tab)) void closeTab(tab);
               }}
             >
               {t('terminalWorkspace.closeTab')}
@@ -3648,35 +3637,6 @@ function isPrewarmedTerminalTab(tab: TerminalMuxTab): boolean {
   return tab.title?.trim() === PREWARMED_TERMINAL_TAB_TITLE;
 }
 
-function hasTerminalTabHistory(snapshot: TerminalWorkspaceSnapshot, tab: TerminalMuxTab): boolean {
-  const paneIds = collectPaneIds(tab.root);
-  const focusedScreen = snapshot.attachedSession?.focused_screen ?? null;
-
-  for (const paneId of paneIds) {
-    const historicalLines = snapshot.historicalPanes?.[paneId]?.lines ?? [];
-    if (historicalLines.some((line) => line.trim().length > 0)) {
-      return true;
-    }
-
-    if (
-      focusedScreen?.pane_id === paneId &&
-      focusedScreen.surface.lines.some((line) => line.text.trim().length > 0)
-    ) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-function collectPaneIds(node: TerminalMuxPaneTreeNode): string[] {
-  if (node.kind === 'leaf') {
-    return [node.pane_id];
-  }
-
-  return [...collectPaneIds(node.first), ...collectPaneIds(node.second)];
-}
-
 export function formatWorkingDirectory(path?: string | null, fallback = ''): string {
   const normalizedPath = trimTrailingSlashes(path?.trim() || '');
   if (!normalizedPath) {
@@ -4506,8 +4466,4 @@ function stripAnsiEscapeSequences(value: string): string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
-}
-
-function getErrorMessage(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason);
 }

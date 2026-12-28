@@ -4910,6 +4910,17 @@ describe('ipc teams handlers', () => {
   });
 
   describe('createTask prompt validation', () => {
+    it('checks and normalizes task relationship IDs before current task creation', async () => {
+      const handler = handlers.get(TEAM_CREATE_TASK)!;
+      await expect(handler({} as never, 'my-team', {subject:'Task subject', related: [' task-2 '], blockedBy: [' task-3 ']})).resolves.toMatchObject({success:true});
+      expect(service.createTask).toHaveBeenCalledWith('my-team', expect.objectContaining({related:['task-2'], blockedBy:['task-3']}));
+      service.createTask.mockClear();
+      for (const field of ['related','blockedBy']) {
+        await expect(handler({} as never, 'my-team', {subject:'Task subject', [field]: ['../unsafe']})).resolves.toMatchObject({success:false});
+      }
+      expect(service.createTask).not.toHaveBeenCalled();
+    });
+
     it('passes a valid durable command identity to the service', async () => {
       const handler = handlers.get(TEAM_CREATE_TASK)!;
       const result = (await handler({} as never, 'my-team', {

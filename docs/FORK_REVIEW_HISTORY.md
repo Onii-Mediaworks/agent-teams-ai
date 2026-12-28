@@ -283,3 +283,28 @@ current slash aliases and preserve case-sensitive path identities. Recovered
 actual keyed CodeMirror cleanup regression and new same-disk-path duplicate
 coverage; all 15 current renderer tests passed, all nine TypeScript configs,
 scoped lint and architectural/file-size gates passed. Commit `fcc7ed9dec3f72784379fd80ca665d82b15aeee1`.
+
+The July terminal review was also live: three baseline fixture failures
+exposed a destructive blank-history close, focus after a rejected SDK
+command, and confirmation retargeting after a session change. Current
+terminal operations now share exact session/kernel/team scope, keep focus
+and modal state isolated, and treat every non-prewarmed terminal close as
+potentially destructive. The existing localized warning was restored.
+Current task creation now normalizes and validates related/blockedBy IDs
+before the actual registered IPC path hands them to storage. Native terminal
+renderer 101/101 and registered IPC 293/293; current web-remote auth,
+runtime-control, task-board commands and IPC combined 509/509. Nine
+TypeScript configurations and architecture/file-size guards passed; scoped
+lint had nine preexisting fast-refresh warnings and no errors. Full locale
+validation still reports preexisting missing keys; the modified key and
+all 30 unchanged catalog structures/placeholders were independently checked.
+
+The July r45 and five AST alternatives (r35/r36/r38/r40/r41) are preserved
+as exact history after these active fixes. The other alternatives differ
+in old feature-boundary AST machinery and unmounted hosted authority,
+runtime-ingress and shadow comparator prototypes, not a current product
+entrypoint. The old task-board hasher adjustment was test-only and the
+current native command tests pass with the current class. Eight old
+'baseline' commits are empty; the find-my-way security update is already
+pinned to 9.7.0. Do not revive the obsolete feature composition tree;
+historical merge parents retain all original code for inspection.
