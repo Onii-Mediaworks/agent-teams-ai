@@ -10,10 +10,10 @@ import path from 'path';
 
 import { withCliProcessDefaults } from './cliProcessDefaults';
 import { classifyCliSpawnError } from './cliWorkingDirectory';
+import { captureOwnedUnixProcessTree, getOwnedUnixProcessTreeIdentities } from './ownedUnixProcessTree';
 import {
   isSameUnixProcessIdentity,
   readUnixProcessTable,
-  tryReadUnixProcessTable,
   type UnixProcessIdentity,
 } from './unixProcessTable';
 
@@ -173,7 +173,7 @@ function execFileAsync(
       } else resolve({ stdout: String(stdout), stderr: String(stderr) });
     });
     if (!settled) {
-      trackCliProcess(child);
+      trackCliProcess(child, (execOptions as ExecFileOptions & { detached?: boolean }).detached === true);
       signal?.addEventListener('abort', handleAbort, { once: true });
       if (timeoutMs > 0 || signal || stdoutLimitBytes > 0 || stderrLimitBytes > 0) {
         child.stdout?.on('data', (chunk: Buffer | string) => {
@@ -540,13 +540,6 @@ function spawnWindowsShellFallback(
 
 const activeCliProcesses = new Set<ChildProcess>();
 
-interface OwnedUnixProcessGroup {
-  processGroupId: number | null;
-  rootProcessGroupId: number;
-  rootStartIdentity: string | null;
-}
-
-const ownedUnixProcessGroups = new WeakMap<ChildProcess, OwnedUnixProcessGroup>();
 
 export function untrackCliProcess(child: ChildProcess | null): void {
   if (child) {
@@ -554,23 +547,25 @@ export function untrackCliProcess(child: ChildProcess | null): void {
   }
 }
 
-function trackCliProcess<T extends ChildProcess>(child: T): T {
+function trackCliProcess<T extends ChildProcess>(child: T, detached = false): T {
   activeCliProcesses.add(child);
-  if (process.platform !== 'win32' && child.pid) {
-    const rootIdentity = tryReadUnixProcessTable()?.get(child.pid);
-    if (rootIdentity) {
-      ownedUnixProcessGroups.set(child, {
-        processGroupId: rootIdentity.processGroupId === child.pid ? child.pid : null,
-        rootProcessGroupId: rootIdentity.processGroupId,
-        rootStartIdentity: rootIdentity.startIdentity,
-      });
-    }
-  }
+  captureOwnedUnixProcessTree(child, detached);
   const cleanup = (): void => {
     activeCliProcesses.delete(child);
   };
+  const release = (): void => {
+    cleanup();
+    // Windows may retain just-finished executable handles. Never disturb
+    // exit-time streams; close is the boundary where all stdio has completed.
+    if (process.platform === 'win32') {
+      child.stdin?.destroy?.();
+      child.stdout?.destroy?.();
+      child.stderr?.destroy?.();
+      child.unref?.();
+    }
+  };
   child.once?.('exit', cleanup);
-  child.once?.('close', cleanup);
+  child.once?.('close', release);
   child.once?.('error', cleanup);
   return child;
 }
@@ -675,7 +670,8 @@ async function execCliUnclassified(
 
 /** Native wrapper handle: never replace the executable with cmd.exe. */
 export function spawnCliDirectExecutable(exe: string, args: string[], opts: SpawnOptions = {}) {
-  return trackCliProcess(spawn(exe, args, { ...withCliProcessDefaults(opts), shell: false }));
+  const options = withCliProcessDefaults(opts);
+  return trackCliProcess(spawn(exe, args, { ...options, shell: false }), options.detached);
 }
 
 /**
@@ -695,7 +691,8 @@ export function spawnCli(
     const directOpts = { ...opts };
     delete directOpts.shell;
     return trackCliProcess(
-      spawn(directLauncher.command, [...directLauncher.argsPrefix, ...args], directOpts)
+      spawn(directLauncher.command, [...directLauncher.argsPrefix, ...args], directOpts),
+      directOpts.detached
     );
   }
 
@@ -705,7 +702,7 @@ export function spawnCli(
   }
 
   try {
-    return trackCliProcess(spawn(binaryPath, args, opts));
+    return trackCliProcess(spawn(binaryPath, args, opts), opts.detached);
   } catch (err: unknown) {
     const code =
       err && typeof err === 'object' && 'code' in err ? (err as { code?: string }).code : undefined;
@@ -884,81 +881,4 @@ async function waitForUnixProcessIdentitiesToExit(
 
 function normalizeKillSignal(signal: ExecFileOptions['killSignal']): NodeJS.Signals {
   return typeof signal === 'string' ? signal : 'SIGTERM';
-}
-
-function getOwnedUnixProcessTreeIdentities(
-  child: ChildProcess,
-  parentPid: number
-): UnixProcessIdentity[] {
-  const processes = readUnixProcessTable(parentPid);
-  const ownedGroup = ownedUnixProcessGroups.get(child);
-  const root = processes.get(parentPid);
-  let roots = root ? [root] : [];
-  if (ownedGroup) {
-    const currentRoot = processes.get(parentPid);
-    if (ownedGroup.rootStartIdentity === null) {
-      throw new Error(
-        `Failed to verify exited Unix process tree ${parentPid}: root birth identity was not captured`
-      );
-    }
-    if (currentRoot && currentRoot.startIdentity !== ownedGroup.rootStartIdentity) {
-      throw new Error(
-        `Failed to verify Unix process tree ${parentPid}: root pid was reused after ownership capture`
-      );
-    }
-    if (currentRoot && currentRoot.processGroupId !== ownedGroup.rootProcessGroupId) {
-      throw new Error(
-        `Failed to verify Unix process tree ${parentPid}: owned root changed process groups`
-      );
-    }
-    if (ownedGroup.processGroupId !== null) {
-      roots = [...processes.values()].filter(
-        (identity) => identity.processGroupId === ownedGroup.processGroupId
-      );
-    } else if (!currentRoot) {
-      throw new Error(
-        `Failed to verify exited Unix process tree ${parentPid}: non-group root is no longer observable`
-      );
-    }
-  }
-
-  if (ownedGroup?.processGroupId == null && (child.exitCode != null || child.signalCode != null)) {
-    throw new Error(
-      `Failed to verify exited Unix process tree ${parentPid}: root birth identity was not captured`
-    );
-  }
-
-  if (!ownedGroup && !root) {
-    throw new Error(
-      `Failed to verify exited Unix process tree ${parentPid}: no owned process-group identity`
-    );
-  }
-
-  const childrenByParent = new Map<number, number[]>();
-  for (const identity of processes.values()) {
-    const children = childrenByParent.get(identity.parentPid);
-    if (children) {
-      children.push(identity.pid);
-    } else {
-      childrenByParent.set(identity.parentPid, [identity.pid]);
-    }
-  }
-  // Detached teammates leave the launcher's group but remain owned descendants.
-  const descendants = [...roots];
-  const stack = roots.flatMap((identity) => childrenByParent.get(identity.pid) ?? []);
-  const seen = new Set(roots.map((identity) => identity.pid));
-  while (stack.length > 0) {
-    const pid = stack.pop();
-    if (!pid || seen.has(pid) || pid === process.pid) {
-      continue;
-    }
-    seen.add(pid);
-    const identity = processes.get(pid);
-    if (!identity) {
-      throw new Error(`Unix process ${pid} disappeared while capturing tree ${parentPid}`);
-    }
-    descendants.push(identity);
-    stack.push(...(childrenByParent.get(pid) ?? []));
-  }
-  return descendants;
 }

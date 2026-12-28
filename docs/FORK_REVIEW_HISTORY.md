@@ -308,3 +308,55 @@ current native command tests pass with the current class. Eight old
 'baseline' commits are empty; the find-my-way security update is already
 pinned to 9.7.0. Do not revive the obsolete feature composition tree;
 historical merge parents retain all original code for inspection.
+
+## August alternate hosted product and current production recovery
+
+The five final August references (720fc627, d7167159, d2a636b7,
+780efa96 and the duplicate 720fc627 ref) form one ancestry. The
+current fork retains its Authentik-capable web-remote/control API,
+not the alternative hosted-web controller. These are different trust
+boundaries; the HTTPS actor does not prove a provider process's owner.
+
+The historical cancellation fix `face7881f2` was not present in the
+current production boundary (its exact preimage was present). Restored
+nine original regression fixtures beside current coverage; seven failed
+before the fix. Recovered exact owned-stop coalescing, retry of retained
+failures, and fencing against a newer run. The current+restored 33 tests
+pass; nine related current lifecycle/provider/trust/metadata/IPC suites
+passed 683/683. The historical v11/v12 backup migration fence is for an
+alternate internal-storage schema; the current migration list ends at v7,
+so transplanting a migration number would be wrong.
+
+The historical process ownership fix `8693e96024` exposed three actual
+baseline failures. A recorded numeric process group alone can authorize
+unrelated later processes once its root exits. The current implementation
+now records birth-verified membership only while the original root exists;
+after root exit it retains only matching known members, allowing the current
+detached descendant handling through verified surviving parent identities,
+never adoption of an unknown process merely because its PGID matches.
+Missing or non-detached spawn proof fails closed. The close-only Windows
+handle release (`4d9f6cd7c2`) also failed before the fix; ownership and
+close-time stream unit suite now passes 58/58. A real Linux disposable
+launcher plus detached child was terminated and verified through the
+current entrypoint. Actual Windows/macOS runtime is not qualified.
+Current file-size ratchet remains unchanged; policy is extracted into its
+own focused module.
+
+No signed owner/socket runtime activation was enabled or claimed ported.
+At exact 720fc627 both production eligibility and orchestrator capability
+constants in HostedApprovalRuntimeAdmissionComposition.ts are false.
+Disabled composition revokes, rather than admitting. Its frozen
+`docs/hosted-approval-activation-v2-contract.json` explicitly requires a
+coordinated three-gate built-artifact E1 qualification, including exact
+orchestrator and OpenCode provider atomic-reply capability. It binds
+manifest v4, owner-image and OpenCode executable digests, a pinned
+Ed25519 SPKI and exact contract digest, proof-last HMAC challenge,
+persistent lifecycle socket birth identity and the final WAL/provider
+effect token. The current fork has no compatible orchestrator peer,
+manifest/owner lease producer or cross-artifact release E1. Reusing an
+OIDC/LDAP/API actor, adding a standalone cryptographic helper, or enabling
+only a product gate cannot safely replace those capabilities. Preserve the
+entire inactive alternative as exact ancestry for a separately authorized
+cross-artifact implementation. This historical merger does not enable
+the alternate hosted controller, release its binaries, or imply parity
+for all historical architectures, platform targets or future policies.
