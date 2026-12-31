@@ -1,13 +1,14 @@
-name: fork release
+name: fork qualification
 
-# Publishes a Linux release of this fork, which installed copies update to:
-#   gh workflow run fork-release.yml --repo Onii-Mediaworks/agent-teams-ai --ref main
-# Versions count up from 2.19.100, above the upstream release it started from.
+# Qualify the exact develop tip without publishing. Legacy installers compare
+# numeric versions (e.g. 2.19.101); a truthful upstream + fork commit version
+# cannot replace that feed until its ordering and release-branch provenance
+# have been migrated. Do not derive product versions from workflow run numbers.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: fork-release
@@ -15,11 +16,13 @@ concurrency:
 
 jobs:
   linux:
+    if: github.repository == 'Onii-Mediaworks/agent-teams-ai' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
@@ -33,12 +36,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libarchive-tools rpm xvfb
       - name: Install dependencies
         run: node ./scripts/ci/install-dependencies-with-retry.mjs
-      - name: Set the version
-        id: version
+      - name: Verify exact source and unchanged package version
         run: |
-          version="2.19.$((99 + GITHUB_RUN_NUMBER))"
-          node -e 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync("package.json","utf8"));p.version=process.argv[1];fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")' "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(node -p 'require("./package.json").version')" = "$(git show HEAD:package.json | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).version')"
       - name: Rebuild native modules
         run: pnpm exec electron-rebuild -f -o node-pty,ssh2,cpu-features,better-sqlite3
       - name: Stage the bundled runtimes
@@ -59,13 +60,15 @@ jobs:
         run: pnpm pack:linux --publish never
       - name: Check that it starts
         run: xvfb-run -a node ./scripts/electron-builder/smokePackagedApp.cjs release/linux-unpacked linux
-      - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          ls -l release
-          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "v$VERSION" --latest \
-            --notes "Onii Mediaworks build of ${GITHUB_SHA::10}." \
-            release/*.AppImage release/*.deb release/*.rpm release/*.pacman release/latest-linux.yml
+      - name: Retain qualified packages (not release assets)
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-teams-linux-qualification-${{ github.sha }}
+          path: |
+            release/*.AppImage
+            release/*.deb
+            release/*.rpm
+            release/*.pacman
+            release/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 7
